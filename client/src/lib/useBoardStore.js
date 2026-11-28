@@ -3,7 +3,7 @@ import { createBoardSnapshot, getBoard, restoreBoardSnapshot, saveBoard } from "
 import { normalizeGameDesignBoard } from "./normalize-board.js";
 import { arrangeLockedTrees } from "./locked-tree.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
-import { rebaseBoardDetailed, hasRemap, remapId } from "./rebase.js";
+import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
 import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge } from "./history.js";
 
@@ -118,18 +118,13 @@ export function useBoardStore(boardId) {
       return next;
     },
     save: (next, baseUpdatedAt) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt),
-    // Giữ nguyên camera của mình và giữ nguyên đúng cái thẻ đang gõ dở —
-    // cùng luật với lúc áp một board:update, nên không có hai cách trộn
-    // khác nhau để lệch nhau.
-    merge: (rebased, plan) => {
+    // Giữ nguyên camera của mình — cùng luật với lúc áp một board:update, nên
+    // không có hai cách trộn khác nhau để lệch nhau. Thẻ đang gõ dở không cần
+    // giữ riêng: chữ nằm trong state của IdeaCard (xem mergeRemoteBoard).
+    merge: (rebased) => {
       const local = boardRef.current;
       if (!local) return normalizeGameDesignBoard(rebased);
-      // Thẻ đang gõ dở vừa bị ĐỔI ID (mình và người kia cùng tạo thẻ số N): bản
-      // đã ghép mang nó dưới id mới rồi. Chép "thẻ local" đè lên id CŨ lúc này
-      // là đè lên thẻ của người kia (review PR #7, vòng 2).
-      const editingId = deps().editingIdRef.current;
-      const keepLocal = editingId != null && remapId(plan, "nodes", editingId) === editingId;
-      return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased, keepLocal ? editingId : null));
+      return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased));
     },
     adopt: (merged, plan) => {
       setBoard(merged);

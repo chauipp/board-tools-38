@@ -521,7 +521,7 @@ export default function IdeaMap() {
   }, [view, viewportSize, watcherCount, sendView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { geomOverlay, textOverlay, sendLiveText, publishGeom, finishGeom } =
-    useLiveSync(socket, boardRef, editingIdRef, lastUpdatedAtRef, applyRemoteBoard);
+    useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard);
 
   // Toạ độ dùng để VẼ: board thật + vị trí tạm của người khác đang kéo. Mọi thứ
   // hiển thị (thẻ, khung, dây, tay cầm dây) phải đọc từ đây, còn handler tương
