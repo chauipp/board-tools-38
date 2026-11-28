@@ -510,3 +510,75 @@ test("R3-5: ghép hỏng thì không ghi đè; thao tác kế tiếp của ngư�
   assert.equal(nodes.find((n) => n.id === 1).x, 6);
   assert.ok(nodes.some((n) => n.id === 9), "thẻ người kia vẫn còn sau khi lưu");
 });
+
+// ── Review vòng 4 ───────────────────────────────────────────────────────────
+// R4-1: bản đang bay và bản chờ phải được đánh số lại GIỐNG nhau sau 409.
+test("R4-1: 409 có trùng id, bản chờ thêm một thẻ nữa: id đã công bố không bị trao cho thẻ khác", async () => {
+  const h = await realRebaseHarness(boardOf([]));
+  h.remoteSave((b) => ({ ...b, nodes: [{ id: 1, title: "X", x: 500, y: 0 }], nextNodeId: 2 }));
+  h.q.saveNow(boardOf([{ id: 1, title: "A", x: 0, y: 0 }], { nextNodeId: 2 }));
+  h.q.saveNow(boardOf([{ id: 1, title: "A", x: 0, y: 0 }, { id: 2, title: "B", x: 0, y: 90 }], { nextNodeId: 3 }));
+  await settle(40);
+  const titles = (b) => b.nodes.map((n) => `${n.id}:${n.title}`).sort().join(" ");
+  // PUT#1 409, PUT#2 là bản ghép của cú đang bay, PUT#3 là bản chờ.
+  assert.equal(h.puts.length, 3, h.puts.map((p) => titles(p.next)).join(" | "));
+  const aId = h.puts[1].next.nodes.find((n) => n.title === "A").id;
+  assert.equal(h.puts[2].next.nodes.find((n) => n.title === "A").id, aId, "A giữ id đã công bố ở PUT#2");
+  const nodes = h.server().nodes;
+  assert.equal(nodes.length, 3, titles(h.server()));
+  assert.equal(new Set(nodes.map((n) => n.id)).size, 3, "không id nào trùng: " + titles(h.server()));
+  assert.equal(nodes.find((n) => n.id === 1).title, "X");
+  assert.equal(nodes.find((n) => n.id === aId).title, "A");
+});
+
+test("R4-1: tạo rồi xoá thẻ lúc PUT đang bay, PUT 409 có trùng id: bộ đếm không lùi dưới id đang bay", async () => {
+  const h = await realRebaseHarness(boardOf([]));
+  h.remoteSave((b) => ({ ...b, nodes: [{ id: 1, title: "X", x: 500, y: 0 }], nextNodeId: 2 }));
+  const release = h.holdNextReply();
+  h.q.saveNow(boardOf([{ id: 1, title: "A", x: 0, y: 0 }], { nextNodeId: 2 }));
+  h.q.saveNow(boardOf([], { nextNodeId: 2 }));
+  await settle(20);
+  // PUT#2 (bản ghép: A mang id mới) đã được server ghi, phản hồi đang bị giữ.
+  const inFlight = h.puts[1].next;
+  const aId = inFlight.nodes.find((n) => n.title === "A").id;
+  assert.ok(h.display().nextNodeId > aId, `màn hình nextNodeId=${h.display().nextNodeId} nhưng id ${aId} đang bay cho A`);
+  release();
+  await settle(30);
+  assert.deepEqual(h.server().nodes.map((n) => n.title), ["X"], "cú xoá A phải được lưu");
+  assert.ok(h.server().nextNodeId > aId);
+});
+
+// R4-2: PUT lỗi (không phải 409) cũng phải gác bản nháp như R3-5.
+test("R4-2: PUT lỗi mạng rồi board:update về SAU đó: thẻ chưa lưu còn trên màn hình và được lưu lại", async () => {
+  const h = await realRebaseHarness(boardOf([{ id: 1, title: "S", x: 0, y: 0 }], { nextNodeId: 2 }));
+  h.failNext();
+  h.q.saveNow(boardOf([{ id: 1, title: "S", x: 0, y: 0 }, { id: 2, title: "MINE", x: 0, y: 90 }], { nextNodeId: 3 }));
+  await settle(20);
+  assert.equal(h.puts.length, 1);
+  // Người kia nhích thẻ S; gói board:update về khi không còn PUT nào bay.
+  const shown = h.deliver(h.remoteSave((b) => ({ ...b, nodes: [{ id: 1, title: "S", x: 50, y: 0 }] })));
+  assert.ok(shown, "phải có bản chờ để hiện, không được thay màn hình bằng bản server");
+  assert.deepEqual(shown.nodes.map((n) => n.title), ["S", "MINE"]);
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.ok(nodes.some((n) => n.title === "MINE"), "thẻ chưa lưu phải được gửi lại: " + JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 1).x, 50, "cú nhích của người kia còn");
+});
+
+test("R4-2: PUT lỗi mạng khi gói socket đã về lúc PUT bay, rồi thêm một board:update nữa: thẻ vẫn còn", async () => {
+  const h = await realRebaseHarness(boardOf([{ id: 1, title: "S", x: 0, y: 0 }], { nextNodeId: 2 }));
+  const release = h.holdNext();
+  h.failNext();
+  h.q.saveNow(boardOf([{ id: 1, title: "S", x: 0, y: 0 }, { id: 2, title: "MINE", x: 0, y: 90 }], { nextNodeId: 3 }));
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [{ id: 1, title: "S", x: 50, y: 0 }] })));
+  release();
+  await settle(20);
+  assert.deepEqual(h.display().nodes.map((n) => n.title), ["S", "MINE"]);
+  const shown = h.deliver(h.remoteSave((b) => ({ ...b, nodes: [{ id: 1, title: "S", x: 60, y: 0 }] })));
+  assert.ok(shown && shown.nodes.some((n) => n.title === "MINE"), "gói thứ hai không được xoá thẻ chưa lưu");
+  h.fireTimers();
+  await settle(30);
+  assert.ok(h.server().nodes.some((n) => n.title === "MINE"));
+  assert.equal(h.server().nodes.find((n) => n.id === 1).x, 60);
+});

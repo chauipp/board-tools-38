@@ -1,3 +1,5 @@
+import { combinePlans, reservePlan } from "./rebase.js";
+
 // Hàng đợi lưu board: một cú PUT bay tại một thời điểm, 409 thì ghép lại
 // (rebase) rồi thử tiếp, ghép hỏng thì gác bản nháp lại chứ không ghi đè. Trước nằm trong IdeaMap.jsx
 // (saveNow / settleSave / saveDebounced); tách ra đây để test được bằng
@@ -48,8 +50,11 @@ export const MAX_REBASE_TRIES = 3;
 // khác (rebaseQueued) — bản chờ được đắp lại `nền → bản chờ` lên bản server đó
 // và nhận bản server làm nền mới. Thiếu việc này thì bản chờ là một board CŨ
 // được gửi kèm mốc MỚI: server chấp nhận, và thay đổi của người kia bị xoá âm
-// thầm. Đắp lại từ nền của chính nó cũng là thứ giữ cho id đổi do va chạm
-// (hai người cùng tạo thẻ số 1) nhất quán qua mọi bản chờ, kể cả tham chiếu.
+// thầm. Id đổi do va chạm (hai người cùng tạo thẻ số 1) phải nhất quán giữa
+// cú đang bay và mọi bản chờ: các bản chờ được ghép lần lượt, mỗi bản thừa
+// hưởng bản đồ đổi id của cú đang bay và của các bản trước nó (rebaseChain,
+// R4-1). Ghép riêng từng bản thì mỗi bản tự đánh số, và một id đã công bố cho
+// thẻ này bị trao cho thẻ khác ở cú PUT sau.
 export function createSaveQueue({
   canSave = () => true,
   prepare = (next) => next,
@@ -85,10 +90,31 @@ export function createSaveQueue({
   // dùng (mới hơn nó) thì thay chỗ nó.
   let stalled = null;     // { board, base } | null
 
-  function doRebase(server, base, next) {
-    if (rebaseDetailed) return rebaseDetailed(server, base, next) || null;
+  // `inherit`: bản đồ đổi id của bản cũ hơn trên cùng `server` (lib/rebase.js).
+  function doRebase(server, base, next, inherit = null) {
+    if (rebaseDetailed) return rebaseDetailed(server, base, next, inherit) || null;
     const board = rebase(server, base, next);
     return board ? { board, plan: null } : null;
+  }
+
+  // Ghép lần lượt các bản chờ, CŨ trước MỚI sau, lên cùng `server`; mỗi bản
+  // thừa hưởng bản đồ đổi id của mọi bản trước nó, bắt đầu từ `inherit` (bản đồ
+  // của cú đang bay, nếu có). Mỗi bản chờ được dựng trên màn hình, mà màn hình
+  // đã gồm các bản trước — nên cùng một id cũ là cùng một thứ, và phải nhận
+  // cùng một id mới (R4-1, review vòng 4). `baseOf(entry)` cho bản nền dùng để
+  // tính delta; `onto(entry, r)` ghi kết quả. Trả về kết quả của bản mới nhất.
+  function rebaseChain(entries, server, baseOf, onto, inherit = null) {
+    let latest = null;
+    let acc = inherit;
+    for (const entry of entries) {
+      if (!entry) continue;
+      const r = doRebase(server, baseOf(entry), entry.board, acc);
+      onto(entry, r);
+      if (!r) continue;
+      acc = combinePlans(acc, r.plan);
+      latest = r;
+    }
+    return latest;
   }
 
   // Mốc dạng thời gian thì không bao giờ lùi: phản hồi của một PUT cũ có thể về
@@ -106,18 +132,14 @@ export function createSaveQueue({
 
   // Đắp lại mọi bản chờ lên `server`. Trả về bản chờ MỚI NHẤT sau khi ghép (cú
   // hẹn giờ mới hơn cú xếp hàng) cùng plan của nó, hoặc null nếu không có gì chờ.
-  function requeueOnto(server) {
-    let latest = null;
-    for (const entry of [stalled, pending, timerEntry]) {
-      if (!entry) continue;
-      const r = doRebase(server, entry.base, entry.board);
+  // `inherit`: bản đồ đổi id của cú đang bay vừa được ghép lên chính `server`.
+  function requeueOnto(server, inherit = null) {
+    return rebaseChain([stalled, pending, timerEntry], server, (e) => e.base, (entry, r) => {
       // Ghép hỏng thì giữ nguyên bản chờ — đúng hành vi cũ, không tệ hơn.
-      if (!r) continue;
+      if (!r) return;
       entry.board = r.board;
       entry.base = server;
-      latest = r;
-    }
-    return latest;
+    }, inherit);
   }
 
   // Người khác vừa lưu và bản của họ (`server`) sắp thành bản nền mới: gọi hàm
@@ -161,13 +183,10 @@ export function createSaveQueue({
   // `flight` (chúng mới hơn nó), nên delta của chúng tính từ `flight`, không từ
   // nền cũ — tính từ nền cũ là đắp lại cả thẻ `flight` vừa tạo, ra thẻ trùng.
   function adoptHeldAfterSave(remote, flight) {
-    let latest = null;
-    for (const entry of [pending, timerEntry]) {
-      if (!entry) continue;
-      const r = doRebase(remote, flight, entry.board);
-      if (r) { entry.board = r.board; latest = r; }
+    const latest = rebaseChain([pending, timerEntry], remote, () => flight, (entry, r) => {
+      if (r) entry.board = r.board;
       entry.base = remote;
-    }
+    });
     setBase(remote);
     show(latest, remote);
   }
@@ -176,18 +195,14 @@ export function createSaveQueue({
   // của mình. Đắp toàn bộ phần chưa lưu — tính từ nền cũ — lên `remote`, để bản
   // chờ gửi sau không xoá thay đổi của người kia.
   function adoptHeldAfterFailure(remote, flight, flightBase) {
-    let latest = null;
-    for (const entry of [pending, timerEntry]) {
-      if (!entry) continue;
-      const r = doRebase(remote, entry.base, entry.board);
-      if (!r) continue;
-      entry.board = r.board;
-      entry.base = remote;
-      latest = r;
+    let latest = requeueOnto(remote);
+    if (!latest) {
+      // Không còn gì chờ: phần của cú hỏng vẫn phải còn trên màn hình, và được
+      // gác lại để board:update kế tiếp đắp lại rồi thử lưu (R4-2, như R3-5).
+      // Thiếu bước gác thì gói board:update sau thay luôn màn hình và cú này mất.
+      latest = doRebase(remote, flightBase, flight);
+      stalled = latest ? { board: latest.board, base: remote } : { board: flight, base: flightBase };
     }
-    // Không còn gì chờ: phần của cú hỏng vẫn phải còn trên màn hình (và trong
-    // delta của lần lưu sau, vì nền giờ là `remote`).
-    if (!latest) latest = doRebase(remote, flightBase, flight);
     setBase(remote);
     show(latest, remote);
   }
@@ -262,6 +277,10 @@ export function createSaveQueue({
       heldRemote = null;
       onState({ error: true });
       if (remote) adoptHeldAfterFailure(remote, next, base);
+      // Không có bản chờ nào mới hơn để mang phần này đi: gác bản nháp lại
+      // trên đúng nền của nó (R4-2, review vòng 4). Trước đây nó chỉ còn trên
+      // màn hình, và gói board:update kế tiếp thay màn hình bằng bản server.
+      else if (!pending && !timerEntry) stalled = { board: next, base };
       settleSave();
     };
     save(next, baseUpdatedAt)
@@ -283,7 +302,7 @@ export function createSaveQueue({
           if (rebased) {
             // Ghép được, chỉ hết lượt: gác bản ĐÃ ghép, nền là bản server, để
             // màn hình thấy luôn thay đổi của người kia.
-            const latest = requeueOnto(server);
+            const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
             stalled = { board: rebased.board, base: server };
             setStamp(server.updatedAt);
             setBase(server);
@@ -303,8 +322,9 @@ export function createSaveQueue({
         // Giữ nguyên đúng cái thẻ đang gõ dở — cùng luật với lúc áp một
         // board:update, nên không có hai cách trộn khác nhau để lệch nhau.
         const merged = merge(rebased.board, rebased.plan);
-        // Các bản chờ được dựng TRƯỚC khi ghép: đắp lại chúng lên bản server.
-        const latest = requeueOnto(server);
+        // Các bản chờ được dựng TRƯỚC khi ghép: đắp lại chúng lên bản server,
+        // với cùng bản đồ đổi id mà cú sắp gửi lại dùng (R4-1).
+        const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
         setStamp(server.updatedAt);
         setBase(server);
         // Màn hình hiện bản MỚI NHẤT: bản ghép cộng những gì người dùng làm
