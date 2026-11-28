@@ -343,3 +343,48 @@ test("R3-2: chỉ trường mình đổi mới đi qua bản đồ đổi id; tr
   assert.equal(n1.tagId, mine.id, "tag mình gắn phải trỏ theo id mới");
   assert.equal(n1.statusId, 2, "trạng thái người kia đặt giữ nguyên");
 });
+
+// ── R3-4 (Codex, review vòng 3): tham chiếu thẻ trong Game Flow / Balance / design ──
+const flowOf = (cardIds) => ({ playerLoop: [{ id: "loop-1", title: "Loop", action: "", outcome: "", note: "", cardIds }], progressionMap: [] });
+
+test("R3-4: thẻ mình tạo bị cấp lại id thì bước Player Loop mình gắn vào nó trỏ theo", () => {
+  const base = boardOf({ nextNodeId: 1, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1, { title: "Theirs" })], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const next = boardOf({ nodes: [N(1, { title: "Mine" })], nextNodeId: 2, gameDesignFlow: flowOf(["1"]) });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.nodes.find((n) => n.title === "Mine");
+  assert.notEqual(mine.id, 1);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, [String(mine.id)], "không được trỏ vào thẻ của người kia");
+});
+
+test("R3-4: cardIds trong Balance và trong design của thẻ mình cũng trỏ theo", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignBalance: { metrics: [], curves: [] } });
+  const server = boardOf({ nodes: [N(1), N(2, { title: "Theirs" })], nextNodeId: 3, gameDesignBalance: { metrics: [], curves: [] } });
+  const next = boardOf({
+    nodes: [N(1, { design: { followUpTasks: [{ id: "t1", title: "x", cardIds: ["2", "1"] }] } }), N(2, { title: "Mine" })],
+    nextNodeId: 3,
+    gameDesignBalance: { metrics: [{ id: "m1", key: "hp", name: "HP", cardIds: ["2"] }], curves: [] }
+  });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.nodes.find((n) => n.title === "Mine");
+  assert.equal(mine.id, 3);
+  assert.deepEqual(out.gameDesignBalance.metrics[0].cardIds, ["3"]);
+  assert.deepEqual(out.nodes.find((n) => n.id === 1).design.followUpTasks[0].cardIds, ["3", "1"]);
+});
+
+test("R3-4: mình không đụng Game Flow (khác object, cùng nội dung) → giữ bản người kia vừa sửa", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignFlow: flowOf(["1"]) });
+  const next = boardOf({ nodes: [N(1, { title: "Đổi tên" })], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const out = rebaseBoard(server, base, next);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, ["1"], "tham chiếu người kia vừa gắn phải còn");
+  assert.equal(out.nodes[0].title, "Đổi tên");
+});
+
+test("R3-4: tham chiếu tới thẻ người kia vừa xoá bị cắt, như dây mồ côi", () => {
+  const base = boardOf({ nodes: [N(1), N(2)], nextNodeId: 3, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1)], nextNodeId: 3, gameDesignFlow: flowOf([]) });
+  const next = boardOf({ nodes: [N(1), N(2)], nextNodeId: 3, gameDesignFlow: flowOf(["2", "1"]) });
+  const out = rebaseBoard(server, base, next);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, ["1"]);
+});

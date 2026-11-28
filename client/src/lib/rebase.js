@@ -78,7 +78,11 @@ export function diffBoard(base, next) {
   for (const k of SCALARS) {
     const before = base ? base[k] ?? null : null;
     const after = next ? next[k] ?? null : null;
-    if (before !== after) scalars[k] = after;
+    // So nội dung, không so tham chiếu (R3-4): Game Flow/Balance/Brief là
+    // object, và chuẩn hoá lại board cho ra object mới dù nội dung không đổi.
+    // So tham chiếu thì mình "thắng" một phần mình không hề đụng, và bản người
+    // kia vừa sửa bị ghi đè.
+    if (!same(before, after)) scalars[k] = after;
   }
   return { collections, scalars };
 }
@@ -136,6 +140,54 @@ function remapped(plan, key, id) {
   return next === undefined ? id : next;
 }
 
+// Các phần Game Design trỏ tới thẻ bằng mảng `cardIds` chứa id dạng CHUỖI,
+// nằm sâu ở nhiều chỗ: từng bước của gameDesignFlow, từng chỉ số của
+// gameDesignBalance, và các mục trong `design` của mỗi thẻ (playtest, decision
+// log, follow-up…). Đi hết cây và đưa mọi mảng `cardIds` qua `fix`. Trả về CHÍNH
+// giá trị cũ khi không có gì đổi, để không sinh ra "thay đổi" giả.
+function mapCardIds(value, fix) {
+  if (Array.isArray(value)) {
+    let out = value;
+    value.forEach((v, i) => {
+      const w = mapCardIds(v, fix);
+      if (w !== v) {
+        if (out === value) out = value.slice();
+        out[i] = w;
+      }
+    });
+    return out;
+  }
+  if (!value || typeof value !== "object") return value;
+  let out = value;
+  for (const [k, v] of Object.entries(value)) {
+    const w = k === "cardIds" && Array.isArray(v) ? fix(v) : mapCardIds(v, fix);
+    if (w !== v) {
+      if (out === value) out = { ...value };
+      out[k] = w;
+    }
+  }
+  return out;
+}
+
+// Dời `cardIds` của MÌNH theo bản đồ đổi id của thẻ (R3-4, Codex vòng 3).
+function remapCardIds(value, plan) {
+  const m = plan.nodes;
+  if (!m || !m.size) return value;
+  return mapCardIds(value, (ids) => {
+    let changed = false;
+    const out = ids.map((id) => {
+      const to = m.get(Number(id));
+      if (to === undefined || String(Number(id)) !== String(id)) return id;
+      changed = true;
+      return String(to);
+    });
+    return changed ? out : ids;
+  });
+}
+
+// Các trường cấp bảng có `cardIds` bên trong.
+const CARD_REF_SCALARS = ["gameDesignFlow", "gameDesignBalance", "gameDesignBrief"];
+
 // Viết lại mọi tham chiếu id bên trong MỘT phần tử của mình. Phần tử của server
 // không bao giờ đi qua đây: chúng đã nhất quán với nhau rồi, chỉ có phía mình
 // mới bị đổi id.
@@ -161,6 +213,9 @@ function rewriteRefs(key, item, plan) {
   }
 
   if (key === "nodes") {
+    // `design` (và mọi trường khác) có thể trỏ tới thẻ qua `cardIds`.
+    const refs = remapCardIds(out, plan);
+    if (refs !== out) out = refs;
     if (Number.isFinite(item.statusId)) set("statusId", remapped(plan, "statuses", item.statusId));
     if (Number.isFinite(item.tagId)) set("tagId", remapped(plan, "tags", item.tagId));
   }
@@ -265,7 +320,12 @@ export function rebaseBoardDetailed(server, base, next) {
     );
   }
 
-  for (const [k, v] of Object.entries(delta.scalars)) out[k] = v;
+  // Phần cấp bảng mình đã đổi thì mình thắng, nhưng `cardIds` của mình phải
+  // trỏ theo thẻ vừa bị cấp lại id (R3-4) — không thì nó trỏ vào thẻ của người
+  // kia. Phần mình không đổi giữ nguyên bản của server, kể cả tham chiếu.
+  for (const [k, v] of Object.entries(delta.scalars)) {
+    out[k] = CARD_REF_SCALARS.includes(k) ? remapCardIds(v, plan) : v;
+  }
 
   // Dây mồ côi. Mình xoá một cái thẻ (nên delta có cả cú xoá thẻ LẪN cú xoá
   // những dây nối vào nó), nhưng cùng lúc người kia vừa nối thêm một dây mới
@@ -279,6 +339,17 @@ export function rebaseBoardDetailed(server, base, next) {
     const to = (e.toKind || "node") === "group" ? groupIds : nodeIds;
     return from.has(e.from) && to.has(e.to);
   });
+
+  // Tham chiếu thẻ mồ côi, cùng lý do như dây mồ côi ở trên: mình gắn một thẻ
+  // vào bước Player Loop, người kia xoá thẻ đó. Server từ chối cả board nếu
+  // `cardIds` trỏ vào thẻ không còn hoặc lặp id, nên cắt ở đây.
+  const liveCards = new Set(listOf(out, "nodes").map((n) => String(n.id)));
+  const prune = (ids) => {
+    const kept = ids.filter((id, i) => liveCards.has(String(id)) && ids.indexOf(id) === i);
+    return kept.length === ids.length ? ids : kept;
+  };
+  out.nodes = mapCardIds(listOf(out, "nodes"), prune);
+  for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = mapCardIds(out[k], prune);
 
   return isSaneBoard(out) ? { board: out, plan } : null;
 }
