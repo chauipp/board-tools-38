@@ -179,6 +179,35 @@ function rewriteRefs(key, item, plan) {
   return out;
 }
 
+// Ghép MỘT phần tử mình đã sửa vào bản của server, theo từng trường cấp một
+// (R3-2, Codex vòng 3). Trước đây phần tử của mình thay nguyên object: mình
+// chỉ đổi tên mà người kia vừa dời thẻ và đổi trạng thái thì toạ độ và trạng
+// thái lùi về bản cũ của mình.
+//
+// Luật:
+// - Chỉ những trường khác `before` (bản ở lần đồng bộ cuối) mới là thay đổi
+//   của mình; mọi trường khác lấy của server.
+// - Hai người cùng sửa MỘT trường: bản của mình thắng — cùng luật "người lưu
+//   sau thắng" đã có cho cả thẻ.
+// - Trường mình xoá (có ở `before`, không có ở `mine`) thì xoá.
+// - Trường là object/mảng (media, chi tiết…) được coi là MỘT giá trị, không
+//   ghép sâu hơn.
+// `mine` đã đi qua rewriteRefs: chỉ trường của mình mang id đã đổi; trường
+// lấy từ server giữ id của server, vốn nhất quán với server rồi.
+function mergeFields(serverItem, before, mine) {
+  const out = { ...serverItem };
+  const keys = new Set([...Object.keys(before), ...Object.keys(mine)]);
+  for (const k of keys) {
+    if (k === "id") continue;
+    const had = Object.prototype.hasOwnProperty.call(before, k);
+    const has = Object.prototype.hasOwnProperty.call(mine, k);
+    if (had && has && same(before[k], mine[k])) continue;
+    if (!has) delete out[k];
+    else out[k] = mine[k];
+  }
+  return out;
+}
+
 /**
  * Đắp thay đổi của mình (base → next) lên bản `server`.
  *
@@ -208,6 +237,7 @@ export function rebaseBoardDetailed(server, base, next) {
     const dropped = new Set(d.removed);
     const list = listOf(server, key).filter((o) => !dropped.has(o.id));
     const pos = new Map(list.map((o, i) => [o.id, i]));
+    const before = byId(listOf(base, key));
 
     for (const raw of d.changed) {
       const item = rewriteRefs(key, raw, plan);
@@ -215,7 +245,7 @@ export function rebaseBoardDetailed(server, base, next) {
       // Người kia XOÁ thứ mình vừa sửa: tôn trọng cú xoá. Dựng lại một thẻ đã bị
       // xoá chỉ vì mình lỡ đổi màu nó là hồi sinh thứ người ta cố ý bỏ đi.
       if (at === undefined) continue;
-      list[at] = item;
+      list[at] = mergeFields(list[at], before.get(raw.id), item);
     }
     for (const raw of d.added) {
       const item = rewriteRefs(key, raw, plan);

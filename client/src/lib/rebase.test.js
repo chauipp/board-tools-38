@@ -299,3 +299,47 @@ test("rebaseBoardDetailed trả bản đồ đổi id; remapId / remapIdSet dờ
   assert.equal(remapId(null, "nodes", 5), 5);
   assert.equal(hasRemap(rebaseBoardDetailed(server, server, server).plan), false);
 });
+
+// ── R3-2 (Codex, review vòng 3): ghép theo từng trường ────────────────────
+test("R3-2: mình chỉ đổi tên, người kia dời thẻ và đổi trạng thái → giữ cả ba", () => {
+  const base = boardOf({ nodes: [N(1, { title: "Old", x: 0, statusId: 1 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const server = boardOf({ nodes: [N(1, { title: "Old", x: 10, statusId: 2 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const next = boardOf({ nodes: [N(1, { title: "New", x: 0, statusId: 1 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal(n1.title, "New");
+  assert.equal(n1.x, 10);
+  assert.equal(n1.statusId, 2);
+});
+
+test("R3-2: hai người cùng sửa MỘT trường → bản của mình (người lưu sau) thắng, trường khác vẫn ghép", () => {
+  const base = boardOf({ nodes: [N(1, { x: 0, y: 0 })] });
+  const server = boardOf({ nodes: [N(1, { x: 10, y: 5 })] });
+  const next = boardOf({ nodes: [N(1, { x: 20, y: 0 })] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal(n1.x, 20);
+  assert.equal(n1.y, 5);
+});
+
+test("R3-2: mình xoá một trường → trường đó mất; trường người kia thêm vẫn còn", () => {
+  const base = boardOf({ nodes: [N(1, { color: "dot-1" })] });
+  const server = boardOf({ nodes: [N(1, { color: "dot-1", w: 300 })] });
+  const { color: _c, ...noColor } = N(1, { color: "dot-1" });
+  const next = boardOf({ nodes: [noColor] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal("color" in n1, false);
+  assert.equal(n1.w, 300);
+});
+
+test("R3-2: chỉ trường mình đổi mới đi qua bản đồ đổi id; trường của server giữ nguyên id của server", () => {
+  // Hai người cùng tạo tag số 5. Mình gắn tag mới vào thẻ 1; người kia đổi
+  // trạng thái thẻ 1 sang status 2 của họ.
+  const base = boardOf({ nodes: [N(1)], statuses: [{ id: 1 }, { id: 2 }], nextTagId: 5 });
+  const server = boardOf({ nodes: [N(1, { statusId: 2 })], statuses: [{ id: 1 }, { id: 2 }], tags: [{ id: 5, name: "Theirs" }], nextTagId: 6 });
+  const next = boardOf({ nodes: [N(1, { tagId: 5 })], statuses: [{ id: 1 }, { id: 2 }], tags: [{ id: 5, name: "Mine" }], nextTagId: 6 });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.tags.find((t) => t.name === "Mine");
+  assert.notEqual(mine.id, 5);
+  const n1 = out.nodes[0];
+  assert.equal(n1.tagId, mine.id, "tag mình gắn phải trỏ theo id mới");
+  assert.equal(n1.statusId, 2, "trạng thái người kia đặt giữ nguyên");
+});
