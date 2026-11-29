@@ -3,6 +3,7 @@ import { gridLayout } from "./layout.js";
 import { drawBoardToCanvas } from "./png-export.js";
 import { CARD_W } from "./board-constants.js";
 import { normalizeGameDesignBoard } from "./normalize-board.js";
+import { keepCounters } from "./rebase.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Các lối đưa dữ liệu vào/ra board không đi qua thao tác trên canvas: xuất PNG,
@@ -50,7 +51,8 @@ export function useBoardImportExport({
       if (typeof parsed.nextGroupId !== "number") parsed.nextGroupId = 1;
       // `view` của bản nhập là camera, không phải nội dung: tách ra đặt riêng.
       const { view: importedView, ...content } = parsed;
-      store.commit(normalizeGameDesignBoard(content));
+      // Bộ đếm id không lùi (R5-7b): bản nhập có thể cũ hơn board đang có.
+      store.commit(keepCounters(normalizeGameDesignBoard(content), board));
       setView(importedView);
       setIoOpen(false);
     } catch (e) {

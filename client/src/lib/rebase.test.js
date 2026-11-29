@@ -463,3 +463,18 @@ test("R4-1: id cú đang bay giữ nguyên cũng được giữ chỗ cho bản 
   assert.deepEqual([...plan.nodes], [[1, 2]], "bản đồ trả về không mang mục giữ chỗ id → chính nó");
   assert.ok(board.nextNodeId > 5);
 });
+
+// R5-7(b): Nhập JSON thay cả board bằng một bản có thể cũ hơn — bộ đếm id
+// không được lùi, nếu không id của thứ đã xoá sẽ bị cấp lại.
+test("R5-7b: keepCounters giữ bộ đếm cao nhất giữa bản nhập và bản đang có", async () => {
+  const { keepCounters } = await import("./rebase.js");
+  const current = boardOf({ nodes: [N(1)], nextNodeId: 9, nextEdgeId: 4, nextStatusId: 3 });
+  const imported = boardOf({ nodes: [N(1), N(2)], nextNodeId: 3, nextEdgeId: 1, nextStatusId: 7 });
+  const out = keepCounters(imported, current);
+  assert.equal(out.nextNodeId, 9);
+  assert.equal(out.nextEdgeId, 4);
+  assert.equal(out.nextStatusId, 7);
+  assert.deepEqual(out.nodes, imported.nodes, "nội dung giữ nguyên bản nhập");
+  const ahead = keepCounters(boardOf({ nodes: [N(12)], nextNodeId: 5 }), current);
+  assert.equal(ahead.nextNodeId, 13, "luôn lớn hơn mọi id đang có");
+});

@@ -3,7 +3,7 @@ import { Board, BoardSnapshot } from "../models.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
-import { boardPayload, pickBoardContent, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
+import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs } from "../pdf-quota.js";
 
@@ -57,6 +57,23 @@ router.post("/:id/snapshots", asyncRoute(async (req, res) => {
   res.status(201).json({ snapshot: snapshotSummary(snapshot) });
 }, "Không tạo được snapshot."));
 
+// Tách bộ đếm id (ghi bằng $max) khỏi phần nội dung (ghi thẳng).
+function splitCounters(board) {
+  const content = { ...board };
+  const counters = {};
+  for (const field of BOARD_COUNTER_FIELDS) {
+    delete content[field];
+    if (Number.isFinite(board[field])) counters[field] = board[field];
+  }
+  return { content, counters };
+}
+
+function countersOf(doc) {
+  const out = {};
+  for (const field of BOARD_COUNTER_FIELDS) if (Number.isFinite(doc?.[field])) out[field] = doc[field];
+  return out;
+}
+
 router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) => {
   const found = await loadBoardWithRole(req, res, "editor", AUTH_FIELDS_VERSIONED);
   if (!found) return;
@@ -80,13 +97,29 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
     nextStatusId: safeNextStatusId(normalized),
     updatedAt
   };
+  // Bộ đếm id không bao giờ lùi (R5-7b, Claude vòng 5): snapshot cũ mang bộ đếm
+  // cũ, mà id từ đó tới nay đã được cấp — kể cả cho thứ đã xoá. Hạ bộ đếm là lần
+  // tạo sau cấp lại một id mà máy khác (hay lịch sử hoàn tác) còn đang cầm.
+  // Lấy số lớn hơn NGAY TRONG lệnh ghi ($max, R12-3 review #12): so với bản đọc
+  // ở đầu route thì một cú PUT lọt vào giữa lúc đọc và lúc ghi (nâng bộ đếm lên
+  // 17) vẫn bị ghi đè bằng số cũ (16).
+  const { content, counters } = splitCounters(restored);
   // Restore chỉ thay NỘI DUNG: danh sách mã lưu trong DB giữ nguyên. Nhưng gói
   // phát đi phải mang nó (R6-1, Codex vòng 6): máy nào vừa mất phản hồi của một
   // cú PUT đã ghi cần thấy mã của mình ở đây, nếu không nó tưởng cú đó chưa vào
   // và gửi lại nội dung TRƯỚC restore. Đọc lại SAU khi ghi, để cả cú PUT lọt vào
-  // ngay trước lệnh ghi này cũng có mặt.
-  const after = await Board.findByIdAndUpdate(found.board._id, restored, { new: true, projection: { recentSaveIds: 1 } });
-  const payload = { ...restored, recentSaveIds: recentSaveIdsOf(after), updatedAt: updatedAt.toISOString() };
+  // ngay trước lệnh ghi này cũng có mặt — và bộ đếm là bộ đếm thật trong DB.
+  const after = await Board.findByIdAndUpdate(found.board._id, { ...content, $max: counters }, {
+    new: true,
+    projection: { recentSaveIds: 1, ...Object.fromEntries(BOARD_COUNTER_FIELDS.map((f) => [f, 1])) }
+  });
+  const payload = {
+    ...content,
+    ...counters,
+    ...countersOf(after),
+    recentSaveIds: recentSaveIdsOf(after),
+    updatedAt: updatedAt.toISOString()
+  };
   await broadcastBoardUpdate(req, found.board._id, payload);
   res.json({ ok: true, board: payload });
   syncBoardRefs(found.board._id, normalized.nodes).catch(() => {});

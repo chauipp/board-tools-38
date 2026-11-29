@@ -5,7 +5,7 @@ import { arrangeLockedTrees } from "./locked-tree.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
 import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
-import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge } from "./history.js";
+import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge, seal as sealStep, remapHistory, historyIds } from "./history.js";
 
 // Một cửa ghi board cho IdeaMap: tải board, giữ `board` + `boardRef` khớp nhau,
 // hàng đợi lưu (save-queue.js), lịch sử hoàn tác (history.js), áp board:update
@@ -99,7 +99,11 @@ export function useBoardStore(boardId) {
       setBase: (b) => { serverBaseRef.current = b; },
       getStamp: () => lastUpdatedAtRef.current,
       setStamp: (t) => { lastUpdatedAtRef.current = t; },
-      onState: ({ error }) => setSaveError(error)
+      onState: ({ error }) => setSaveError(error),
+      // Lịch sử nhớ thứ mình tạo rồi xoá trước khi kịp lưu, và server cấp id đó
+      // cho thứ khác: dời id trong lịch sử (R12-10, lib/save-queue.js: takenScan).
+      localIds: () => historyIds(historyRef.current),
+      onLocalIdsTaken: (plan) => setHistory(remapHistory(historyRef.current, plan))
     });
   }
   // Đọc roleRef chứ không đọc `role`: saveNow là chốt chặn cuối, nó phải đúng kể
@@ -127,18 +131,25 @@ export function useBoardStore(boardId) {
       return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased));
     },
     adopt: (merged, plan) => {
+      // Bản local ngay trước khi nhận phần của người khác: đó là bản "ngay sau"
+      // thao tác mới nhất của mình (lib/history.js), chốt trước khi thay.
+      sealHistory();
       setBoard(merged);
       boardRef.current = merged;
       deps().inkLive.reconcile(merged);
       // Id của thứ mình vừa tạo đã đổi: mọi thứ còn cầm id cũ (thẻ đang sửa,
       // vùng chọn) phải dời theo, nếu không thao tác kế tiếp sẽ rơi vào thẻ của
       // người kia.
-      if (hasRemap(plan)) deps().onIdsRemapped?.(plan);
+      if (hasRemap(plan)) {
+        // Lịch sử hoàn tác cũng vậy (R5-3): bản chụp của nó còn mang id cũ.
+        setHistory(remapHistory(historyRef.current, plan));
+        deps().onIdsRemapped?.(plan);
+      }
     }
   };
 
-  function saveNow(next) {
-    saveQueueRef.current.saveNow(next);
+  function saveNow(next, opts) {
+    saveQueueRef.current.saveNow(next, opts);
   }
 
   function saveDebounced(next) {
@@ -174,6 +185,11 @@ export function useBoardStore(boardId) {
     setHistory(flushNudge(historyRef.current));
   }
 
+  // Chốt bước lịch sử mới nhất bằng bản local hiện tại (lib/history.js: seal).
+  function sealHistory() {
+    if (boardRef.current) setHistory(sealStep(historyRef.current, boardRef.current));
+  }
+
   function recordHistory(prevBoard) {
     if (historyRef.current.nudgeBase != null) clearNudgeTimer();
     setHistory(recordStep(historyRef.current, prevBoard));
@@ -205,27 +221,33 @@ export function useBoardStore(boardId) {
   // là màn hình nhảy về chỗ đứng lúc làm việc đó, và người dùng mất phương
   // hướng đúng vào lúc cần nhìn rõ nhất cái vừa bị lùi.
 
+  // Hoàn tác / làm lại áp phần chênh của bước đó lên BẢN HIỆN TẠI — gồm cả việc
+  // người khác vừa làm — chứ không thay cả board bằng bản chụp (R5-3).
   function undo() {
     const hadNudge = historyRef.current.nudgeBase != null;
-    const step = undoStep(historyRef.current, board);
+    const current = boardRef.current ?? board;
+    const step = undoStep(historyRef.current, current);
     if (!step) return;
     if (hadNudge) clearNudgeTimer();
     setHistory(step.history);
     const prev = step.board;
     deps().onHistoryJump?.();
     setBoard(prev);
-    saveNow(prev);
+    // Màn hình có thể chưa có bản mới nhất của người kia: hàng đợi xét lại
+    // bước này trên bản server khi ghép (R12-1, lib/save-queue.js: guards).
+    saveNow(prev, { guard: { from: current, to: prev, fx: step.fx } });
   }
 
   function redo() {
     if (historyRef.current.nudgeBase != null) { flushNudgeBurst(); return; }
-    const step = redoStep(historyRef.current, board);
+    const current = boardRef.current ?? board;
+    const step = redoStep(historyRef.current, current);
     if (!step) return;
     setHistory(step.history);
     const nextState = step.board;
     deps().onHistoryJump?.();
     setBoard(nextState);
-    saveNow(nextState);
+    saveNow(nextState, { guard: { from: current, to: nextState, fx: step.fx } });
   }
 
   // ── Bản của người khác, snapshot ──────────────────────────────────────────
@@ -244,6 +266,9 @@ export function useBoardStore(boardId) {
     let plan = null;
     const queued = saveQueueRef.current.rebaseQueued(normalized, (p) => { plan = p; });
     const shown = queued ? normalizeGameDesignBoard(queued) : normalized;
+    // Chốt bước lịch sử mới nhất bằng bản local trước khi nhận bản của người
+    // khác (R5-3): sau lúc này bản local không còn chỉ là việc của mình.
+    sealHistory();
     setBoard(shown);
     boardRef.current = shown;
     // Vừa áp bản của người khác → đó là bản mới nhất ta biết server đang giữ.
@@ -252,8 +277,17 @@ export function useBoardStore(boardId) {
     serverBaseRef.current = normalized;
     deps().inkLive.reconcile(shown);
     // Bản chờ của mình vừa bị cấp lại id (trùng với thứ người kia tạo): dời thẻ
-    // đang sửa và vùng chọn theo (R5-4) — cùng việc adopt làm ở nhánh 409.
-    if (hasRemap(plan)) deps().onIdsRemapped?.(plan);
+    // đang sửa, vùng chọn (R5-4) và lịch sử hoàn tác (R5-3) theo — cùng việc
+    // adopt làm ở nhánh 409.
+    if (hasRemap(plan)) {
+      setHistory(remapHistory(historyRef.current, plan));
+      deps().onIdsRemapped?.(plan);
+    }
+    // Deps rỗng có chủ ý: applyRemoteBoard là deps của effect gắn socket trong
+    // useLiveSync, đổi định danh là gắn lại socket ở mọi lượt render.
+    // sealHistory/setHistory chỉ đọc ref (historyRef, boardRef) và setter ổn
+    // định của useState, nên bản ở lượt render đầu vẫn luôn đúng.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function createSnapshot(label) {
