@@ -617,10 +617,13 @@ function insertNear(list, item, ref) {
 //   bước trước;
 // - cú PUT dời thẻ (x=9) của mình vào SAU khi đã bấm Undo việc dời rồi Undo
 //   việc tạo thẻ — server x=9, bằng `from` của bước Undo việc dời.
-// Không có `base`/`prior` (người gọi cũ) thì chỉ so với `from`.
+// - R12-11: cú PUT đổi tên B của mình đã ghi mà phản hồi còn trễ; người kia
+//   lưu chen (dời thẻ khác) — server B, bằng một bản mình đã gửi TRƯỚC bước
+//   này (`guard.sent`).
+// Không có `base`/`prior`/`sent` (người gọi cũ) thì chỉ so với `from`.
 function guardChanges(out, server, guard, notes, prior = []) {
-  const { from, to, base } = guard;
-  const own = [base, ...prior.flatMap((p) => [p.from, p.to, p.base])].filter(Boolean);
+  const { from, to, base, sent = [] } = guard;
+  const own = [base, ...prior.flatMap((p) => [p.from, p.to, p.base]), ...sent].filter(Boolean);
   for (const { key } of COLLECTIONS) {
     const F = byId(listOf(from, key));
     const T = byId(listOf(to, key));
