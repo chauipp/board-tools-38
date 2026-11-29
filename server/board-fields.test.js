@@ -358,3 +358,20 @@ test("R5-1: chỉ giữ 20 mã gần nhất; mã sai dạng bị bỏ qua; clien
   assert.ok(!stored().recentSaveIds.includes("forged"));
   assert.ok(!stored().recentSaveIds.includes("x y"));
 });
+
+// R5-6: snapshot là bản chụp NỘI DUNG; danh sách mã lưu không thuộc về nó.
+test("R5-6: tạo snapshot không chụp recentSaveIds", async (t) => {
+  const { request } = await fixture(t);
+  const saved = { create: BoardSnapshot.create, find: BoardSnapshot.find, findById: Board.findById };
+  t.after(() => { BoardSnapshot.create = saved.create; BoardSnapshot.find = saved.find; Board.findById = saved.findById; });
+  const doc = { ...fullBoard(), recentSaveIds: ["save-aaaaaaaaaaaa"] };
+  Board.findById = () => fakeQuery({ ...doc, toObject: () => ({ ...doc }) });
+  let created = null;
+  BoardSnapshot.create = async (value) => { created = value; return { _id: "s9", ...value, createdAt: new Date() }; };
+  BoardSnapshot.find = () => ({ sort() { return this; }, skip() { return this; }, select() { return this; }, lean() { return Promise.resolve([]); } });
+  const res = await request("POST", `/api/boards/${ID}/snapshots`, { label: "mốc" });
+  assert.equal(res.status, 201);
+  assert.ok(created, "snapshot phải được tạo");
+  assert.equal(Object.hasOwn(created.board, "recentSaveIds"), false);
+  assert.deepEqual(created.board.nodes, doc.nodes);
+});

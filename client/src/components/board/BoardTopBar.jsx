@@ -1,7 +1,7 @@
 import { normalizeWorkspace } from "../../lib/workspace-state.js";
 import { Link } from "react-router-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { exportPackage } from "../../lib/game-design.js";
+import { boardExport } from "../../lib/board-export.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import LocaleToggle from "../LocaleToggle.jsx";
 import PresenceBar from "../PresenceBar.jsx";
@@ -38,7 +38,7 @@ export default function BoardTopBar({ BG_LABEL, GRID_LABEL, PACK_LABEL, activeFi
           <TopMenu label={<IconMenu />} title={t`Menu`}>
             <Link to="/idea-map" className="btn ghost"><Trans>← Danh sách board</Trans></Link>
             <div className="menubar-sep" />
-            <button className="btn ghost" onClick={() => { setIoMode("export"); setIoText(JSON.stringify(board.kind === "game-design" ? exportPackage({ ...board, view, name: boardName }) : { ...board, view }, null, 2)); setIoOpen(true); }}><Trans>Xuất JSON</Trans></button>
+            <button className="btn ghost" onClick={() => { setIoMode("export"); setIoText(JSON.stringify(boardExport(board, view, boardName), null, 2)); setIoOpen(true); }}><Trans>Xuất JSON</Trans></button>
             <button className="btn ghost" onClick={exportVersionedJson}><Trans>Tải JSON</Trans></button>
             <button className="btn ghost" data-mutating onClick={() => { setIoMode("import"); setIoText(""); setIoOpen(true); }}><Trans>Nhập JSON</Trans></button>
             <button className="btn ghost" onClick={openSnapshots}>Snapshots</button>

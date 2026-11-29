@@ -10,8 +10,10 @@ import { syncBoardRefs } from "../pdf-quota.js";
 const router = Router();
 const MAX_SNAPSHOTS_PER_BOARD = 30;
 
+// Bản chụp NỘI DUNG: bỏ mốc và danh sách mã lưu (R5-6) — mã lưu là sổ sách của
+// riêng các lần PUT (R5-1), khôi phục một bản chụp không được mang nó theo.
 function snapshotPayload(obj) {
-  const { updatedAt, ...payload } = boardPayload(obj);
+  const { updatedAt, recentSaveIds, ...payload } = boardPayload(obj);
   return payload;
 }
 
