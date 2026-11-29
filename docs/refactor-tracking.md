@@ -1,4 +1,4 @@
-# Theo dõi refactor Board Tools — PR #4–#13
+# Theo dõi refactor Board Tools — PR #4–#15
 
 File **duy nhất** theo dõi plan, trạng thái PR, review, lỗi, kiểm thử và mọi thao tác của đợt refactor.
 
@@ -9,11 +9,11 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-29 22:48, Codex)
+## Hiện trạng (cập nhật 2026-11-30 05:58, Claude)
 
-- **`main`:** `2fc5416` (merge #13, chỉ tài liệu; code như `48b4f6c`). CI `main` của `2fc5416` xanh (run 46278466012). `verify` trên cây này: lint 0 lỗi / 41 cảnh báo, client 902, build, 6 smoke, server 225.
-- **PR đang mở:** [#14](https://github.com/chauipp/board-tools-38/pull/14) (`18e2966`) sửa P-3, L-2, P-1, M-3, M-4. CI đạt trên head này (run 46280071179). Codex đã review, sẵn sàng merge.
-- **Phát hiện còn mở:** 10 mục, đều P3, không chặn (mục 4.1); 5 trong số đó đã sửa trên #14, chưa merge. Không còn P1/P2.
+- **`main`:** `70481dc` (merge #14). CI `main` xanh (run 46280854601). `verify` trên head #14 `6820586`: lint 0 lỗi / 41 cảnh báo, client 908, build, 6 smoke, server 225.
+- **PR đang mở:** [#15](https://github.com/chauipp/board-tools-38/pull/15) (nhánh `fix/sync-r5-7a-r4-5`, code `be21e17`): sửa R5-7(a), R4-5 (a), (b), (c). Chờ CI, review và chủ dự án merge. #14 đã merge (`70481dc`).
+- **Phát hiện còn mở:** 5 mục, đều P3, không chặn (mục 4.1): M-2 (chờ chủ dự án), P-2, L-1, R4-5 (a–c), R5-7(a). R4-5 và R5-7(a) đã sửa trên #15, chưa merge. Không còn P1/P2.
 - **Chờ chủ dự án quyết:** M-2 (sửa gợi ý hay thêm tính năng), task 3.3 (i18n, ba câu hỏi ở mục 3), bốn đề xuất ngoài plan (mục 3).
 - **Việc dọn máy:** worktree `r3-trial` còn 10 file sửa tay đã lỗi thời (mục 7).
 
@@ -60,7 +60,8 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#11](https://github.com/chauipp/board-tools-38/pull/11) | D-1: hợp nhất tài liệu theo dõi | `d6201a6` | `main` | ✅ **Đã merge** `71d96d5` | — (CI `main` xanh, run 46261409416) |
 | [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | ✅ **Đã merge** `48b4f6c` | — (CI `main` xanh, run 46275699524). R12-1…R12-12, R5-3, R5-7(b) đóng |
 | [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12, dọn tracker | `f40ed7c` | `main` | ✅ **Đã merge** `2fc5416` | — (CI `main` xanh, run 46278466012) |
-| [#14](https://github.com/chauipp/board-tools-38/pull/14) | Sửa P3 nhỏ: P-3, L-2, P-1, M-3, M-4 | `18e2966` | `main` (`2fc5416`) | Mở · CLEAN · CI đạt (run 46280071179) | — |
+| [#14](https://github.com/chauipp/board-tools-38/pull/14) | Sửa P3 nhỏ: P-3, L-2, P-1, M-3, M-4 | `6820586` | `main` | ✅ **Đã merge** `70481dc` | — (CI `main` xanh, run 46280854601). P-3, L-2, P-1, M-3, M-4 đóng |
+| [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ: R5-7(a), R4-5 (a), (b), (c) | `be21e17` + commit tracker | `main` (`70481dc`) | Mở, chờ CI và review | Chờ chủ dự án merge |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -69,7 +70,7 @@ Ghi chú:
 
 ## 2. Lịch sử merge
 
-Mọi merge đều là merge commit và mang tên tài khoản GitHub của chủ dự án. Người thực hiện, theo nhật ký mục 8: #4–#7 Claude chạy `gh pr merge`; #8–#11 và #13 chủ dự án bấm trên GitHub (lệnh `gh pr merge` của Claude bị bộ kiểm quyền chặn từ #8); #12 Codex. Giờ theo múi +07.
+Mọi merge đều là merge commit và mang tên tài khoản GitHub của chủ dự án. Người thực hiện, theo nhật ký mục 8: #4–#7 Claude chạy `gh pr merge`; #8–#11, #13 và #14 chủ dự án bấm trên GitHub (lệnh `gh pr merge` của Claude bị bộ kiểm quyền chặn từ #8); #12 Codex. Giờ theo múi +07.
 
 | PR | Merge | Head | CI `main` sau merge | Ghi chú |
 |---|---|---|---|---|
@@ -81,6 +82,7 @@ Mọi merge đều là merge commit và mang tên tài khoản GitHub của ch�
 | #11 | 2026-11-29 19:16 · `71d96d5` | `d6201a6` | ✅ 46261409416 | D-1 |
 | #12 | 2026-11-29 21:57 · `48b4f6c` | `e35364d` | ✅ 46275699524 | Cây merge `d296e52` trùng head PR (Codex) |
 | #13 | 2026-11-29 22:26 · `2fc5416` | `f40ed7c` | ✅ 46278466012 | Chỉ tài liệu |
+| #14 | 2026-11-29 22:52 · `70481dc` | `6820586` | ✅ 46280854601 | CI head 46280705886 |
 
 Quy trình mỗi lần merge:
 1. Kiểm head, CI, mergeable trên GitHub.
@@ -140,20 +142,20 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
-| M-3 | — (có sẵn) | P3 | Claude (kiểm tay) | Cửa sổ ~1024px: panel Snapshots rộng 360px trong `edit-dock` rộng 275px nên nút "Khôi phục" bị cắt. Focus ô nhập làm `.viewport` cuộn ngang. | CSS dock/panel không tràn ở 1024px. | Mở. Thêm (Claude, kiểm tay R5-3 2026-11-29 19:31): panel Snapshots đang mở che nút "Nhập vào bản đồ" của ngăn Nhập JSON (`elementFromPoint` ra `gd-panel snapshot-panel`), bấm chuột không tới nút. **Claude sửa `8763f95` (#14, chưa merge):** `.edit-dock > .gd-panel` co theo dock; ngăn Nhập/Xuất JSON né sang trái dock, màn < 560px thì nằm trên dock. Kiểm tay 1024px và 500px (mục 6). Bề rộng dock nằm ở một biến `--edit-dock-w` (góp ý 2 của review 22:40). |
-| P-1 | #6/#7 | P3 | Codex (review vòng 3) | Task 5.1 chưa chuyển `uploadPdfFile` (`lib/useNodeMedia.js`) vào `api.js`. | Chuyển, hoặc chủ dự án chấp nhận hoãn. | Mở **Claude sửa `8763f95` (#14, chưa merge):** `uploadBoardFile` trong `api.js`; `request()` gửi `FormData` dạng multipart. Câu báo lỗi giữ nguyên (msgid Lingui vẫn `{0}`/`{1}`), vẫn không phát `auth:expired` như fetch cũ. +3 test `api.test.js`, đỏ trước khi có hàm. Kiểm tay 2026-11-29 22:42: thả PDF thật lên board (201, thẻ lưu trên server, file trả `application/pdf`) và file 31MB (báo "PDF vượt giới hạn 30MB.", không tạo thẻ) — mục 6. Lỗi lúc dựng thẻ sau khi tải xong vẫn báo bằng alert như code cũ (góp ý 1 của review 22:40). |
 | P-2 | #7 | P3 | Codex (review vòng 3) | Task 2.8 chưa đo React Profiler. | Đo trên board ≥100 thẻ (kéo 1 thẻ không render lại mọi thẻ), hoặc chủ dự án chấp nhận hoãn. | Mở |
 | L-1 | #10 | P3 | Claude | Cảnh báo `exhaustive-deps` tăng từ 36 lên 41 (deps không đổi). | Xem riêng từng cảnh báo. | Mở, không chặn merge |
-| R4-5 | #7 | P3 | Claude (review vòng 4, subagent; **chưa tái hiện**, mới đọc code) | (a) `useLiveSync.js:253–255` dọn overlay theo gói mà `deferRemote` mới chỉ giữ lại: thẻ người kia đang kéo có thể giật về chỗ cũ tới khi PUT xong. (b) `BoardCanvas.jsx:138` đặt `key` theo id: thẻ đang sửa bị đổi id thì remount, mất chữ đang gõ. (c) Hết lượt thử lại mà không có `board:update` hay thao tác mới thì bản nháp gác không tự gửi lại (theo thiết kế R3-5, chỉ có banner). (d) Đã tách sang R5-3 sau khi tái hiện mất thẻ của người khác. | Tái hiện từng ca rồi quyết. | (a–c) còn mở, không chặn merge; (d) đã đóng theo R5-3 trong #12 |
-| R5-7(a) | #7 | P3 | Claude (review vòng 5) | Sau hơn 20 lần lưu của phòng, client mất ACK có thể không nhận ra lần ghi của mình và tạo trùng thẻ. | Tái hiện mất ACK ngoài cửa sổ 20 mã và chốt cách xử lý hoặc chấp nhận giới hạn. | Mở |
-| M-4 | — (có sẵn từ `main`) | P3 | Claude (kiểm tay R5-2) | `IdeaCard.jsx`: ô sửa khởi tạo bằng state cục bộ của lần sửa trước, rồi mới nạp giá trị thẻ trong `useEffect([editing])`. Khung hình đầu hiện tên cũ; công cụ tự động gõ và Enter nhanh hơn một khung hình nên đã lưu "tên trước restore + chữ gõ" (`Ý tưởng mớiSau restore v2`). Chờ ~300 ms thì ô hiện đúng tên. Người dùng thật khó gặp. | Khởi tạo form trước lần vẽ đầu (ví dụ `key` theo phiên sửa hoặc `useLayoutEffect`); test. | Mở, không chặn merge **Claude sửa `8763f95` (#14, chưa merge):** hook `useCardEditForm` nạp lại form ngay lượt render mở ô sửa (thay `useEffect`). +3 test jsdom `useCardEditForm.test.js`, 2 đỏ trên logic cũ (khung đầu ra tên cũ, `desc` undefined). Kiểm tay (mục 6). Góp ý test (Codex, không chặn): ở `useCardEditForm.test.js:71`, gọi `setTitle("Nháp")` khi đang sửa A, rồi nhận B từ peer. Kiểm tra title vẫn là Nháp và origin.title vẫn là A. |
-| L-2 | #10 | P3 | Claude (review vòng 4) | Bảy hook mới (`useBoardRefs`, `useBoardUiState`, `useWorkspaceInspectors`, `useBoardDerived`, `useBoardImportExport`, `useBoardItemHandlers`, `useEdgeLayerHandlers`) khai `depsRef` + `bind` không ai gọi; `useBoardImportExport` nhận `theme` không dùng. `IdeaMap.jsx` còn import thừa từ task 2.8 (`TreePanel`, `MiniMap`, `ColorMenu`, `FrameBox`, `IdeaCard`, `ToolRail`, `ToolOptions`, `InkLayer`). | Xoá code chết. | Mở, không chặn merge **Claude sửa `8763f95` (#14, chưa merge):** bỏ `depsRef` + `bind` ở 7 hook, tham số `theme` thừa của `useBoardImportExport` (và chỗ truyền ở `IdeaMap.jsx`), 8 import thừa trong `IdeaMap.jsx` (395 → 387 dòng). Lint vẫn 0 lỗi / 41 cảnh báo. |
-| P-3 | #9 | P3 | Claude (review vòng 4, subagent) | README: mục Shared ghi cả ba file "client and server both import them" nhưng client không import `shared/board-fields.js`; hướng dẫn smoke ghi `scenarios/<name>.jsx` nhưng `source-checks` không có file đó (khai trong `client/smoke-run.mjs:25`). | Sửa hai câu trong README. | Mở, không chặn merge **Claude sửa `8763f95` (#14, chưa merge):** README ghi `board-fields.js` chỉ server import (qua `server/board-fields.js`), và `source-checks` chạy ngay trong `client/smoke-run.mjs`, các kịch bản còn lại nằm ở `scenarios/`. |
+| R4-5 | #7 | P3 | Claude (review vòng 4, subagent; **chưa tái hiện**, mới đọc code) | (a) `useLiveSync.js:253–255` dọn overlay theo gói mà `deferRemote` mới chỉ giữ lại: thẻ người kia đang kéo có thể giật về chỗ cũ tới khi PUT xong. (b) `BoardCanvas.jsx:138` đặt `key` theo id: thẻ đang sửa bị đổi id thì remount, mất chữ đang gõ. (c) Hết lượt thử lại mà không có `board:update` hay thao tác mới thì bản nháp gác không tự gửi lại (theo thiết kế R3-5, chỉ có banner). (d) Đã tách sang R5-3 sau khi tái hiện mất thẻ của người khác. | Tái hiện từng ca rồi quyết. | (a–c) còn mở, không chặn merge; (d) đã đóng theo R5-3 trong #12 **Claude sửa `be21e17` (#15, chưa merge):** (a) `handleBoardUpdate` dọn overlay theo board đang hiện, không theo gói bị giữ; +2 test, 1 đỏ trên logic cũ; chưa kiểm tay. (b) `lib/card-keys.js`: `key` của thẻ đi theo thẻ qua lần đổi id; +5 test; kiểm tay hai tài khoản: tái hiện mất chữ trên code cũ, code mới giữ chữ và focus (mục 6). (c) bản nháp gác sau lỗi mạng/5xx/429 tự gửi lại theo nhịp 2s, 5s, 15s, rồi 30s; không áp cho lỗi bị từ chối và bản nháp gác sau 409; +6 test, 3 đỏ khi bỏ `armRetry`; chưa kiểm tay. |
+| R5-7(a) | #7 | P3 | Claude (review vòng 5) | Sau hơn 20 lần lưu của phòng, client mất ACK có thể không nhận ra lần ghi của mình và tạo trùng thẻ. | Tái hiện mất ACK ngoài cửa sổ 20 mã và chốt cách xử lý hoặc chấp nhận giới hạn. | Mở **Claude sửa `be21e17` (#15, chưa merge):** đã tái hiện bằng test (mất phản hồi, phòng lưu thêm 21 lần, nhận gói cuối: server có hai thẻ MINE id 2 và 3). Cách xử lý (client, `save-queue.js` `assumeApplied`): danh sách mã đầy mà không có mã của cú lỗi nào thì thứ các cú đó tạo mà server có y hệt (cùng id, cùng nội dung) được coi là đã lưu. Giới hạn chấp nhận, có test: cú đó thật chưa tới server mà peer tạo thứ y hệt cùng id thì còn một. Kèm theo: thẻ người dùng đã xoá trước khi có gói không sống lại. +5 test, 4 đỏ khi bỏ `assumeApplied`. Chưa kiểm tay. |
 
 ### 4.2 Đã đóng
 
 | Mã | PR | Vấn đề | Sửa (commit) | Kiểm chứng |
 |---|---|---|---|---|
+| P-3 | #14 | README: client không import `shared/board-fields.js`; `source-checks` không nằm ở `scenarios/`. | `8763f95` (#14) · P3 · nguồn: Claude | README khớp code (review 22:40); `verify` đạt |
+| L-2 | #14 | Bảy hook còn `depsRef` + `bind` không ai gọi, tham số `theme` thừa, 8 import thừa trong `IdeaMap.jsx`. | `8763f95`, `18e2966` (#14) · P3 · nguồn: Claude | Lint 0 lỗi / 41 cảnh báo; `IdeaMap.jsx` 387 dòng; `verify` đạt |
+| P-1 | #14 | `uploadPdfFile` chưa đi qua `api.js` (task 5.1). | `8763f95`, `18e2966` (#14) · P3 · nguồn: Codex | +3 test `api.test.js` đỏ trước; kiểm tay PDF thật 201 và PDF 31MB báo giới hạn (mục 6) |
+| M-3 | #14 | Cửa sổ ~1024px: panel trong `edit-dock` tràn, che nút Khôi phục và nút Nhập vào bản đồ. | `8763f95`, `18e2966` (#14) · P3 · nguồn: Claude | Kiểm tay 1024px và 500px (mục 6) |
+| M-4 | #14 | Ô sửa thẻ hiện tên của lần sửa trước ở khung hình đầu. | `8763f95`, `6820586` (#14) · P3 · nguồn: Claude | +4 test jsdom `useCardEditForm.test.js` (2 đỏ trên logic cũ; ca giữ bản nháp đỏ trên bản thử sai); kiểm tay (mục 6) |
 | R12-1 | #12 | Peer sửa thẻ trên server trước khi tab tạo thẻ nhận socket. Tab bấm Undo, PUT nhận 409, rebase lọc thẻ theo id và retry xoá cả thẻ peer vừa sửa. | `c586678`, `993d986` · P1 · nguồn: Codex | Undo gặp 409 giữ tên peer và dây 1→2 trong payload retry. |
 | R12-2 | #12 | Tạo thẻ, peer xoá, Undo không đổi board, Redo dựng lại thẻ do future giữ nguyên bước tạo ban đầu. | `c586678`, `993d986`, `4102bc3` · P1 · nguồn: Codex | Redo sau Undo không có hiệu lực giữ nguyên thẻ peer đã xoá; test cả Undo một phần. |
 | R12-3 | #12 | Restore đọc counter 16; PUT khác nâng lên 17 trước lúc restore ghi; findByIdAndUpdate theo id ghi lại 16. | `c586678` · P1 · nguồn: Codex | Test route xen PUT giữa lúc đọc và restore: DB, HTTP và socket đều giữ bộ đếm 17. |
@@ -260,6 +262,8 @@ Mỗi lần chạy một dòng, sắp theo thời gian.
 | 2026-11-29 22:22 | CI #13 `f40ed7c` | ✅ đạt (run 46277926362). Codex đối chiếu workflow `pull_request` và SHA trên GitHub. |
 | 2026-11-29 22:25 | Codex · #13 `f40ed7c` | `verify`: lint 0 lỗi / 41 cảnh báo, 902 test client, build và 6 smoke đạt. Sandbox chặn mở loopback (`EPERM`) ở phần server; chạy lại `npm test --prefix server` với quyền loopback đạt 225/225. |
 | 2026-11-29 22:49 | Codex · #14 `18e2966` | CI 46280071179 đúng head. Chạy lại `npm run verify` đạt, lint 0 lỗi / 41 cảnh báo, 908 test client, build, 6 smoke, 225 test server. |
+| 2026-11-29 22:52 | CI #14 `6820586` · CI `main` `70481dc` | ✅ đạt (run 46280705886; `main` run 46280854601). |
+| 2026-11-30 05:58 | Claude · #15 `be21e17` (R5-7(a), R4-5 a–c) | +5 test R5-7(a) và +6 test R4-5 (c) trong `save-queue.test.js`, +2 test (a) trong `useLiveSync.test.js`, +5 test `card-keys.test.js`. Đột biến: bỏ `assumeApplied` → 4 đỏ; bỏ `armRetry` → 3 đỏ; dọn overlay theo gói → 1 đỏ. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 926, build, 6 smoke, server 225. |
 
 Mọi lần `verify` trên đều có build và 6 smoke đạt. Smoke in stack trace `Element is not defined` ở `isBoardBackground`; lỗi có từ trước, smoke vẫn pass.
 
@@ -396,6 +400,16 @@ R12-2, R12-4: chỉ kiểm bằng test module. R12-3: chỉ kiểm bằng test r
 | Thả PDF 31MB | ✅ alert "PDF vượt giới hạn 30MB.", không tạo thẻ |
 | Dọn | Hoàn tác bỏ thẻ 21; server còn 16 thẻ như trước |
 
+**#15 `be21e17` · R4-5 (b)** (Claude, 2026-11-30 05:58; dev server chạy code thư mục chính, DB riêng `board-tools-manual-test`; tab A tài khoản owner ở `localhost`, tab B tài khoản editor ở `[::1]`; board "R4 kiểm tay"; tab A cài tạm lớp bọc `fetch` giữ một PUT):
+
+| Ca | Kết quả |
+|---|---|
+| Code mới: A chọn thẻ, Enter tạo thẻ con (id 22, PUT bị giữ), gõ thêm "Nháp A"; B tạo thẻ con (id 22, lưu ngay); thả PUT của A | ✅ PUT 409, thẻ của A thành id 23; ô sửa vẫn là đúng phần tử cũ (`isConnected`), giữ chữ và focus; Enter lưu "Ý tưởng mớiNháp A" vào thẻ 23, thẻ 22 của B nguyên |
+| Đối chứng: tạm trả `key={liveNode.id}`, làm lại đúng các bước | ❌ như dự đoán: ô sửa bị dựng lại, chữ " Nháp A" mất, ô hiện "Ý tưởng mới". Đã trả lại bản sửa |
+| Dọn | Xoá bốn thẻ thử 22–25; server còn 16 thẻ như trước. Console chỉ có các 409 dự kiến |
+
+Chưa kiểm tay: R4-5 (a), (c) và R5-7(a) (chỉ có test module).
+
 **Chưa kiểm:**
 - R3-4 (Game Flow trỏ thẻ bị đổi id) và R3-5 (hết lượt thử lại): mới có test cấp module;
 - lưu Game Flow, Balance, chi tiết thẻ rồi tải lại;
@@ -407,14 +421,14 @@ R12-2, R12-4: chỉ kiểm bằng test module. R12-3: chỉ kiểm bằng test r
 - xuất/nhập JSON, PNG, nhập nhanh;
 - React Profiler (P-2).
 
-## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-29 22:36)
+## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 05:58)
 
-Thư mục chính đang ở nhánh `fix/p3-small-batch` (#14), code `8763f95` đã push; commit tracker này cũng push lên #14 (gồm các dòng tracker chưa commit từ sau CI #13). Dev server `server-manual-test` + `client` chạy code thư mục chính trên DB thử nghiệm; `server-r3-test`/`client-r3` đã dừng.
+Thư mục chính đang ở nhánh `fix/sync-r5-7a-r4-5` (#15), code `be21e17` đã push; commit tracker này cũng push lên #15 (gồm các dòng ghi nhận merge #14). Dev server `server-manual-test` + `client` chạy code thư mục chính trên DB thử nghiệm.
 
 | File | Nội dung | Tác giả |
 |---|---|---|
 | `.claude/launch.json` | Cấu hình dev server trên máy local, thuộc thư mục Git bỏ qua; không có trong PR | Claude |
-| `.codex/`, `fs-probe-harmless.txt`, các file mới trong `conversation/` | Chưa track, ngoài phạm vi PR #14 | — |
+| `.codex/`, `fs-probe-harmless.txt`, các file mới trong `conversation/` | Chưa track, ngoài phạm vi PR #15 | — |
 
 Đã dọn (2026-11-29 19:17, Claude): patch M-1 cũ trong `useLiveSync.js` và test (bản ghim 4 trường, đã bị `09f7754` thay; lưu bản sao ở scratchpad của phiên) đã bỏ; `AGENTS.md` và hai file tài liệu cũ trả về như nhánh rồi nhận bản của `main` khi chuyển nhánh; thư mục chính chuyển từ nhánh cục bộ `refactor/2.9b-ideamap-compose` (`0cd1d94`) về `main`, fast-forward tới `71d96d5`. `conversation/` còn nguyên.
 
@@ -588,3 +602,6 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 22:46 | Claude | #14 | Kiểm lại commit sửa góp ý `18e2966` theo yêu cầu chủ dự án | Không có lỗi chặn merge; cả 4 góp ý của review 22:40 đã sửa đúng, không phát sinh lỗi mới. Đọc diff `dd111ce..18e2966` (9 file): đoạn dựng thẻ PDF bọc lại `try`/alert; `--edit-dock-w` khai một chỗ ở `docks.css`, dùng cho dock, khoảng né của `.io-drawer` và luật ≤560px, không còn số 275px lặp trong CSS; 5 hook bỏ dòng trống; tracker ghi CI `main` xanh, mục 7 ghi #14, mục 2 ghi người merge #4–#13. `git diff --check` đạt. CI #14 trên `18e2966` đạt (run 46280071179). Kết quả kiểm tay tải PDF (P-1) do tác giả ghi ở mục 6; Claude review không chạy lại. Dòng này chưa commit, trên nhánh `fix/p3-small-batch` |
 | 2026-11-29 22:49 | Codex | #14 | Đối chiếu diff với năm mục P3, CI và kết quả verify độc lập | Sẵn sàng merge tại `18e2966`. Góp ý bổ sung ca nhập nháp thật ở M-4 (mục 4.1). Kiểm tay PDF và bố cục do Claude thực hiện, xem mục 6. |
 | 2026-11-29 22:50 | Claude | #14 | Bổ sung test M-4 theo góp ý của Codex (22:49) | Test "không ghi đè chữ đang gõ" gõ "Nháp" trước khi nhận tên B của người kia, rồi kiểm ô vẫn "Nháp" và `origin.title` vẫn A. Xanh trên code; đỏ trên bản thử nạp lại form khi tên thẻ đổi lúc đang sửa (đã trả code về nguyên). Chỉ đổi test. Giữ nguyên các dòng review 22:46/22:49 |
+| 2026-11-30 05:42 | Claude | #14 | Ghi nhận merge #14 (chủ dự án bấm trên GitHub 22:52); chuyển thư mục chính về `main` | `70481dc`, CI `main` xanh (46280854601). P-3, L-2, P-1, M-3, M-4 chuyển sang 4.2. Không còn PR mở; 4.1 còn M-2, P-2, L-1, R4-5 (a–c), R5-7(a) |
+| 2026-11-30 05:58 | Chủ dự án | #15 | Yêu cầu mở PR sửa R5-7(a) và R4-5 (a–c) | — |
+| 2026-11-30 05:58 | Claude | #15 | Tái hiện và sửa R5-7(a), R4-5 (a), (b), (c) trên nhánh `fix/sync-r5-7a-r4-5` (từ `main` `70481dc`); test đỏ trước; đột biến; `verify`; kiểm tay (b) hai tài khoản kèm đối chứng code cũ; commit; push; mở [#15](https://github.com/chauipp/board-tools-38/pull/15) | `be21e17` + commit tracker. `verify` exit 0 (client 926, server 225, 6 smoke, lint 0/41). Các mã vẫn ở 4.1 tới khi #15 merge. Chưa kiểm tay (a), (c), R5-7(a) |
