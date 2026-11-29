@@ -582,3 +582,74 @@ test("R4-2: PUT lỗi mạng khi gói socket đã về lúc PUT bay, rồi thêm
   assert.ok(h.server().nodes.some((n) => n.title === "MINE"));
   assert.equal(h.server().nodes.find((n) => n.id === 1).x, 60);
 });
+
+// ── Review vòng 5 ───────────────────────────────────────────────────────────
+// R5-2 (Codex): khôi phục snapshot khi một PUT cũ còn bay. Phản hồi của PUT đó
+// về muộn không được đụng nền/mốc, không gác bản nháp, không sinh PUT mới.
+// Transport do test điều khiển: mỗi PUT nằm chờ tới khi test resolve/reject.
+async function restoreHarness(initial, stamp0) {
+  const { rebaseBoardDetailed } = await import("./rebase.js");
+  const c = { board: initial, base: initial, stamp: stamp0, puts: [], states: [] };
+  c.q = createSaveQueue({
+    save: (next, stamp) => new Promise((resolve, reject) => c.puts.push({ next, stamp, resolve, reject })),
+    rebaseDetailed: rebaseBoardDetailed,
+    adopt: (m) => { c.board = m; },
+    getBase: () => c.base, setBase: (b) => { c.base = b; },
+    getStamp: () => c.stamp, setStamp: (s) => { c.stamp = s; },
+    onState: (s) => c.states.push(s.error)
+  });
+  c.commit = (next) => { c.board = next; c.q.saveNow(next); };
+  // Đúng thứ tự của useBoardStore.restoreSnapshot.
+  c.restore = (snap) => { c.q.discardQueued(); c.board = snap; c.base = snap; c.stamp = snap.updatedAt; };
+  return c;
+}
+const titlesOf = (b) => b.nodes.map((n) => `${n.id}:${n.title}`).join(" ");
+const r5Start = () => boardOf([{ id: 8, title: "S", x: 0, y: 0 }], { nextNodeId: 9 });
+const r5Mine = () => boardOf([{ id: 8, title: "S", x: 0, y: 0 }, { id: 9, title: "Mine", x: 0, y: 90 }], { nextNodeId: 10 });
+const r5Snap = () => ({ ...r5Start(), updatedAt: iso(5) });
+const r5Outcomes = {
+  "thành công": (put) => put.resolve({ updatedAt: iso(1) }),
+  "409": (put, snap) => { const e = new Error("conflict"); e.code = "CONFLICT"; e.board = snap; put.reject(e); },
+  "lỗi mạng": (put) => put.reject(new Error("network"))
+};
+
+for (const [name, finish] of Object.entries(r5Outcomes)) {
+  test(`R5-2: restore khi PUT cũ còn bay, PUT cũ về muộn (${name}): không ghi lại nội dung trước restore`, async () => {
+    const c = await restoreHarness(r5Start(), iso(0));
+    c.commit(r5Mine());
+    const snap = r5Snap();
+    c.restore(snap);
+    const states = c.states.length;
+    finish(c.puts[0], snap);
+    await settle();
+    assert.equal(c.puts.length, 1, "không PUT nào được theo sau: " + c.puts.slice(1).map((p) => titlesOf(p.next)).join(" | "));
+    assert.equal(titlesOf(c.board), "8:S", "màn hình giữ đúng snapshot");
+    assert.equal(c.base, snap, "nền vẫn là snapshot");
+    assert.equal(c.stamp, snap.updatedAt, "mốc vẫn là mốc của snapshot");
+    assert.equal(c.states.length, states, "phản hồi cũ không đổi trạng thái lỗi lưu");
+    // Gói board:update kế tiếp không được lôi bản nháp cũ ra gửi lại.
+    const later = { ...snap, nodes: [{ id: 8, title: "S", x: 40, y: 0 }], updatedAt: iso(6) };
+    assert.equal(c.q.rebaseQueued(later), null, "không còn bản nháp nào bị gác");
+  });
+
+  test(`R5-2: sửa tiếp ngay sau restore, PUT cũ về muộn (${name}): chỉ chỉnh sửa mới được lưu`, async () => {
+    const c = await restoreHarness(r5Start(), iso(0));
+    c.commit(r5Mine());
+    const snap = r5Snap();
+    c.restore(snap);
+    // Người dùng nhích thẻ S ngay sau restore, khi PUT cũ chưa về.
+    c.commit({ ...snap, nodes: [{ id: 8, title: "S", x: 70, y: 0 }] });
+    assert.equal(c.puts.length, 2, "chỉnh sửa mới không phải đợi PUT cũ");
+    assert.equal(c.puts[1].stamp, snap.updatedAt, "gửi kèm mốc của snapshot");
+    finish(c.puts[0], snap);
+    await settle();
+    c.puts[1].resolve({ updatedAt: iso(7) });
+    await settle();
+    assert.deepEqual(c.puts.map((p) => titlesOf(p.next)), ["8:S 9:Mine", "8:S"], "không có PUT nào mang thẻ trước restore");
+    assert.equal(c.puts[1].next.nodes[0].x, 70);
+    assert.equal(c.stamp, iso(7));
+    assert.equal(titlesOf(c.base), "8:S");
+    assert.equal(c.base.nodes[0].x, 70);
+    assert.equal(c.states[c.states.length - 1], null);
+  });
+}

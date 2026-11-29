@@ -89,6 +89,13 @@ export function createSaveQueue({
   // như mọi bản chờ, và được thử lưu lại ngay sau đó. Thao tác mới của người
   // dùng (mới hơn nó) thì thay chỗ nó.
   let stalled = null;     // { board, base } | null
+  // Thế hệ của hàng đợi (R5-2, Codex vòng 5). discardQueued — board bị THAY
+  // HẲN, ví dụ khôi phục snapshot — mở thế hệ mới. Cú PUT đã rời máy trước đó
+  // vẫn sẽ về, nhưng nó lưu nội dung TRƯỚC khi thay: phản hồi của nó, dù thành
+  // công, 409 hay lỗi mạng, không được đụng nền/mốc, không gác bản nháp, không
+  // sinh cú PUT nào nữa. Trước đây 409 của nó mang về đúng bản vừa khôi phục,
+  // và hàng đợi ghép nội dung cũ lên đó rồi gửi lại — snapshot [8] thành [8, 9].
+  let generation = 0;
 
   // `inherit`: bản đồ đổi id của bản cũ hơn trên cùng `server` (lib/rebase.js).
   function doRebase(server, base, next, inherit = null) {
@@ -252,6 +259,7 @@ export function createSaveQueue({
     // sửa mất, và delta sẽ tính từ nhầm mốc.
     const base = getBase();
     const baseUpdatedAt = getStamp();
+    const gen = generation;
     const saved = (res) => {
       const remote = heldRemote;
       heldRemote = null;
@@ -283,9 +291,12 @@ export function createSaveQueue({
       else if (!pending && !timerEntry) stalled = { board: next, base };
       settleSave();
     };
+    // Phản hồi của thế hệ cũ: bỏ qua hẳn (xem `generation`).
+    const current = () => gen === generation;
     save(next, baseUpdatedAt)
-      .then(saved)
+      .then((res) => { if (current()) saved(res); })
       .catch((e) => {
+        if (!current()) return;
         if (e.code !== "CONFLICT") { failed(); return; }
         // Có người lưu chen vào giữa. Bản của họ đi kèm ngay trong lỗi; đắp
         // những gì mình đã đổi (base → next) lên đó rồi lưu lại. Gói giữ lại
@@ -352,6 +363,11 @@ export function createSaveQueue({
   // ví dụ khôi phục snapshot: bản chờ dựng trên board cũ mà gửi sau đó sẽ đè
   // mất bản vừa khôi phục.
   function discardQueued() {
+    // Cú đang bay (nếu có) thành thế hệ cũ. Thả cờ đang lưu để chỉnh sửa đầu
+    // tiên sau khi thay board gửi đi ngay với mốc mới, không phải xếp sau một
+    // cú PUT mà kết quả đằng nào cũng bị bỏ.
+    generation += 1;
+    saving = false;
     pending = null;
     stalled = null;
     heldRemote = null;
