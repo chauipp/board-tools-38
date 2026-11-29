@@ -231,7 +231,7 @@ export function useBoardStore(boardId) {
     setBoard(prev);
     // Màn hình có thể chưa có bản mới nhất của người kia: hàng đợi xét lại
     // bước này trên bản server khi ghép (R12-1, lib/save-queue.js: guards).
-    saveNow(prev, { guard: { from: current, to: prev } });
+    saveNow(prev, { guard: { from: current, to: prev, fx: step.fx } });
   }
 
   function redo() {
@@ -243,7 +243,7 @@ export function useBoardStore(boardId) {
     const nextState = step.board;
     deps().onHistoryJump?.();
     setBoard(nextState);
-    saveNow(nextState, { guard: { from: current, to: nextState } });
+    saveNow(nextState, { guard: { from: current, to: nextState, fx: step.fx } });
   }
 
   // ── Bản của người khác, snapshot ──────────────────────────────────────────

@@ -963,3 +963,107 @@ test("R12-1: Undo dựng lại thẻ đã xoá sau khi người kia lưu việc 
   await settle(20);
   assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]).sort(), [[1, "A"], [2, "Peer"]]);
 });
+
+// ── Review #12 vòng 2 (Codex, 8bd4715): ba ca sau 409 qua hàng đợi thật ──────
+test("R12-1 v2: peer đổi tên thẻ 1 và nối dây 1→2 — Undo tạo thẻ 1 gặp 409 giữ cả thẻ lẫn dây", async () => {
+  const c2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const start = boardOf([c2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(start);
+  const mine = boardOf([c2, { id: 1, title: "Mine", x: 0, y: 0 }], { nextNodeId: 3 });
+  h.q.saveNow(mine);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 1 ? { ...n, title: "Peer" } : n)), edges: [{ id: 1, from: 1, to: 2 }], nextEdgeId: 2 }));
+  h.q.saveNow(start, { guard: { from: mine, to: start } });
+  await settle(20);
+  const last = h.puts[h.puts.length - 1].next;
+  assert.deepEqual(last.nodes.map((n) => [n.id, n.title]).sort(), [[1, "Peer"], [2, "Hai"]]);
+  assert.deepEqual(last.edges.map((e) => [e.id, e.from, e.to]), [[1, 1, 2]], "dây của người kia còn trong PUT gửi lại");
+  assert.deepEqual(h.server().edges.map((e) => e.id), [1]);
+});
+
+test("R12-2 v2: peer đã xoá thẻ 1, Undo gặp 409 không đổi gì — Redo không dựng lại thẻ 1", async () => {
+  const H = await import("./history.js");
+  const c2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const start = boardOf([c2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(start);
+  const mine = boardOf([c2, { id: 1, title: "Mine", x: 0, y: 0 }], { nextNodeId: 3 });
+  let hist = H.seal(H.record(H.emptyHistory(), start), mine);
+  h.q.saveNow(mine);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.filter((n) => n.id !== 1) }));
+  const u = H.undo(hist, mine);
+  hist = u.history;
+  h.q.saveNow(u.board, { guard: { from: mine, to: u.board, fx: u.fx } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => n.id), [2]);
+  const screen = h.display();
+  const r = H.redo(hist, screen);
+  if (r && r.board) h.q.saveNow(r.board, { guard: { from: screen, to: r.board, fx: r.fx } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => n.id), [2], "Redo không được dựng lại thẻ người kia đã xoá");
+});
+
+test("R12-4 v2: Undo xoá thẻ đầu của [1,2], peer sửa thẻ 2 nên PUT gặp 409 — lần gửi lại vẫn [1,2]", async () => {
+  const c1 = { id: 1, title: "Một", x: 0, y: 0 };
+  const c2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const both = boardOf([c1, c2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(both);
+  const gone = boardOf([c2], { nextNodeId: 3 });
+  h.q.saveNow(gone);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => ({ ...n, title: "Hai (peer)" })) }));
+  h.q.saveNow(both, { guard: { from: gone, to: both } });
+  await settle(20);
+  assert.deepEqual(h.puts[h.puts.length - 1].next.nodes.map((n) => n.id), [1, 2]);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]), [[1, "Một"], [2, "Hai (peer)"]]);
+});
+
+// R12-5: một thẻ ra hai bản mang hai id. Hai chuỗi sự kiện lấy từ giả lập nhiều
+// máy (seed 255 và 835, 3 client), rút gọn.
+test("R12-5: cú PUT cũ gặp 409 rồi thành công không được 'nhận' Undo bấm sau nó — thẻ dựng lại giữ một bản, dây trỏ đúng id", async () => {
+  const X = { id: 1, title: "X", x: 0, y: 0 };
+  const c2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const edge = { id: 1, from: 1, to: 2 };
+  const start = boardOf([X, c2], { edges: [edge], nextNodeId: 3, nextEdgeId: 2 });
+  const h = await realRebaseHarness(start);
+  const gone = boardOf([c2], { nextNodeId: 3, nextEdgeId: 2 });
+  h.q.saveNow(gone);
+  await settle(10);
+  // Cú sửa thẻ 2 bay (bị giữ); trong lúc đó bấm Undo việc xoá X (xếp hàng).
+  const release = h.holdNext();
+  const edited = boardOf([{ ...c2, title: "Hai sửa" }], { nextNodeId: 3, nextEdgeId: 2 });
+  h.q.saveNow(edited);
+  await settle(5);
+  const back = boardOf([X, { ...c2, title: "Hai sửa" }], { edges: [edge], nextNodeId: 3, nextEdgeId: 2 });
+  h.q.saveNow(back, { guard: { from: edited, to: back } });
+  // Người kia lưu chen: cú sửa thẻ 2 sẽ 409 rồi gửi lại thành công.
+  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 3, title: "Peer", x: 0, y: 0 }], nextNodeId: 4 }));
+  // Ngay trước cú PUT của Undo, người kia cũng Undo đúng việc xoá X.
+  let n = 0;
+  h.beforeEachPut(() => { if (++n === 2) h.remoteSave((b) => ({ ...b, nodes: [X, ...b.nodes] })); });
+  release();
+  await settle(40);
+  const xs = h.server().nodes.filter((o) => o.title === "X");
+  assert.deepEqual(xs.map((o) => o.id), [1], "chỉ một thẻ X, giữ id 1: " + JSON.stringify(h.server().nodes));
+  assert.deepEqual(h.server().edges.map((e) => [e.id, e.from, e.to]), [[1, 1, 2]]);
+  assert.deepEqual(h.display().nodes.map((o) => o.id).sort(), [1, 2, 3]);
+});
+
+test("R12-5: thẻ Undo dựng lại đã được sửa tiếp, người kia cũng dựng lại nó — gộp vào một thẻ, giữ phần mình sửa", async () => {
+  const X = { id: 1, title: "X", x: 0, y: 0 };
+  const c2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const h = await realRebaseHarness(boardOf([X, c2], { nextNodeId: 3 }));
+  const gone = boardOf([c2], { nextNodeId: 3 });
+  h.q.saveNow(gone);
+  await settle(10);
+  const release = h.holdNext();
+  const back = boardOf([X, c2], { nextNodeId: 3 });
+  h.q.saveNow(back, { guard: { from: gone, to: back } });
+  await settle(5);
+  // Sửa tiếp thẻ vừa dựng lại (xếp hàng sau cú Undo đang bay).
+  h.q.saveNow(boardOf([{ ...X, title: "X sửa" }, c2], { nextNodeId: 3 }));
+  h.remoteSave((b) => ({ ...b, nodes: [X, ...b.nodes] }));
+  release();
+  await settle(40);
+  assert.deepEqual(h.server().nodes.map((o) => [o.id, o.title]).sort(), [[1, "X sửa"], [2, "Hai"]]);
+});

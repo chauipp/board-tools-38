@@ -71,12 +71,31 @@ export function seal(h, board) {
 // người kia đang mang id 1.
 export function remapHistory(h, plan) {
   if (!hasRemap(plan)) return h;
-  const step = (s) => ({ before: remapBoard(s.before, plan), after: s.after && remapBoard(s.after, plan) });
+  const step = (s) => ({ ...s, before: remapBoard(s.before, plan), after: s.after && remapBoard(s.after, plan) });
   return {
     past: h.past.map(step),
     future: h.future.map(step),
     nudgeBase: h.nudgeBase && remapBoard(h.nudgeBase, plan)
   };
+}
+
+// Bước được Undo/Redo đẩy sang chiều ngược lại mang `fx = { skip }` (R12-2).
+// Undo/Redo được tính trên màn hình; khi lưu, hàng đợi xét lại nó trên bản
+// server mới nhất (lib/save-queue.js: guards) và ghi vào `fx.skip[bộ sưu tập]`
+// id của những thứ server KHÔNG cho áp (người kia đã xoá thẻ, đã sửa thẻ mình
+// định bỏ…). Chiều ngược lại bỏ qua đúng những thứ đó: Undo không bỏ được thẻ
+// người kia đã xoá thì Redo không được dựng lại nó. `fx` là cùng một object
+// với guard đã gửi đi, nên nó được điền sau, khi PUT gặp 409.
+function effective(step) {
+  const skip = step.fx?.skip;
+  if (!skip || !Object.keys(skip).length) return step;
+  const strip = (board) => {
+    if (!board) return board;
+    const out = { ...board };
+    for (const [key, ids] of Object.entries(skip)) if (Array.isArray(out[key])) out[key] = out[key].filter((o) => !ids.has(o.id));
+    return out;
+  };
+  return { before: strip(step.before), after: strip(step.after) };
 }
 
 // Lùi một bước. `current` là bản đang hiển thị. Trả null khi không có gì để
@@ -86,15 +105,17 @@ export function remapHistory(h, plan) {
 export function undo(h, current) {
   const sealed = seal(h, current);
   if (sealed.past.length === 0) return null;
-  const step = sealed.past[sealed.past.length - 1];
+  const step = effective(sealed.past[sealed.past.length - 1]);
   const board = applyStep(current, step.after, step.before);
   if (!board) return null;
+  const fx = { skip: {} };
   // Bước làm lại là phần Undo THỰC SỰ đã đổi (`board → current`), không phải
   // bước gốc (R12-2): người kia đã xoá thẻ mình tạo thì Undo không đổi gì, và
   // Redo cũng không được dựng lại thẻ đó.
   return {
-    history: { past: sealed.past.slice(0, -1), future: [{ before: board, after: current }, ...sealed.future], nudgeBase: null },
-    board
+    history: { past: sealed.past.slice(0, -1), future: [{ before: board, after: current, fx }, ...sealed.future], nudgeBase: null },
+    board,
+    fx
   };
 }
 
@@ -106,11 +127,13 @@ export function undo(h, current) {
 export function redo(h, current) {
   if (h.nudgeBase != null) return { history: flushNudge(h, current), board: null };
   if (h.future.length === 0) return null;
-  const step = h.future[0];
+  const step = effective(h.future[0]);
   const board = applyStep(current, step.before, step.after);
   if (!board) return null;
+  const fx = { skip: {} };
   return {
-    history: { past: [...h.past, { before: current, after: board }], future: h.future.slice(1), nudgeBase: null },
-    board
+    history: { past: [...h.past, { before: current, after: board, fx }], future: h.future.slice(1), nudgeBase: null },
+    board,
+    fx
   };
 }

@@ -1,4 +1,4 @@
-import { combinePlans, guardAdds, guardStep, reservePlan } from "./rebase.js";
+import { combinePlans, reservePlan } from "./rebase.js";
 
 // Hàng đợi lưu board: một cú PUT bay tại một thời điểm, 409 thì ghép lại
 // (rebase) rồi thử tiếp, ghép hỏng thì gác bản nháp lại chứ không ghi đè. Trước nằm trong IdeaMap.jsx
@@ -113,22 +113,32 @@ export function createSaveQueue({
   // đúng khi điều kiện của nó (lib/rebase.js: applyStep) còn đúng — mà màn hình
   // lúc bấm có thể chưa có bản mới nhất của người kia. Nên MỌI lần ghép một bản
   // chờ lên một bản server (409, board:update, gói giữ lại) đều xét lại các
-  // bước này trên chính bản server đó (guardStep). Bỏ khi một cú PUT gửi SAU
+  // bước này trên chính bản server đó (lib/rebase.js, tham số `guards` của
+  // rebaseBoardDetailed). Bỏ khi một cú PUT gửi SAU
   // bước đó thành công — server đã có nó, và bản nền dời sang đó.
   let guards = [];
 
   // `inherit`: bản đồ đổi id của bản cũ hơn trên cùng `server` (lib/rebase.js).
   function doRebase(server, base, next, inherit = null) {
-    const r = rebaseDetailed
-      ? rebaseDetailed(server, base, next, inherit) || null
-      : (() => { const board = rebase(server, base, next); return board ? { board, plan: null } : null; })();
-    if (!r || !guards.length) return r;
-    let { board, plan } = r;
-    for (const g of guards) {
-      board = guardStep(board, base, server, g.from, g.to);
-      ({ board, plan } = guardAdds(board, plan, server, g.from, g.to));
+    if (rebaseDetailed) {
+      const r = guards.length
+        ? rebaseDetailed(server, base, next, inherit, guards)
+        : rebaseDetailed(server, base, next, inherit);
+      if (r?.notes) noteGuards(r.notes);
+      return r || null;
     }
-    return board === r.board && plan === r.plan ? r : { ...r, board, plan };
+    const board = rebase(server, base, next);
+    return board ? { board, plan: null } : null;
+  }
+
+  // Phần của một bước hoàn tác/làm lại mà server không cho áp (lib/rebase.js:
+  // guardChanges): ghi vào `fx.skip` của bước, lịch sử đọc nó ở chiều ngược lại
+  // (lib/history.js — R12-2).
+  function noteGuards(notes) {
+    for (const { guard, key, id } of notes) {
+      if (!guard.fx) continue;
+      (guard.fx.skip[key] ||= new Set()).add(id);
+    }
   }
 
   // Ghép lần lượt các bản chờ, CŨ trước MỚI sau, lên cùng `server`; mỗi bản
@@ -309,7 +319,11 @@ export function createSaveQueue({
     send(prepare(next), 0);
   }
 
-  function send(next, tries) {
+  // `sentGuards`: các bước hoàn tác/làm lại có trong NỘI DUNG của cú này. Lần
+  // gửi lại sau 409 vẫn là nội dung đó (đã ghép), nên thừa hưởng đúng danh sách
+  // của lần gửi đầu — không lấy các bước bấm SAU nó (R12-5): những bước đó nằm
+  // ở bản chờ, và cú cũ này thành công không có nghĩa là chúng đã lên server.
+  function send(next, tries, sentGuards = guards) {
     // Mốc và bản nền được CHỐT ngay đây, trước khi cú PUT rời máy: nếu đọc lại ở
     // trong .catch thì lúc đó chúng có thể đã bị một gói board:update chen vào
     // sửa mất, và delta sẽ tính từ nhầm mốc.
@@ -317,8 +331,6 @@ export function createSaveQueue({
     const baseUpdatedAt = getStamp();
     const gen = generation;
     const saveId = makeSaveId();
-    // Bước hoàn tác/làm lại có trong bản này (nó được dựng sau chúng).
-    const sentGuards = guards;
     const clearGuards = () => { guards = guards.filter((g) => !sentGuards.includes(g)); };
     const saved = (res) => {
       const remote = heldRemote;
@@ -425,7 +437,7 @@ export function createSaveQueue({
         // trong lúc chờ, chứ không lùi về bản ghép của riêng cú đang bay.
         if (latest) adopt(merge(latest.board, latest.plan), latest.plan);
         else adopt(merged, rebased.plan);
-        send(prepare(merged), tries + 1);
+        send(prepare(merged), tries + 1, sentGuards);
       });
   }
 
