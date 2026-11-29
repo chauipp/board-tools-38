@@ -133,18 +133,18 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
-| M-3 | — (có sẵn) | P3 | Claude (kiểm tay) | Cửa sổ ~1024px: panel Snapshots rộng 360px trong `edit-dock` rộng 275px nên nút "Khôi phục" bị cắt. Focus ô nhập làm `.viewport` cuộn ngang. | CSS dock/panel không tràn ở 1024px. | Mở |
+| M-3 | — (có sẵn) | P3 | Claude (kiểm tay) | Cửa sổ ~1024px: panel Snapshots rộng 360px trong `edit-dock` rộng 275px nên nút "Khôi phục" bị cắt. Focus ô nhập làm `.viewport` cuộn ngang. | CSS dock/panel không tràn ở 1024px. | Mở. Thêm (Claude, kiểm tay R5-3 2026-11-29 19:31): panel Snapshots đang mở che nút "Nhập vào bản đồ" của ngăn Nhập JSON (`elementFromPoint` ra `gd-panel snapshot-panel`), bấm chuột không tới nút. |
 | P-1 | #6/#7 | P3 | Codex (review vòng 3) | Task 5.1 chưa chuyển `uploadPdfFile` (`lib/useNodeMedia.js`) vào `api.js`. | Chuyển, hoặc chủ dự án chấp nhận hoãn. | Mở |
 | P-2 | #7 | P3 | Codex (review vòng 3) | Task 2.8 chưa đo React Profiler. | Đo trên board ≥100 thẻ (kéo 1 thẻ không render lại mọi thẻ), hoặc chủ dự án chấp nhận hoãn. | Mở |
 | L-1 | #10 | P3 | Claude | Cảnh báo `exhaustive-deps` tăng từ 36 lên 41 (deps không đổi). | Xem riêng từng cảnh báo. | Mở, không chặn merge |
 | R4-5 | #7 | P3 | Claude (review vòng 4, subagent; **chưa tái hiện**, mới đọc code) | (a) `useLiveSync.js:253–255` dọn overlay theo gói mà `deferRemote` mới chỉ giữ lại: thẻ người kia đang kéo có thể giật về chỗ cũ tới khi PUT xong. (b) `BoardCanvas.jsx:138` đặt `key` theo id: thẻ đang sửa bị đổi id thì remount, mất chữ đang gõ. (c) Hết lượt thử lại mà không có `board:update` hay thao tác mới thì bản nháp gác không tự gửi lại (theo thiết kế R3-5, chỉ có banner). (d) Đã tách sang R5-3 sau khi tái hiện mất thẻ của người khác. | Tái hiện từng ca rồi quyết. | (a–c) còn mở, không chặn merge; (d) đã tách thành R5-3, không chặn merge #7 (chủ dự án 2026-11-29 13:03) |
-| R5-3 | #7 | P1 | Codex (vòng 5, tái hiện R4-5d) | Local và peer cùng tạo thẻ 1. Sau rebase có 1:Peer và 2:Mine. Undo thao tác tạo Mine lấy snapshot lịch sử rỗng; useBoardStore.js:217 gửi **nodes=[] với mốc mới nhất**, xóa cả Peer. | Undo chỉ rút thay đổi local và bảo toàn thẻ peer sau reload; kiểm cả redo và trường hợp ID đã đổi. | Mở, **không chặn merge #7** (chủ dự án 2026-11-29 13:03): sửa ở PR riêng ngay sau khi #7 merge. Luật đã chốt: Undo chỉ rút lại thứ vẫn còn đúng như mình để lại; thứ người kia đã sửa hoặc xoá sau đó thì giữ bản của họ; lịch sử Undo phải đổi id theo khi thẻ bị cấp lại id. |
+| R5-3 | #7 | P1 | Codex (vòng 5, tái hiện R4-5d) | Local và peer cùng tạo thẻ 1. Sau rebase có 1:Peer và 2:Mine. Undo thao tác tạo Mine lấy snapshot lịch sử rỗng; useBoardStore.js:217 gửi **nodes=[] với mốc mới nhất**, xóa cả Peer. | Undo chỉ rút thay đổi local và bảo toàn thẻ peer sau reload; kiểm cả redo và trường hợp ID đã đổi. | Đã sửa, **PR riêng chưa merge** (Claude, nhánh `fix/r5-3-undo-keeps-peer-changes`, `2a26742`): mỗi bước lịch sử là cặp `{ before, after }` của chính mình; `after` được chốt bằng bản local đúng lúc có thứ khác chen vào (`board:update`, kết quả ghép sau 409, bước kế tiếp, lúc bấm hoàn tác). Undo áp `after → before`, Redo áp `before → after` lên bản hiện tại (`applyStep` trong `rebase.js`) theo luật đã chốt; lịch sử đổi id theo khi thẻ bị cấp lại id (`remapHistory`). +19 test `history.test.js` (viết lại theo dạng cặp, 12 ca R5-3/R5-7b). Kiểm tay hai editor đạt (mục 6). Chờ Codex xác nhận. |
 | R5-5 | #9, #10 (khi nhận #7) | P2 | Claude (tự rà 2026-11-29 13:34) | `d344c0c` sửa `server/board-fields.js`, nhưng #9 đã dời file này sang `shared/board-fields.js`. `git merge-tree` #7 + #9 và #7 + #10 đều xung đột ở file đó (trước `d344c0c`, #9 gộp `main` sạch). Giải sai là mất `recentSaveIds` khỏi GET/409 và R5-1 quay lại. | Mang `recentSaveIdsOf`, `saveIdOf`, `MAX_RECENT_SAVE_IDS` và khoá `recentSaveIds` của `boardPayload` sang `shared/board-fields.js`; chạy 3 test server R5-1 + `verify` trên bản gộp. | Đã xác nhận trên #9 `c6a76ab`; kiểm lại khi #10 nhận nền mới |
-| R5-7 | #7 (giới hạn đã biết của R4-1/R5-1) | P3 | Claude (tự rà 2026-11-29 13:34; mới suy từ code, chưa viết test) | (a) Server chỉ nhớ 20 mã lưu gần nhất: client mất phản hồi rồi mất kết nối đủ lâu để hơn 20 lần lưu khác trôi qua sẽ không còn thấy mã của mình và lại nhân đôi thẻ. (b) Luật R4-1 "id dưới bộ đếm của server là đã dùng" dựa vào bộ đếm không lùi, nhưng Undo, restore snapshot và Nhập JSON ghi lại bộ đếm cũ (nhỏ hơn); sau đó id của thẻ đã xoá có thể được cấp lại. | (a) chấp nhận hoặc tăng số mã; (b) xử lý cùng R5-3: Undo/restore không được hạ bộ đếm. | Mở, không chặn merge; (b) gắn với R5-3 |
+| R5-7 | #7 (giới hạn đã biết của R4-1/R5-1) | P3 | Claude (tự rà 2026-11-29 13:34; mới suy từ code, chưa viết test) | (a) Server chỉ nhớ 20 mã lưu gần nhất: client mất phản hồi rồi mất kết nối đủ lâu để hơn 20 lần lưu khác trôi qua sẽ không còn thấy mã của mình và lại nhân đôi thẻ. (b) Luật R4-1 "id dưới bộ đếm của server là đã dùng" dựa vào bộ đếm không lùi, nhưng Undo, restore snapshot và Nhập JSON ghi lại bộ đếm cũ (nhỏ hơn); sau đó id của thẻ đã xoá có thể được cấp lại. | (a) chấp nhận hoặc tăng số mã; (b) xử lý cùng R5-3: Undo/restore không được hạ bộ đếm. | (b) đã sửa cùng R5-3 (`2a26742`, chưa merge): Undo giữ bộ đếm hiện tại; restore giữ bộ đếm của board khi snapshot thấp hơn (server); Nhập JSON giữ bộ đếm của board (`keepCounters`). +1 test server, +1 test client; kiểm tay đạt (mục 6). (a) còn mở, không chặn merge. |
 | M-4 | — (có sẵn từ `main`) | P3 | Claude (kiểm tay R5-2) | `IdeaCard.jsx`: ô sửa khởi tạo bằng state cục bộ của lần sửa trước, rồi mới nạp giá trị thẻ trong `useEffect([editing])`. Khung hình đầu hiện tên cũ; công cụ tự động gõ và Enter nhanh hơn một khung hình nên đã lưu "tên trước restore + chữ gõ" (`Ý tưởng mớiSau restore v2`). Chờ ~300 ms thì ô hiện đúng tên. Người dùng thật khó gặp. | Khởi tạo form trước lần vẽ đầu (ví dụ `key` theo phiên sửa hoặc `useLayoutEffect`); test. | Mở, không chặn merge |
 | L-2 | #10 | P3 | Claude (review vòng 4) | Bảy hook mới (`useBoardRefs`, `useBoardUiState`, `useWorkspaceInspectors`, `useBoardDerived`, `useBoardImportExport`, `useBoardItemHandlers`, `useEdgeLayerHandlers`) khai `depsRef` + `bind` không ai gọi; `useBoardImportExport` nhận `theme` không dùng. `IdeaMap.jsx` còn import thừa từ task 2.8 (`TreePanel`, `MiniMap`, `ColorMenu`, `FrameBox`, `IdeaCard`, `ToolRail`, `ToolOptions`, `InkLayer`). | Xoá code chết. | Mở, không chặn merge |
 | P-3 | #9 | P3 | Claude (review vòng 4, subagent) | README: mục Shared ghi cả ba file "client and server both import them" nhưng client không import `shared/board-fields.js`; hướng dẫn smoke ghi `scenarios/<name>.jsx` nhưng `source-checks` không có file đó (khai trong `client/smoke-run.mjs:25`). | Sửa hai câu trong README. | Mở, không chặn merge |
-| D-1 | #9 (tài liệu) | P3 | Claude (đối chiếu #9, 2026-11-29 15:03) | Tracker này là "nguồn duy nhất" và ghi rằng nó thay `docs/review-pr-4-9.md` cùng master plan, nhưng chính nó chưa từng được commit (chỉ nằm chưa track trong thư mục chính, cùng bản sửa `AGENTS.md`). Merge #9 lại đưa hai file cũ đó vào `main`. | Một commit tài liệu riêng: thêm tracker và luật trong `AGENTS.md`, xoá hai file cũ; chủ dự án chọn lúc làm. | Đang làm (Claude, 2026-11-29 19:11): nhánh `docs/d1-refactor-tracking` từ `main` `7101cd5`, commit đúng bốn file (thêm tracker, cập nhật `AGENTS.md`, xoá `docs/review-pr-4-9.md` và master plan); PR mở, merge do chủ dự án bấm. Bản tracker trong commit chụp tới dòng nhật ký 19:11. |
+| D-1 | #9 (tài liệu) | P3 | Claude (đối chiếu #9, 2026-11-29 15:03) | Tracker này là "nguồn duy nhất" và ghi rằng nó thay `docs/review-pr-4-9.md` cùng master plan, nhưng chính nó chưa từng được commit (chỉ nằm chưa track trong thư mục chính, cùng bản sửa `AGENTS.md`). Merge #9 lại đưa hai file cũ đó vào `main`. | Một commit tài liệu riêng: thêm tracker và luật trong `AGENTS.md`, xoá hai file cũ; chủ dự án chọn lúc làm. | Đã sửa `d6201a6` (Claude), PR #11 merge `71d96d5` (chủ dự án bấm); CI pass (run 46261022023); Codex review bốn file. |
 
 ### 4.2 Đã đóng
 
@@ -226,6 +226,7 @@ Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `np
 | 2026-11-29 15:20 | CI `main` sau merge #9 `c2df206` | ✅ xanh (run 46241912571). Cây `main` trùng cây `c6a76ab` (Codex `verify`: client 859, 6 smoke, server 223). |
 | 2026-11-29 18:54 | Claude · #10 `1b1863d` (= `0cd1d94` + gộp `main` `c2df206` + bỏ `editingIdRef`) | `verify` exit 0: lint 0 lỗi / 41 cảnh báo (L-1 không đổi), client 862, build, 6 smoke, server 223. CI #10 trên base `main` pass (run 46259331971). |
 | 2026-11-29 19:07 | CI `main` sau merge #10 `7101cd5` | ✅ xanh (run 46260491257). Cây `main` trùng cây `1b1863d` (đã `verify`: client 862, 6 smoke, server 223). `IdeaMap.jsx` trên `main`: 395 dòng. |
+| 2026-11-29 19:31 | Claude · nhánh `fix/r5-3-undo-keeps-peer-changes` `2a26742` (từ `main` `71d96d5`) | `history.test.js` viết lại: 19 test (7 ý cũ giữ nguyên theo dạng cặp + 12 ca R5-3/R5-7b), đỏ trên `main` (thiếu `seal`/`remapHistory`; ca R5-3 dựa trên ghi đè cả board); +1 test `keepCounters` (client), +1 test restore giữ bộ đếm (server, đỏ trước khi sửa). `verify` exit 0: lint 0 lỗi / 41 cảnh báo (không đổi), client 874, build, 6 smoke, server 224. Giả lập nhiều client 2 cấu hình × 1.000 lượt: 0 sai. |
 Mọi lần `verify` trên đều có build và 6 smoke đạt. Smoke in stack trace `Element is not defined` ở `isBoardBackground`; lỗi có từ trước, smoke vẫn pass.
 
 Lệnh hay dùng:
@@ -308,6 +309,21 @@ Chưa kiểm tay nhánh "PUT cũ thành công/lỗi mạng sau restore" (đã c�
 | Bấm vào dây (`useEdgeLayerHandlers`) | ✅ dây được chọn |
 | Panel Snapshots (`useBoardSync`) | ✅ tải đủ danh sách |
 
+**R5-3 và R5-7(b) trên nhánh `fix/r5-3-undo-keeps-peer-changes`** (Claude, 2026-11-29 19:31; bản sửa áp tay vào `r3-trial`, server thử nghiệm khởi động lại; DB riêng, 2 tài khoản, board "R4 kiểm tay"). Tab editor cài tạm lớp bọc `fetch` giữ một PUT 8 giây:
+
+| Ca | Kết quả |
+|---|---|
+| Editor tạo thẻ (PUT giữ), owner tạo thẻ cùng id 13 và lưu trước | ✅ PUT editor 409, thẻ editor thành id 14; server 13 (owner) + 14 (editor) |
+| Owner sửa tên thẻ 13 ("…Peer sua"), tạo thêm thẻ 15 | ✅ editor thấy cả hai |
+| Editor bấm Undo | ✅ PUT chỉ bỏ thẻ 14; thẻ 13 giữ tên owner sửa, thẻ 15 còn; `nextNodeId` giữ 16 |
+| Editor bấm Redo | ✅ thẻ 14 quay lại đúng id 14; thẻ 13, 15 của owner còn nguyên; bộ đếm 16 |
+| Tải lại hai tab | ✅ cả hai 15 thẻ, chỉnh sửa của owner còn; server khớp |
+| Restore "R6-1 mốc" (bộ đếm trong snapshot 13) | ✅ nội dung về 12 thẻ, `nextNodeId` giữ 16 (phản hồi và DB) |
+| Nhập JSON với `nextNodeId` 2 | ✅ PUT gửi 16, nội dung nhập được áp, server giữ 16 |
+| Phụ | Nút "Nhập vào bản đồ" bị panel Snapshots che (ghi vào M-3) |
+
+Trước bản sửa, ngay trên board này `nextNodeId` đã bị lần restore ở ca R6-1 hạ về 13 trong khi id 13 từng được cấp: chính là R5-7(b).
+
 **Chưa kiểm:**
 - R3-4 (Game Flow trỏ thẻ bị đổi id) và R3-5 (hết lượt thử lại): mới có test cấp module;
 - lưu Game Flow, Balance, chi tiết thẻ rồi tải lại;
@@ -319,21 +335,21 @@ Chưa kiểm tay nhánh "PUT cũ thành công/lỗi mạng sau restore" (đã c�
 - xuất/nhập JSON, PNG, nhập nhanh;
 - React Profiler (P-2).
 
-## 7. Thay đổi chưa commit (cây làm việc trên `refactor/2.9b-ideamap-compose`)
+## 7. Thay đổi chưa commit (thư mục chính, trên `main` `71d96d5`)
 
 | File | Nội dung | Tác giả |
 |---|---|---|
-| `client/src/lib/useLiveSync.js`, `useLiveSync.test.js` | Bản M-1 cũ (ghim 4 trường) + 1 test. Đã bị thay bằng `09f7754` trên #7; bỏ trước khi #10 nhận #7 | Claude |
 | `.claude/launch.json` | Cấu hình dev server trên máy local, thuộc thư mục Git bỏ qua; không có trong PR | Claude |
-| `docs/refactor-tracking.md` | File này | Claude |
-| `AGENTS.md` | Thêm luật bắt buộc cập nhật file này | Claude |
-| Xoá 3 file cũ | `refactor-status-report.md` (chưa track), `review-pr-4-9.md`, master plan (đã track trên #9) | Claude |
+| `.codex/`, `fs-probe-harmless.txt` | Chưa track, ngoài phạm vi refactor; giữ nguyên | — |
+
+Đã dọn (2026-11-29 19:17, Claude): patch M-1 cũ trong `useLiveSync.js` và test (bản ghim 4 trường, đã bị `09f7754` thay; lưu bản sao ở scratchpad của phiên) đã bỏ; `AGENTS.md` và hai file tài liệu cũ trả về như nhánh rồi nhận bản của `main` khi chuyển nhánh; thư mục chính chuyển từ nhánh cục bộ `refactor/2.9b-ideamap-compose` (`0cd1d94`) về `main`, fast-forward tới `71d96d5`. `conversation/` còn nguyên.
 
 Worktree:
-- `.claude/worktrees/r3-1`: nhánh `refactor/2.9-cleanup` của #7, sạch, đã push tới `43f8ffa` (gộp `main` ở `fe30101`).
-- `.claude/worktrees/r3-trial`: detached tại `1b1863d` (head #10), sạch; dev server thử nghiệm `server-r3-test`/`client-r3` chạy trên worktree này. Thư mục chính vẫn ở nhánh cục bộ `refactor/2.9b-ideamap-compose` cũ (`0cd1d94`) với patch M-1 lỗi thời chưa commit (mục 7): không dùng nó để đẩy #10.
-- `.claude/worktrees/r3-trial`: gộp thử #7 + `main` (`08897e6`, detached), chỉ để kiểm, không push.
-
+- `.claude/worktrees/r3-1`: nhánh `refactor/2.9-cleanup` (#7, đã merge), sạch.
+- `.claude/worktrees/r3-trial`: detached tại `1b1863d` (head #10, đã merge), sạch; dev server thử nghiệm `server-r3-test`/`client-r3` chạy trên worktree này.
+- `.claude/worktrees/d1`: nhánh `docs/d1-refactor-tracking` (#11, đã merge), sạch.
+- `.claude/worktrees/r5-3`: nhánh `fix/r5-3-undo-keeps-peer-changes` (R5-3, R5-7b), đã commit; `client/node_modules`, `server/node_modules` là symlink tới `r3-trial`, không commit.
+- `.claude/worktrees/r3-trial`: đang mang bản sửa R5-3 áp tay (chưa commit, trùng `2a26742`) để dev server thử nghiệm chạy code mới.
 ## 8. Nhật ký
 
 Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
@@ -446,3 +462,9 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 19:07 | Claude | #10 | Xác nhận merge #10; đợi CI `main` | `7101cd5` (cha `c2df206` + `1b1863d`), cây trùng `1b1863d`, nhánh nguồn còn; CI `main` pass (run 46260491257). Không còn PR refactor nào mở |
 | 2026-11-29 19:10 | Chủ dự án | — | Chốt thứ tự: D-1 trước, rồi dọn thư mục chính (bỏ patch M-1, về `main`), rồi R5-3 cùng R5-7(b), cuối cùng R5-7(a) và các P3 | — |
 | 2026-11-29 19:11 | Claude | D-1 | Tạo nhánh `docs/d1-refactor-tracking` từ `main` `7101cd5` trong worktree riêng; commit tracker này, luật trong `AGENTS.md`, xoá hai file cũ | Bản chụp tracker trong commit dừng ở dòng này; các dòng sau ghi ở bản làm việc trong thư mục chính tới khi D-1 vào `main` |
+| 2026-11-29 19:14 | Claude | D-1 | Commit, push nhánh `docs/d1-refactor-tracking`, mở PR #11 | `d6201a6`, đúng 4 file (+455/−593); CI pass (run 46261022023), MERGEABLE/CLEAN. Merge do chủ dự án bấm |
+| 2026-11-29 19:14 | Codex | #11 / D-1 | Review bốn file, đối chiếu head và CI | `d6201a6` trên base `7101cd5`, diff đúng phạm vi, luật Undo và R5-7 còn trong tracker. Run 46261022023 đạt. PR OPEN, MERGEABLE/CLEAN. |
+| 2026-11-29 19:16 | Chủ dự án | #11 | Tự merge #11 trên GitHub | `71d96d5` |
+| 2026-11-29 19:17 | Claude | — | Dọn thư mục chính: cất bản tracker làm việc và patch M-1 ra scratchpad; bỏ patch M-1 (`useLiveSync.js` + test); trả `AGENTS.md`, hai file cũ về như nhánh; chuyển từ `refactor/2.9b-ideamap-compose` (`0cd1d94`) về `main`, fast-forward tới `71d96d5`; chép lại hai dòng nhật ký mới | Thư mục chính ở `main`; chỉ còn chưa commit: các dòng nhật ký của tracker (mục 7), `.codex/`, `fs-probe-harmless.txt`, `conversation/` mới |
+| 2026-11-29 19:20 | Chủ dự án | R5-3 | Yêu cầu làm R5-3 (cùng R5-7b) | — |
+| 2026-11-29 19:31 | Claude | R5-3 | Nhánh `fix/r5-3-undo-keeps-peer-changes` từ `main`; viết test đỏ; sửa `history.js`, `rebase.js` (`applyStep`, `remapBoard`, `keepCounters`, tách `pruneOrphans`), `useBoardStore.js`, `useBoardImportExport.js`, route restore; `verify`; kiểm tay hai editor; commit | `2a26742`; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Mở PR riêng, merge do chủ dự án bấm |
