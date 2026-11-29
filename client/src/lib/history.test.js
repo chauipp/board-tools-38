@@ -170,3 +170,44 @@ test("remapHistory đổi id ở cả past lẫn future, cả before lẫn after
   assert.equal(m.future[0].after.nodes[0].id, 7);
   assert.equal(remapHistory(u.history, null), u.history, "không đổi id nào thì trả nguyên object");
 });
+
+// ── Review #12 (Codex) ──────────────────────────────────────────────────────
+test("R12-2: tạo thẻ, người kia xoá, Undo không đổi gì — Redo không được dựng lại thẻ", () => {
+  let h = record(emptyHistory(), B([]));
+  h = seal(h, B([N(1, "Mine")]));
+  const u = undo(h, B([], { nextNodeId: 2 }));        // người kia đã xoá thẻ
+  assert.equal(titles(u.board), "");
+  const r = redo(u.history, u.board);
+  assert.equal(titles(r.board), "", "Redo chỉ làm lại phần Undo thực sự đã đổi");
+});
+
+test("R12-2: Undo chỉ áp được một phần thì Redo cũng chỉ làm lại phần đó", () => {
+  let h = record(emptyHistory(), B([N(1, "A")]));
+  h = seal(h, B([N(1, "Mình đặt", { x: 40 })]));
+  const u = undo(h, B([N(1, "Người kia đặt", { x: 40 })]));
+  assert.equal(u.board.nodes[0].title, "Người kia đặt");
+  assert.equal(u.board.nodes[0].x, 0);
+  const r = redo(u.history, u.board);
+  assert.equal(r.board.nodes[0].title, "Người kia đặt", "Redo không đè tên người kia");
+  assert.equal(r.board.nodes[0].x, 40);
+  const u2 = undo(r.history, r.board);
+  assert.equal(u2.board.nodes[0].x, 0, "Undo lần hai lại rút đúng phần đó");
+  assert.equal(u2.board.nodes[0].title, "Người kia đặt");
+});
+
+test("R12-4: xoá phần tử đầu rồi Undo giữ đúng thứ tự", () => {
+  let h = record(emptyHistory(), B([N(1, "A"), N(2, "B")]));
+  h = seal(h, B([N(2, "B")], { nextNodeId: 3 }));
+  assert.equal(titles(undo(h, B([N(2, "B")], { nextNodeId: 3 })).board), "1:A 2:B");
+  // Người kia thêm thẻ 3 ở cuối: thẻ được dựng lại vẫn đứng trước thẻ 2, thẻ 3 giữ chỗ.
+  assert.equal(titles(undo(h, B([N(2, "B"), N(3, "C")])).board), "1:A 2:B 3:C");
+});
+
+test("R12-4: hai nét vẽ chồng nhau, xoá nét dưới rồi Undo — nét dưới vẫn nằm dưới", () => {
+  const D = (id) => ({ id, kind: "pen", pts: [0, 0, 10, 10] });
+  const two = { ...B([]), drawings: [D(1), D(2)], nextDrawingId: 3 };
+  let h = record(emptyHistory(), two);
+  h = seal(h, { ...two, drawings: [D(2)] });
+  const u = undo(h, { ...two, drawings: [D(2)] });
+  assert.deepEqual(u.board.drawings.map((d) => d.id), [1, 2]);
+});

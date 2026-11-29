@@ -872,3 +872,94 @@ test("R6-1 đối chứng: mất phản hồi, peer restore, rồi người dùn
   assert.equal(countTitle(h.server(), "MINE"), 0);
   assert.equal(h.server().nodes.find((n) => n.title === "S").x, 33);
 });
+
+// ── R12-1 (review #12): Undo gửi lên gặp 409 phải xét lại điều kiện trên bản server mới nhất ──
+test("R12-1: tạo thẻ, người kia sửa thẻ đó, Undo chưa kịp nhận gói — lần PUT thứ hai giữ thẻ với bản sửa của người kia", async () => {
+  const empty = boardOf([]);
+  const h = await realRebaseHarness(empty);
+  const mine = boardOf([{ id: 1, title: "Mine", x: 0, y: 0 }], { nextNodeId: 2 });
+  h.q.saveNow(mine);
+  await settle(10);
+  assert.equal(h.server().nodes.length, 1);
+  h.remoteSave((b) => ({ ...b, nodes: [{ ...b.nodes[0], title: "Peer sửa" }] }));
+  // Undo trên màn hình (chưa có bản sửa của người kia): bỏ thẻ 1.
+  const undone = boardOf([], { nextNodeId: 2 });
+  h.q.saveNow(undone, { guard: { from: mine, to: undone } });
+  await settle(20);
+  assert.equal(h.puts.length, 3, "PUT Undo bị 409 rồi gửi lại một lần");
+  assert.deepEqual(h.puts[2].next.nodes.map((n) => n.title), ["Peer sửa"], "lần PUT thứ hai không được xoá thẻ người kia vừa sửa");
+  assert.deepEqual(h.server().nodes.map((n) => n.title), ["Peer sửa"]);
+  assert.deepEqual(h.display().nodes.map((n) => n.title), ["Peer sửa"]);
+});
+
+test("R12-1: Undo trả một trường về cũ, người kia đã đổi chính trường đó — giữ bản người kia, trường khác vẫn lùi", async () => {
+  const start = boardOf([{ id: 1, title: "A", x: 0, y: 0 }], { nextNodeId: 2 });
+  const h = await realRebaseHarness(start);
+  const moved = boardOf([{ id: 1, title: "Mình", x: 40, y: 0 }], { nextNodeId: 2 });
+  h.q.saveNow(moved);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: [{ ...b.nodes[0], title: "Peer" }] }));
+  const undone = boardOf([{ id: 1, title: "A", x: 0, y: 0 }], { nextNodeId: 2 });
+  h.q.saveNow(undone, { guard: { from: moved, to: undone } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]), [["Peer", 0]]);
+});
+
+test("R12-1: điều kiện vẫn đúng trên server (người kia sửa thẻ KHÁC) — Undo vẫn xoá thẻ của mình", async () => {
+  const start = boardOf([{ id: 1, title: "Peer card", x: 0, y: 0 }], { nextNodeId: 2 });
+  const h = await realRebaseHarness(start);
+  const mine = boardOf([{ id: 1, title: "Peer card", x: 0, y: 0 }, { id: 2, title: "Mine", x: 0, y: 0 }], { nextNodeId: 3 });
+  h.q.saveNow(mine);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 1 ? { ...n, title: "Peer sửa" } : n)) }));
+  h.q.saveNow(start, { guard: { from: mine, to: start } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => n.title), ["Peer sửa"]);
+});
+
+test("R12-1: gói board:update của người kia về khi PUT Undo đang bay — nhánh gói giữ lại cũng xét lại", async () => {
+  const empty = boardOf([]);
+  const h = await realRebaseHarness(empty);
+  const mine = boardOf([{ id: 1, title: "Mine", x: 0, y: 0 }], { nextNodeId: 2 });
+  h.q.saveNow(mine);
+  await settle(10);
+  const undone = boardOf([], { nextNodeId: 2 });
+  // Undo đang bay (giữ lại trước khi server ghi); người kia sửa thẻ chen vào.
+  const release = h.holdNext();
+  h.q.saveNow(undone, { guard: { from: mine, to: undone } });
+  await settle(5);
+  const peer = h.remoteSave((b) => ({ ...b, nodes: [{ ...b.nodes[0], title: "Peer sửa" }] }));
+  h.deliver(peer);
+  release();
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => n.title), ["Peer sửa"]);
+  assert.deepEqual(h.display().nodes.map((n) => n.title), ["Peer sửa"]);
+});
+
+test("R12-1: hai người cùng Undo việc xoá cùng một thẻ — chỉ còn một thẻ, giữ id cũ", async () => {
+  const card = { id: 1, title: "A", x: 0, y: 0 };
+  const start = boardOf([card], { nextNodeId: 2 });
+  const h = await realRebaseHarness(start);
+  const gone = boardOf([], { nextNodeId: 2 });
+  h.q.saveNow(gone);
+  await settle(10);
+  // Người kia cũng đã xoá rồi Undo: thẻ 1 có lại trên server.
+  h.remoteSave((b) => ({ ...b, nodes: [card] }));
+  h.q.saveNow(start, { guard: { from: gone, to: start } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]), [[1, "A"]]);
+  assert.deepEqual(h.display().nodes.map((n) => n.id), [1]);
+});
+
+test("R12-1: Undo dựng lại thẻ đã xoá sau khi người kia lưu việc khác — thẻ giữ id cũ", async () => {
+  const card = { id: 1, title: "A", x: 0, y: 0 };
+  const h = await realRebaseHarness(boardOf([card], { nextNodeId: 2 }));
+  const gone = boardOf([], { nextNodeId: 2 });
+  h.q.saveNow(gone);
+  await settle(10);
+  h.remoteSave((b) => ({ ...b, nodes: [{ id: 2, title: "Peer", x: 0, y: 0 }], nextNodeId: 3 }));
+  const back = boardOf([card], { nextNodeId: 2 });
+  h.q.saveNow(back, { guard: { from: gone, to: back } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]).sort(), [[1, "A"], [2, "Peer"]]);
+});

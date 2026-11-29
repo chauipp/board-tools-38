@@ -1,4 +1,4 @@
-import { combinePlans, reservePlan } from "./rebase.js";
+import { combinePlans, guardAdds, guardStep, reservePlan } from "./rebase.js";
 
 // Hàng đợi lưu board: một cú PUT bay tại một thời điểm, 409 thì ghép lại
 // (rebase) rồi thử tiếp, ghép hỏng thì gác bản nháp lại chứ không ghi đè. Trước nằm trong IdeaMap.jsx
@@ -108,12 +108,27 @@ export function createSaveQueue({
   // là thẻ trùng id của người khác và nhân đôi. Bỏ hết danh sách khi bản nền
   // dời đi: từ đó mọi delta tính từ nền mới, không còn dính tới các cú này.
   let unknown = [];
+  // Các bước hoàn tác/làm lại CHƯA chắc đã lên server (R12-1, review #12): mỗi
+  // mục { from, to } là phần chênh mà bước đó đã áp lên màn hình. Bước đó chỉ
+  // đúng khi điều kiện của nó (lib/rebase.js: applyStep) còn đúng — mà màn hình
+  // lúc bấm có thể chưa có bản mới nhất của người kia. Nên MỌI lần ghép một bản
+  // chờ lên một bản server (409, board:update, gói giữ lại) đều xét lại các
+  // bước này trên chính bản server đó (guardStep). Bỏ khi một cú PUT gửi SAU
+  // bước đó thành công — server đã có nó, và bản nền dời sang đó.
+  let guards = [];
 
   // `inherit`: bản đồ đổi id của bản cũ hơn trên cùng `server` (lib/rebase.js).
   function doRebase(server, base, next, inherit = null) {
-    if (rebaseDetailed) return rebaseDetailed(server, base, next, inherit) || null;
-    const board = rebase(server, base, next);
-    return board ? { board, plan: null } : null;
+    const r = rebaseDetailed
+      ? rebaseDetailed(server, base, next, inherit) || null
+      : (() => { const board = rebase(server, base, next); return board ? { board, plan: null } : null; })();
+    if (!r || !guards.length) return r;
+    let { board, plan } = r;
+    for (const g of guards) {
+      board = guardStep(board, base, server, g.from, g.to);
+      ({ board, plan } = guardAdds(board, plan, server, g.from, g.to));
+    }
+    return board === r.board && plan === r.plan ? r : { ...r, board, plan };
   }
 
   // Ghép lần lượt các bản chờ, CŨ trước MỚI sau, lên cùng `server`; mỗi bản
@@ -266,7 +281,9 @@ export function createSaveQueue({
   }
 
   // Người dùng vừa làm một việc mới và muốn lưu ngay: nó thay cho cú hẹn giờ.
-  function saveNow(next) {
+  // `opts.guard`: { from, to } khi bản này là kết quả hoàn tác/làm lại (xem `guards`).
+  function saveNow(next, opts) {
+    if (opts?.guard) guards = [...guards, opts.guard].slice(-MAX_GUARDS);
     cancelTimer();
     enqueue(next, getBase());
   }
@@ -300,12 +317,16 @@ export function createSaveQueue({
     const baseUpdatedAt = getStamp();
     const gen = generation;
     const saveId = makeSaveId();
+    // Bước hoàn tác/làm lại có trong bản này (nó được dựng sau chúng).
+    const sentGuards = guards;
+    const clearGuards = () => { guards = guards.filter((g) => !sentGuards.includes(g)); };
     const saved = (res) => {
       const remote = heldRemote;
       heldRemote = null;
       // PUT có mốc mà thành công: không cú lỗi nào trước nó đã được ghi (nếu
       // có, mốc đã đổi và cú này phải 409). Nền sắp dời sang `next`.
       unknown = [];
+      clearGuards();
       // Gói giữ lại mới hơn phản hồi: người kia lưu SAU cú này, bản của họ đã
       // gồm nó. Mốc tương ứng useLiveSync đã dời rồi; chỉ còn nền và bản chờ.
       // (Mốc không so được — test — thì cũng coi là mới hơn: PUT có mốc mà
@@ -332,6 +353,7 @@ export function createSaveQueue({
       // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
       // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.
       if (applied && applied.saveId === saveId) {
+        clearGuards();
         adoptHeldAfterSave(remote, next);
         settleSave();
         return;
@@ -430,6 +452,7 @@ export function createSaveQueue({
     generation += 1;
     saving = false;
     unknown = [];
+    guards = [];
     pending = null;
     stalled = null;
     heldRemote = null;
@@ -445,6 +468,8 @@ export function createSaveQueue({
 // - "retry": chắc chắn chưa ghi nhưng nên thử lại — 429.
 // - "rejected": server từ chối hẳn — 400, 403, 404, 413… Gửi lại y như cũ chỉ bị
 //   từ chối tiếp: giữ bản nháp, báo lỗi, đợi người dùng.
+const MAX_GUARDS = 20;
+
 export function failureKind(e) {
   if (e?.code === "READ_ONLY") return "rejected";
   const status = e?.status;

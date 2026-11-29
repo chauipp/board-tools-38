@@ -89,13 +89,17 @@ export function undo(h, current) {
   const step = sealed.past[sealed.past.length - 1];
   const board = applyStep(current, step.after, step.before);
   if (!board) return null;
+  // Bước làm lại là phần Undo THỰC SỰ đã đổi (`board → current`), không phải
+  // bước gốc (R12-2): người kia đã xoá thẻ mình tạo thì Undo không đổi gì, và
+  // Redo cũng không được dựng lại thẻ đó.
   return {
-    history: { past: sealed.past.slice(0, -1), future: [step, ...sealed.future], nudgeBase: null },
+    history: { past: sealed.past.slice(0, -1), future: [{ before: board, after: current }, ...sealed.future], nudgeBase: null },
     board
   };
 }
 
-// Làm lại một bước: áp lại phần chênh `before → after` lên bản hiện tại. Đang
+// Làm lại một bước: áp lại phần chênh `before → after` lên bản hiện tại; bước
+// lùi được ghi lại cũng chỉ là phần thực sự đã đổi (`current → board`). Đang
 // giữa loạt nhích thì CHỈ chốt loạt đó (board: null — màn hình không đổi):
 // loạt nhích là thao tác mới nhất, không còn gì phía trước để làm lại. `past` ở
 // nhánh làm lại không bị cắt trần — giữ đúng hành vi cũ.
@@ -106,7 +110,7 @@ export function redo(h, current) {
   const board = applyStep(current, step.before, step.after);
   if (!board) return null;
   return {
-    history: { past: [...h.past, step], future: h.future.slice(1), nudgeBase: null },
+    history: { past: [...h.past, { before: current, after: board }], future: h.future.slice(1), nudgeBase: null },
     board
   };
 }

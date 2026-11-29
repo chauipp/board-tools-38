@@ -144,8 +144,8 @@ export function useBoardStore(boardId) {
     }
   };
 
-  function saveNow(next) {
-    saveQueueRef.current.saveNow(next);
+  function saveNow(next, opts) {
+    saveQueueRef.current.saveNow(next, opts);
   }
 
   function saveDebounced(next) {
@@ -221,25 +221,29 @@ export function useBoardStore(boardId) {
   // người khác vừa làm — chứ không thay cả board bằng bản chụp (R5-3).
   function undo() {
     const hadNudge = historyRef.current.nudgeBase != null;
-    const step = undoStep(historyRef.current, boardRef.current ?? board);
+    const current = boardRef.current ?? board;
+    const step = undoStep(historyRef.current, current);
     if (!step) return;
     if (hadNudge) clearNudgeTimer();
     setHistory(step.history);
     const prev = step.board;
     deps().onHistoryJump?.();
     setBoard(prev);
-    saveNow(prev);
+    // Màn hình có thể chưa có bản mới nhất của người kia: hàng đợi xét lại
+    // bước này trên bản server khi ghép (R12-1, lib/save-queue.js: guards).
+    saveNow(prev, { guard: { from: current, to: prev } });
   }
 
   function redo() {
     if (historyRef.current.nudgeBase != null) { flushNudgeBurst(); return; }
-    const step = redoStep(historyRef.current, boardRef.current ?? board);
+    const current = boardRef.current ?? board;
+    const step = redoStep(historyRef.current, current);
     if (!step) return;
     setHistory(step.history);
     const nextState = step.board;
     deps().onHistoryJump?.();
     setBoard(nextState);
-    saveNow(nextState);
+    saveNow(nextState, { guard: { from: current, to: nextState } });
   }
 
   // ── Bản của người khác, snapshot ──────────────────────────────────────────

@@ -93,6 +93,22 @@ after(() => {
   PdfFile.find = originals.pdfFind;
 });
 
+// Lệnh ghi của restore: nội dung ghi thẳng, bộ đếm id qua $max (R12-3). Gộp lại
+// để so tập key như các lệnh ghi khác.
+function flatUpdate(update) {
+  const { $max, ...rest } = update;
+  return { ...rest, ...$max };
+}
+
+// Giả lập findByIdAndUpdate của Mongo trên `db`: ghi thẳng các key thường, $max
+// lấy số lớn hơn, trả bản SAU khi ghi.
+function applyUpdate(db, update) {
+  const { $max = {}, ...rest } = update;
+  Object.assign(db, rest);
+  for (const [k, v] of Object.entries($max)) if (!(db[k] >= v)) db[k] = v;
+  return { ...db };
+}
+
 async function fixture(t) {
   const doc = fullBoard();
   const calls = { updates: [], emits: [], filters: [] };
@@ -172,7 +188,7 @@ test("board shape: restore snapshot ghi, broadcast và trả về đúng tập k
   assert.equal(res.status, 200);
   assert.equal(res.body.ok, true);
   assert.deepEqual(sorted(Object.keys(res.body.board)), sorted(RESTORE_BROADCAST_KEYS));
-  assert.deepEqual(sorted(Object.keys(calls.updates[0])), sorted(RESTORE_KEYS));
+  assert.deepEqual(sorted(Object.keys(flatUpdate(calls.updates[0]))), sorted(RESTORE_KEYS));
   assert.deepEqual(sorted(Object.keys(calls.emits[0].payload)), sorted(RESTORE_BROADCAST_KEYS));
 });
 
@@ -307,7 +323,7 @@ test("restore snapshot cũ (9 trạng thái, bộ đếm 9): bản lưu, broadca
   const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
   assert.equal(res.status, 200);
   assert.equal(res.body.board.nextStatusId, 10);
-  assert.equal(calls.updates[0].nextStatusId, 10);
+  assert.equal(flatUpdate(calls.updates[0]).nextStatusId, 10);
   assert.equal(calls.emits[0].payload.nextStatusId, 10);
   // Không đụng id trạng thái hay tham chiếu trên thẻ.
   assert.deepEqual(res.body.board.statuses.map((s) => s.id), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -421,16 +437,39 @@ test("R6-1: PUT phát danh sách mã đọc lại sau khi ghi", async (t) => {
 // có của board — id đã cấp (kể cả của thứ đã xoá) không được cấp lại.
 test("R5-7b: restore giữ bộ đếm cao nhất giữa snapshot và board hiện tại", async (t) => {
   const { request, calls } = await fixture(t);
-  const saved = Board.findById;
-  t.after(() => { Board.findById = saved; });
-  const doc = { ...fullBoard(), nextNodeId: 40, nextEdgeId: 12, nextStatusId: 9, statuses: [{ id: 1, name: "S" }] };
-  Board.findById = () => fakeQuery({ ...doc, toObject: () => ({ ...doc }) });
+  const saved = Board.findByIdAndUpdate;
+  t.after(() => { Board.findByIdAndUpdate = saved; });
+  const db = { _id: ID, nextNodeId: 40, nextEdgeId: 12, nextStatusId: 9, nextGroupId: 1, recentSaveIds: [] };
+  Board.findByIdAndUpdate = async (id, update) => { calls.updates.push(update); return applyUpdate(db, update); };
   const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
   assert.equal(res.status, 200);
-  assert.equal(calls.updates[0].nextNodeId, 40);
-  assert.equal(calls.updates[0].nextEdgeId, 12);
-  assert.equal(calls.updates[0].nextStatusId, 9);
+  assert.equal(db.nextNodeId, 40);
+  assert.equal(db.nextEdgeId, 12);
+  assert.equal(db.nextStatusId, 9);
   assert.equal(calls.emits[0].payload.nextNodeId, 40);
   assert.equal(res.body.board.nextNodeId, 40);
   assert.deepEqual(res.body.board.nodes, fullBoard().nodes, "nội dung vẫn là của snapshot");
+});
+
+// R12-3 (review #12): một cú PUT lọt vào giữa lúc route đọc board và lúc ghi
+// restore, nâng bộ đếm lên 17. Lệnh ghi không được hạ nó về số đã đọc (16).
+test("R12-3: PUT chen giữa lúc đọc và lúc ghi restore — bộ đếm không lùi", async (t) => {
+  const { request, calls } = await fixture(t);
+  const saved = { findById: Board.findById, findByIdAndUpdate: Board.findByIdAndUpdate };
+  t.after(() => Object.assign(Board, saved));
+  const db = { ...fullBoard(), nextNodeId: 16, recentSaveIds: [] };
+  Board.findById = () => fakeQuery({ ...db, toObject: () => ({ ...db }) });
+  Board.findByIdAndUpdate = async (id, update) => {
+    // Cú PUT của người kia vào đúng lúc này: tạo thẻ 16, bộ đếm lên 17.
+    db.nextNodeId = 17;
+    db.recentSaveIds = ["save-peerput00000"];
+    calls.updates.push(update);
+    return applyUpdate(db, update);
+  };
+  const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
+  assert.equal(res.status, 200);
+  assert.equal(db.nextNodeId, 17, "DB giữ bộ đếm của cú PUT chen vào");
+  assert.equal(calls.emits[0].payload.nextNodeId, 17, "gói phát đi mang bộ đếm sau khi ghi");
+  assert.equal(res.body.board.nextNodeId, 17, "phản hồi mang bộ đếm sau khi ghi");
+  assert.deepEqual(calls.emits[0].payload.recentSaveIds, ["save-peerput00000"]);
 });

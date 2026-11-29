@@ -504,10 +504,30 @@ export function applyStep(current, from, to) {
       const at = pos.get(id);
       if (at !== undefined && untouched(list[at], f)) drop.add(id);
     }
-    for (const [id, t] of T) {
-      if (F.has(id) || pos.has(id)) continue;
-      pos.set(id, list.length);
-      list.push(t);
+    // Dựng lại thứ bị xoá đúng chỗ cũ (R12-4): thứ tự trong mảng là thứ tự xếp
+    // chồng của nét vẽ/thẻ. Neo vào phần tử gần nhất ĐỨNG TRƯỚC nó trong `to`
+    // mà bản hiện tại còn giữ; không có thì đứng trước phần tử gần nhất đứng
+    // sau; không có nữa thì cuối mảng. Thứ tự của những phần tử còn lại (kể cả
+    // người khác đã xếp lại) giữ nguyên.
+    const toList = listOf(to, key);
+    let added = false;
+    toList.forEach((t, i) => {
+      if (F.has(t.id) || list.some((o) => o.id === t.id)) return;
+      let at = -1;
+      for (let j = i - 1; j >= 0 && at < 0; j--) {
+        const k = list.findIndex((o) => o.id === toList[j].id);
+        if (k >= 0) at = k + 1;
+      }
+      for (let j = i + 1; j < toList.length && at < 0; j++) {
+        const k = list.findIndex((o) => o.id === toList[j].id);
+        if (k >= 0) at = k;
+      }
+      list.splice(at < 0 ? list.length : at, 0, t);
+      added = true;
+    });
+    if (added) {
+      pos.clear();
+      list.forEach((o, i) => pos.set(o.id, i));
     }
     for (const [id, t] of T) {
       const f = F.get(id);
@@ -541,6 +561,138 @@ export function applyStep(current, from, to) {
   }
   pruneOrphans(out);
   return isSaneBoard(out) ? out : null;
+}
+
+/**
+ * Xét lại một bước hoàn tác/làm lại (`from → to`, đã áp lên màn hình) trên bản
+ * server mới nhất (R12-1, review #12). `board` là kết quả ghép bản gửi đi lên
+ * `server`; phép ghép thường coi "bỏ thẻ" là thắng, nên Undo dựng trên màn hình
+ * cũ có thể xoá thẻ mà người kia vừa sửa trên server. Ở đây mọi phần của bước
+ * mà điều kiện của applyStep KHÔNG còn đúng trên `server` được trả về bản của
+ * server — giống hệt kết quả nếu Undo được bấm sau khi đã nhận bản đó:
+ * - thứ bước này bỏ, mà server còn và người kia đã đổi: giữ bản server (kèm
+ *   những thứ người kia nối vào nó mà phép ghép đã dọn theo — chúng có trên
+ *   server, không có trên `base`);
+ * - trường bước này đặt lại, mà server đã khác giá trị `from`: lấy giá trị
+ *   server — chỉ khi `board` còn đúng giá trị bước này đặt, để không đè thao
+ *   tác mới hơn của chính mình.
+ * Trả `board` (chính nó) khi không có gì phải sửa hoặc kết quả không lành lặn.
+ */
+export function guardStep(board, base, server, from, to) {
+  if (!board || !server || !from || !to) return board;
+  const out = { ...board };
+  let changed = false;
+  for (const { key } of COLLECTIONS) {
+    const F = byId(listOf(from, key));
+    const T = byId(listOf(to, key));
+    const S = byId(listOf(server, key));
+    let list = null;
+    const at = (id) => (list || listOf(out, key)).findIndex((o) => o.id === id);
+    const edit = () => { if (!list) list = listOf(out, key).slice(); return list; };
+    const restore = (s) => {
+      // Đặt lại theo thứ tự trên server: sau phần tử gần nhất đứng trước nó.
+      const sl = listOf(server, key);
+      let pos = -1;
+      for (let j = sl.findIndex((o) => o.id === s.id) - 1; j >= 0 && pos < 0; j--) {
+        const k = at(sl[j].id);
+        if (k >= 0) pos = k + 1;
+      }
+      const l = edit();
+      l.splice(pos < 0 ? 0 : pos, 0, s);
+    };
+    let restored = false;
+    for (const [id, f] of F) {
+      if (T.has(id)) continue;
+      const s = S.get(id);
+      if (!s || untouched(s, f) || at(id) >= 0) continue;
+      restore(s);
+      restored = true;
+    }
+    if (restored) {
+      const B = byId(listOf(base, key));
+      for (const s of listOf(server, key)) if (!B.has(s.id) && !F.has(s.id) && at(s.id) < 0) restore(s);
+    }
+    for (const [id, t] of T) {
+      const f = F.get(id);
+      const s = S.get(id);
+      if (!f || !s || same(f, t)) continue;
+      const i = at(id);
+      if (i < 0) continue;
+      const cur = (list || listOf(out, key))[i];
+      let next = cur;
+      for (const k of new Set([...Object.keys(f), ...Object.keys(t)])) {
+        if (k === "id") continue;
+        const inF = hasOwn(f, k);
+        const inT = hasOwn(t, k);
+        if (inF && inT && same(f[k], t[k])) continue;
+        const serverAsFrom = inF ? hasOwn(s, k) && same(s[k], f[k]) : s[k] == null;
+        const stillAsTo = inT ? hasOwn(cur, k) && same(cur[k], t[k]) : cur[k] == null;
+        if (serverAsFrom || !stillAsTo) continue;
+        if (next === cur) next = { ...cur };
+        if (hasOwn(s, k)) next[k] = s[k];
+        else delete next[k];
+      }
+      if (next !== cur) edit()[i] = next;
+    }
+    if (list) { out[key] = list; changed = true; }
+  }
+  for (const k of SCALARS) {
+    const f = from[k] ?? null;
+    const t = to[k] ?? null;
+    const s = server[k] ?? null;
+    if (same(f, t) || same(s, f) || !same(out[k] ?? null, t)) continue;
+    out[k] = server[k];
+    changed = true;
+  }
+  if (!changed) return board;
+  pruneOrphans(out);
+  return isSaneBoard(out) ? out : board;
+}
+
+/**
+ * Phần "dựng lại" của bước hoàn tác/làm lại, xét trên `server` (R12-1). Thứ
+ * được dựng lại mang id X là CHÍNH thứ đã bị xoá, không phải thứ mới — id
+ * không bao giờ được cấp lại (R5-7b). Phép ghép thì coi nó như thứ mình vừa
+ * tạo và dời nó sang id khác (X trùng id trên server, hoặc X dưới bộ đếm của
+ * server — luật R4-1 cho thứ mới). Ở đây trả nó về X:
+ * - server CHƯA có X: bản dời id quay về X;
+ * - server ĐÃ có X: chính thứ đó đã được dựng lại (thường là người kia cũng vừa
+ *   Undo đúng việc xoá ấy) — bỏ bản dời id, khỏi ra hai bản. Bản mà mình đã sửa
+ *   tiếp (khác bản bước dựng lại) thì giữ.
+ * Mọi tham chiếu trỏ về X, và `plan` thôi dời X.
+ */
+export function guardAdds(board, plan, server, from, to) {
+  if (!board || !hasRemap(plan) || !server || !from || !to) return { board, plan };
+  const back = {};
+  const dropped = {};
+  for (const { key } of COLLECTIONS) {
+    const moved = plan[key];
+    if (!moved || !moved.size) continue;
+    const F = byId(listOf(from, key));
+    const S = byId(listOf(server, key));
+    const here = byId(listOf(board, key));
+    for (const t of listOf(to, key)) {
+      if (F.has(t.id)) continue;
+      const nid = moved.get(t.id);
+      if (nid === undefined || nid === t.id) continue;
+      if (S.has(t.id)) {
+        const copy = here.get(nid);
+        if (copy && !untouched({ ...copy, id: t.id }, t)) continue;
+        (dropped[key] ||= new Set()).add(nid);
+      } else if (here.has(t.id)) continue;
+      (back[key] ||= new Map()).set(nid, t.id);
+    }
+  }
+  if (!hasRemap(back)) return { board, plan };
+  let out = { ...board };
+  for (const key of Object.keys(dropped)) out[key] = listOf(out, key).filter((o) => !dropped[key].has(o.id));
+  out = remapBoard(out, back);
+  const nextPlan = {};
+  for (const [key, m] of Object.entries(plan)) {
+    nextPlan[key] = back[key] ? new Map([...m].filter(([, nid]) => !back[key].has(nid))) : m;
+  }
+  pruneOrphans(out);
+  return isSaneBoard(out) ? { board: out, plan: nextPlan } : { board, plan };
 }
 
 /**
