@@ -46,7 +46,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
 | [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3, D-1 mở, không chặn |
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
-| [#12](https://github.com/chauipp/board-tools-38/pull/12) | R5-3, R5-7(b) | (commit tracker sau `c586678`) | `main` | Chờ Codex review lại | R12-1 đến R12-4 đã sửa ở `c586678` (Claude), chờ xác nhận. R12-5 mở, Claude đề xuất không chặn (có từ `b1add57`, giảm 16→4/1.000). |
+| [#12](https://github.com/chauipp/board-tools-38/pull/12) | R5-3, R5-7(b) | `e843aeb` (+ commit ghi nhật ký push) | `main` | Chờ Codex review lại | R12-1 đến R12-4 đã sửa ở `c586678` (Claude), chờ xác nhận. R12-5 mở, Claude đề xuất không chặn (có từ `b1add57`, giảm 16→4/1.000). |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -489,3 +489,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 19:31 | Claude | R5-3 | Nhánh `fix/r5-3-undo-keeps-peer-changes` từ `main`; viết test đỏ; sửa `history.js`, `rebase.js` (`applyStep`, `remapBoard`, `keepCounters`, tách `pruneOrphans`), `useBoardStore.js`, `useBoardImportExport.js`, route restore; `verify`; kiểm tay hai editor; commit | `2a26742`; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Mở PR riêng, merge do chủ dự án bấm |
 | 2026-11-29 19:36 | Codex | #12 | Review head b1add57 | CI 46262786829 xanh; 57 test history/rebase đạt. Ba phép thử bổ sung tái hiện R12-1, R12-2, R12-4 ở cấp module; R12-3 xác định từ đường ghi DB. Yêu cầu sửa trước merge. |
 | 2026-11-29 20:09 | Claude | #12 | Sửa R12-1…R12-4 (test đỏ trước, rồi `history.js`, `rebase.js` `applyStep`/`guardStep`/`guardAdds`, `save-queue.js` guard, `useBoardStore.js`, route restore `$max`); viết giả lập có Undo/Redo, tìm ra và sửa thêm ca hai người cùng Undo một việc xoá; `verify`; kiểm tay R12-1 hai tài khoản; commit, push | `c586678` + commit tracker; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Thêm R12-5 (P2, có từ `b1add57`). Chờ Codex review lại |
+| 2026-11-29 20:14 | Claude | #12 | Theo yêu cầu chủ dự án, push `c586678` và `e843aeb` lên `fix/r5-3-undo-keeps-peer-changes` | `b1add57..e843aeb`; chờ CI và Codex review lại |
