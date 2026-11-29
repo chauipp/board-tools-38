@@ -40,6 +40,13 @@ The normal development ports are client `7155` and server `3345`.
 - Do not print secrets from `.env` files.
 - For files attached to boards, do not store large binary data directly in MongoDB board documents; use file storage and retain only metadata/URLs in the board.
 
+## Refactor PR tracking
+
+- `docs/refactor-tracking.md` is the single source of truth for the refactor PRs (#4–#10 and follow-ups): plan status, PR state, review findings, test results and an activity log.
+- Read its sections 1–4 before reviewing, editing, committing, merging or retargeting any refactor PR.
+- After every such action (including reviews, manual tests and owner decisions), append one row to its log (section 8) in the same turn, naming the agent (`Claude`, `Codex`, `Chủ dự án`). Update the PR table, findings table and test sections when their state changes. Never delete closed findings; mark them closed with the fixing commit and the check that was run.
+- Do not create separate status/review report files for this work; add to that file instead.
+
 ## Conversation persistence
 
 - Each independent conversation gets its own folder at `conversation/<conversation-slug>/` from this worktree's root.
