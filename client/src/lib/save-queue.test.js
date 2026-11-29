@@ -1354,3 +1354,34 @@ test("R12-11: PUT đổi tên B đã ghi nhưng phản hồi trễ, B → C → 
   await settle(20);
   assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]), [["D", 0], ["Hai", 99]]);
 });
+
+// ── Review #12 vòng 7 (Codex, 4bd4932) ──────────────────────────────────────
+test("R12-12: Undo tạo thẻ 3 đã ghi mà phản hồi trễ, Redo → Undo, peer dời thẻ 2 — Redo sau cùng dựng lại thẻ 3 đúng một lần", async () => {
+  const H = await import("./history.js");
+  const c2 = card(2, "Hai");
+  const { h, box, act } = await historyHarness(boardOf([c2], { nextNodeId: 3 }));
+  act.commit(boardOf([c2, card(3, "Ba")], { nextNodeId: 4 }));
+  await settle(10);
+  const releaseReply = h.holdNextReply();
+  assert.ok(act.undo());                                   // server xoá thẻ 3, phản hồi trễ
+  await settle(5);
+  assert.deepEqual(h.server().nodes.map((n) => n.id), [2]);
+  const redo = () => {
+    const cur = box.screen;
+    const r = H.redo(box.h, cur);
+    box.h = r.history; box.screen = r.board;
+    h.q.saveNow(r.board, { guard: { from: cur, to: r.board, fx: r.fx } });
+  };
+  redo();
+  assert.ok(act.undo());
+  const peer = h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, x: 99 } : n)) }));
+  h.deliver(peer);
+  releaseReply();
+  await settle(40);
+  redo();
+  await settle(20);
+  assert.deepEqual(box.screen.nodes.map((n) => [n.title, n.x]).sort(), [["Ba", 0], ["Hai", 99]], "màn hình");
+  const last = h.puts[h.puts.length - 1].next;
+  assert.deepEqual(last.nodes.map((n) => n.title).sort(), ["Ba", "Hai"], "PUT cuối");
+  assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]).sort(), [["Ba", 0], ["Hai", 99]]);
+});

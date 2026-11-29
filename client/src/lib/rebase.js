@@ -638,8 +638,16 @@ function guardChanges(out, server, guard, notes, prior = []) {
       if (T.has(id)) continue;
       const s = S.get(id);
       // Server không còn nó: người kia đã xoá (bước này không bỏ được gì), hoặc
-      // nó là thứ mình tạo mà chưa lên server (bản nền cũng không có).
-      if (!s) { if (!G || G.has(id)) notes.push({ guard, key, id }); continue; }
+      // nó là thứ mình tạo mà chưa lên server (bản nền cũng không có), hoặc
+      // chính mình đã bỏ nó ở một trạng thái trước bước này mà server đã nhận
+      // (R12-12: Undo tạo thẻ 3 đã ghi nhưng phản hồi trễ, rồi Redo → Undo —
+      // server vắng thẻ 3 là do lần Undo đầu, không phải người kia). Chỉ ghi
+      // "không áp được" (R12-2) khi không trạng thái nào của mình thiếu nó.
+      if (!s) {
+        const ownGone = O.some((m, i) => own[i] !== base && !m.has(id));
+        if ((!G || G.has(id)) && !ownGone) notes.push({ guard, key, id });
+        continue;
+      }
       if (untouched(s, f) || ownItems(id).some((o) => untouched(s, o)) || list.some((o) => o.id === id)) continue;
       // Người kia đã đổi nó sau mình: giữ bản server, đúng chỗ trên server.
       insertNear(edit(), s, listOf(server, key));

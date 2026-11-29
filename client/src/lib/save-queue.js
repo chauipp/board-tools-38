@@ -474,7 +474,12 @@ export function createSaveQueue({
     // `base`: bản nền lúc bấm, để phân biệt việc của người kia với việc của
     // chính mình chưa lên server (lib/rebase.js: guardChanges, R12-9).
     if (opts?.guard) {
-      const g = { ...opts.guard, base: getBase(), seen, sent: sentLog };
+      // `seen` chụp lúc bấm: id chỉ được thấy SAU đó là của người khác (server
+      // cấp lại id của thứ mình chưa kịp lưu) — không phải chính thứ mình dựng
+      // lại (lib/rebase.js: guardAdds).
+      const seenNow = {};
+      for (const { key } of COLLECTIONS) seenNow[key] = new Set(seen[key]);
+      const g = { ...opts.guard, base: getBase(), seen: seenNow, sent: sentLog };
       const fresh = freshReadds(g, next);
       if (fresh) {
         // Màn hình và lịch sử dời theo (adopt nhận plan, như mọi lần đổi id).
