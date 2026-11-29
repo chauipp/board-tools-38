@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSaveQueue, MAX_REBASE_TRIES, STALLED_RETRY_MS } from "./save-queue.js";
+import { createSaveQueue, MAX_REBASE_TRIES, sameContent, STALLED_RETRY_MS } from "./save-queue.js";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -1020,6 +1020,57 @@ test("R5-7(a): mất mạng lâu, tự gửi lại nhiều lần rồi có mạn
   assert.equal(h.states[h.states.length - 1], null);
 });
 
+// R15-1 (Codex, review #15): PUT đầu đã ghi nhưng mất phản hồi, rồi hơn 20
+// lần tự gửi lại đều lỗi TRƯỚC khi tới server. Server vẫn nhớ mã của PUT đầu;
+// client không được quên nó chỉ vì đã thử lại nhiều lần.
+test("R15-1: PUT đã ghi, mất phản hồi, 20+ lần gửi lại đều lỗi trước khi ghi, rồi có mạng: chỉ một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const first = h.puts[0].saveId;
+  for (let i = 0; i < 22; i += 1) {
+    h.failNext();
+    h.fireTimers();
+    await settle(10);
+  }
+  assert.ok(h.server().recentSaveIds.includes(first), "server còn mã của PUT đầu");
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(countTitle(h.puts[h.puts.length - 1].next, "MINE"), 1, "PUT cuối chỉ mang một thẻ");
+  assert.equal(countTitle(h.display(), "MINE"), 1);
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+// R15-2 (Codex, review #15): so nội dung không được phụ thuộc thứ tự thuộc tính.
+test("R15-2: ngoài danh sách mã, peer lưu lại thẻ của mình với thứ tự thuộc tính khác: vẫn một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { title: n.title, y: n.y, id: n.id, x: n.x } : n)) }));
+  h.deliver(peerSaves(h, 21));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 1).x, 21);
+});
+
+test("R15-2: thứ tự PHẦN TỬ mảng khác thì vẫn là nội dung khác (giữ hai thẻ)", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(boardOf([{ id: 1, title: "S", x: 0, y: 0 }, { id: 2, title: "MINE", x: 0, y: 90, tags: [1, 2] }], { nextNodeId: 3 }));
+  await settle(20);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, tags: [2, 1] } : n)) }));
+  h.deliver(peerSaves(h, 21));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 2, JSON.stringify(h.server().nodes));
+});
+
 test("R5-7(a): PUT chưa tới server, danh sách mã đã đầy, peer có thẻ KHÁC cùng id: vẫn hai thẻ", async () => {
   const h = await realRebaseHarness(r5s());
   peerSaves(h, 21);
@@ -1661,4 +1712,15 @@ test("R12-12 v2: tạo Mine rồi xoá khi PUT tạo thẻ đã ghi nhưng mất
   assert.deepEqual(byId(h.server().nodes), want, "server");
   assert.deepEqual(byId(h.puts[h.puts.length - 1].next.nodes), want, "PUT cuối");
   assert.deepEqual(byId(box.screen.nodes), want, "màn hình");
+});
+
+test("sameContent: bỏ qua thứ tự thuộc tính, giữ thứ tự phần tử mảng (R15-2)", () => {
+  assert.ok(sameContent({ id: 2, x: 0, y: 90, title: "A" }, { title: "A", y: 90, id: 2, x: 0 }));
+  assert.ok(sameContent({ a: { b: [1, { c: 2, d: 3 }] } }, { a: { b: [1, { d: 3, c: 2 }] } }));
+  assert.ok(!sameContent({ tags: [1, 2] }, { tags: [2, 1] }));
+  assert.ok(!sameContent({ x: 0 }, { x: 0, y: 1 }));
+  assert.ok(!sameContent({ x: 0 }, { x: "0" }));
+  assert.ok(!sameContent([1], { 0: 1 }));
+  assert.ok(sameContent({ x: 0, w: undefined }, { x: 0 }), "khoá undefined như JSON: coi là không có");
+  assert.ok(!sameContent(null, {}));
 });

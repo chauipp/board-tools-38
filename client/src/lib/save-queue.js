@@ -109,6 +109,10 @@ export function createSaveQueue({
   // tab là mất. `retryRound` đếm số lần đã hẹn, về 0 khi lưu được.
   let retryTimer = null;
   let retryRound = 0;
+  // Bản nháp mà cú gửi kế tiếp đang gửi lại (đặt ngay trước start ở hẹn giờ,
+  // send đọc rồi xoá). Để failed biết cú lỗi chỉ là lần thử lại của cú lỗi
+  // trước, cùng nội dung, cùng nền, cùng mốc (R15-1).
+  let retrySource = null;
   // Tắt khi rời board (setAutoRetry, góp ý review #15): hàng đợi của board cũ
   // không được tự thử lại mãi tới khi đóng tab.
   let autoRetry = true;
@@ -121,7 +125,7 @@ export function createSaveQueue({
   let generation = 0;
   // Các cú PUT lỗi mà CHƯA BIẾT server đã ghi hay chưa (R5-1, Codex vòng 5):
   // mất mạng, hết giờ, 5xx — server có thể đã ghi rồi mới mất phản hồi. Mỗi
-  // mục { saveId, board, base }. Board kế tiếp nhận được (board:update, thân
+  // mục { saveIds, board, base, stamp }. Board kế tiếp nhận được (board:update, thân
   // 409) mang `recentSaveIds`; mã của cú nào có trong đó thì cú đó ĐÃ được ghi,
   // và phần của nó không được đắp lại lần nữa — đắp lại là thẻ vừa tạo bị coi
   // là thẻ trùng id của người khác và nhân đôi. Bỏ hết danh sách khi bản nền
@@ -352,7 +356,7 @@ export function createSaveQueue({
     // Cú mới nhất đã vào là đủ: cú sau được dựng trên màn hình, mà màn hình đã
     // gồm các cú trước.
     let hit = null;
-    for (const u of unknown) if (ids.includes(u.saveId)) hit = u;
+    for (const u of unknown) if (u.saveIds.some((id) => ids.includes(id))) hit = u;
     const applied = hit ? unknown.slice(0, unknown.indexOf(hit) + 1) : [];
     const lost = unknown;
     unknown = [];
@@ -406,7 +410,7 @@ export function createSaveQueue({
         const theirs = new Map((server[key] || []).filter((o) => o && Number.isFinite(o.id)).map((o) => [o.id, o]));
         for (const o of u.board?.[key] || []) {
           if (!o || !Number.isFinite(o.id) || before.has(o.id)) continue;
-          if (theirs.has(o.id) && JSON.stringify(theirs.get(o.id)) === JSON.stringify(o)) (adds[key] ||= new Map()).set(o.id, o);
+          if (theirs.has(o.id) && sameContent(theirs.get(o.id), o)) (adds[key] ||= new Map()).set(o.id, o);
         }
       }
     }
@@ -433,7 +437,7 @@ export function createSaveQueue({
       return patched.get(b);
     };
     for (const entry of [stalled, pending, timerEntry]) if (entry) entry.base = patchOnce(entry.base);
-    const assumed = { saveId: null, base: last.base, board: patchOnce(last.base) };
+    const assumed = { saveIds: [], base: last.base, board: patchOnce(last.base) };
     markSeen(assumed.board);
     return assumed;
   }
@@ -613,6 +617,8 @@ export function createSaveQueue({
     const baseUpdatedAt = getStamp();
     const gen = generation;
     const saveId = makeSaveId();
+    const retryOf = retrySource;
+    retrySource = null;
     const clearGuards = () => {
       guards = guards.filter((g) => !sentGuards.includes(g));
       if (!guards.length) sentLog = [];
@@ -649,15 +655,24 @@ export function createSaveQueue({
       const kind = failureKind(e);
       if (kind === "unknown") {
         // `stamp`: mốc gửi kèm — cú này chỉ có thể được ghi ngay sau trạng
-        // thái đó (R5-7 a, xem windowCovers). Giữ tối đa MAX_RECENT_SAVE_IDS
-        // mục: mất mạng lâu thì mỗi lần tự gửi lại thêm một mục, và mục cũ hơn
-        // thế đằng nào cũng đã trôi khỏi danh sách mã của server.
-        unknown = [...unknown, { saveId, board: next, base, sentGuards, stamp: baseUpdatedAt }].slice(-MAX_RECENT_SAVE_IDS);
+        // thái đó (R5-7 a, xem windowCovers). Lần tự gửi lại cùng nội dung,
+        // cùng nền, cùng mốc với cú lỗi ngay trước (R4-5 c) không thêm mục
+        // mới mà thêm mã vào mục đó: mất mạng lâu thì danh sách không dài ra,
+        // và không mục nào bị bỏ — bỏ mục cũ nhất là quên đúng cú có thể đã
+        // được ghi (R15-1, Codex: PUT đầu đã ghi, 20 lần thử lại đều lỗi trước
+        // khi tới server, rồi lưu thêm một thẻ trùng).
+        const last = unknown[unknown.length - 1];
+        if (retryOf && last && last.board === retryOf.board && last.base === base && last.stamp === baseUpdatedAt) {
+          last.saveIds.push(saveId);
+          last.board = next;
+        } else {
+          unknown = [...unknown, { saveIds: [saveId], board: next, base, sentGuards, stamp: baseUpdatedAt }];
+        }
       }
       const applied = remote ? noteApplied(remote) : null;
       // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
       // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.
-      if (applied && applied.saveId === saveId) {
+      if (applied && applied.saveIds.includes(saveId)) {
         clearGuards();
         adoptHeldAfterSave(remote, next);
         settleSave();
@@ -754,6 +769,7 @@ export function createSaveQueue({
       // Đã có thứ mới hơn mang phần này đi (bản chờ, cú đang bay, board:update
       // đã đắp lại và hẹn gửi), hoặc bản nháp đã đổi: không làm gì.
       if (stalled !== entry || saving || pending || timerEntry) return;
+      retrySource = entry;
       start(entry.board);
     }, ms);
   }
@@ -830,6 +846,19 @@ export function failureKind(e) {
   if (!Number.isFinite(status) || status >= 500) return "unknown";
   if (status === 429) return "retry";
   return "rejected";
+}
+
+// Cùng nội dung, không phụ thuộc thứ tự thuộc tính của object (R15-2: peer
+// lưu lại thẻ với thuộc tính xếp khác vẫn là đúng thẻ đó). Thứ tự phần tử
+// mảng thì vẫn tính: [1, 2] và [2, 1] là hai nội dung khác nhau.
+export function sameContent(a, b) {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => sameContent(x, b[i]));
+  const ka = Object.keys(a).filter((k) => a[k] !== undefined);
+  const kb = Object.keys(b).filter((k) => b[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && sameContent(a[k], b[k]));
 }
 
 function defaultSaveId() {
