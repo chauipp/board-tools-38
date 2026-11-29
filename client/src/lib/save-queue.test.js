@@ -1387,33 +1387,51 @@ test("R12-12: Undo tạo thẻ 3 đã ghi mà phản hồi trễ, Redo → Undo,
 });
 
 // ── Review #12 vòng 8 (Codex, a218a6f) ──────────────────────────────────────
-async function createDeleteUndo({ written }) {
+test("R12-12 v2: tạo Mine rồi xoá khi PUT tạo thẻ lỗi trước khi ghi, B lưu Peer cùng id 1 — Undo dựng Mine đúng một lần với id khác, Peer giữ id 1", async () => {
   const { h, box, act } = await historyHarness(boardOf([], { nextNodeId: 1 }));
   const release = h.holdNext();
-  if (written) h.loseAckNext(); else h.failNext();
-  act.commit(boardOf([card(1, "Mine")], { nextNodeId: 2 }));   // PUT tạo thẻ, bị giữ
+  h.failNext();
+  act.commit(boardOf([card(1, "Mine")], { nextNodeId: 2 }));   // PUT tạo thẻ, bị giữ rồi lỗi, không ghi
   await settle(5);
   act.commit(boardOf([], { nextNodeId: 2 }));                  // xoá trong lúc PUT chờ
-  // B tạo Peer và lưu: nếu Mine đã vào server thì B nhận id 2, không thì id 1.
-  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, card(written ? 2 : 1, "Peer", 50)], nextNodeId: written ? 3 : 2 }));
+  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, card(1, "Peer", 50)], nextNodeId: 2 }));
   release();
   await settle(40);
-  assert.deepEqual(h.server().nodes.map((n) => n.title), ["Peer"], "cú xoá đã lưu");
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]), [[1, "Peer"]], "cú xoá đã lưu, Mine chưa từng lên server");
   assert.ok(act.undo(), "còn bước để Undo");
   await settle(30);
-  return { h, box };
-}
+  const nodes = h.server().nodes;
+  assert.deepEqual(nodes.filter((n) => n.title === "Peer").map((n) => [n.id, n.x]), [[1, 50]], "Peer nguyên vẹn: " + JSON.stringify(nodes));
+  const mine = nodes.filter((n) => n.title === "Mine");
+  assert.equal(mine.length, 1, "Mine đúng một lần: " + JSON.stringify(nodes));
+  assert.notEqual(mine[0].id, 1);
+  const last = h.puts[h.puts.length - 1].next.nodes.map((n) => [n.id, n.title]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(last, [[1, "Peer"], [mine[0].id, "Mine"]], "PUT cuối");
+  assert.deepEqual(box.screen.nodes.map((n) => [n.id, n.title]).sort((a, b) => a[0] - b[0]), [[1, "Peer"], [mine[0].id, "Mine"]]);
+});
 
-for (const written of [false, true]) {
-  test(`R12-12 v2: tạo Mine rồi xoá khi PUT tạo thẻ ${written ? "đã ghi nhưng mất phản hồi" : "lỗi trước khi ghi"}, B lưu Peer — Undo dựng Mine đúng một lần, Peer giữ id`, async () => {
-    const { h, box } = await createDeleteUndo({ written });
-    const nodes = h.server().nodes;
-    const peer = nodes.filter((n) => n.title === "Peer");
-    const mine = nodes.filter((n) => n.title === "Mine");
-    assert.deepEqual(peer.map((n) => [n.id, n.x]), [[written ? 2 : 1, 50]], "Peer nguyên vẹn: " + JSON.stringify(nodes));
-    assert.equal(mine.length, 1, "Mine đúng một lần: " + JSON.stringify(nodes));
-    assert.notEqual(mine[0].id, peer[0].id);
-    assert.deepEqual(h.puts[h.puts.length - 1].next.nodes.map((n) => n.title).sort(), ["Mine", "Peer"], "PUT cuối");
-    assert.deepEqual(box.screen.nodes.map((n) => n.title).sort(), ["Mine", "Peer"]);
-  });
-}
+// Mất phản hồi THẬT (Codex vòng 9): server ghi Mine/1 và mã lưu ngay, phản hồi
+// bị giữ rồi mất. Peer lưu sau đó nên nhận id 2. Mine là thứ đã công bố: Undo
+// việc xoá phải dựng lại đúng Mine/1.
+test("R12-12 v2: tạo Mine rồi xoá khi PUT tạo thẻ đã ghi nhưng mất phản hồi, B lưu Peer/2 — Undo dựng lại đúng Mine/1", async () => {
+  const { h, box, act } = await historyHarness(boardOf([], { nextNodeId: 1 }));
+  const releaseReply = h.holdNextReply();
+  h.loseAckNext();
+  act.commit(boardOf([card(1, "Mine")], { nextNodeId: 2 }));   // server ghi ngay, phản hồi bị giữ
+  await settle(5);
+  const createId = h.puts[0].saveId;
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]), [[1, "Mine"]], "server đã ghi Mine/1");
+  assert.ok(h.server().recentSaveIds.includes(createId), "server có mã lưu của PUT tạo thẻ");
+  act.commit(boardOf([], { nextNodeId: 2 }));                  // xoá trong lúc chờ phản hồi
+  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, card(2, "Peer", 50)], nextNodeId: 3 }));
+  releaseReply();                                              // phản hồi mất (lỗi mạng)
+  await settle(40);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title]), [[2, "Peer"]], "cú xoá đã lưu");
+  assert.ok(act.undo(), "còn bước để Undo");
+  await settle(30);
+  const want = [[1, "Mine", 0], [2, "Peer", 50]];
+  const byId = (list) => list.map((n) => [n.id, n.title, n.x]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(byId(h.server().nodes), want, "server");
+  assert.deepEqual(byId(h.puts[h.puts.length - 1].next.nodes), want, "PUT cuối");
+  assert.deepEqual(byId(box.screen.nodes), want, "màn hình");
+});
