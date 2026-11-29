@@ -265,7 +265,7 @@ test("với rebaseBoard thật: thẻ từ xa và cú nhích đang chờ đều 
 // (hoặc không mốc) → ghi đè và cấp mốc mới. Timer do test điều khiển.
 // Mốc dạng thời gian ISO như server thật (updatedAt), tăng dần theo phiên bản.
 const iso = (v) => new Date(Date.UTC(2026, 0, 1, 0, 0, v)).toISOString();
-async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = null, onLocalIdsTaken = null, onAdopt = null } = {}) {
+async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = null, onLocalIdsTaken = null, onAdopt = null, prepare = undefined } = {}) {
   const { rebaseBoardDetailed } = await import("./rebase.js");
   let failRebase = failRebaseOnce;
   let beforePut = null; // người khác chen vào ngay trước mỗi PUT của mình
@@ -301,6 +301,7 @@ async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = n
       if (loseAck) { loseAck = false; throw new Error("network"); }
       return reply;
     },
+    ...(prepare ? { prepare } : {}),
     rebaseDetailed: (...args) => {
       if (failRebase) { failRebase = false; return null; }
       return rebaseBoardDetailed(...args);
@@ -1042,6 +1043,33 @@ test("R15-1: PUT đã ghi, mất phản hồi, 20+ lần gửi lại đều lỗ
   assert.equal(countTitle(h.puts[h.puts.length - 1].next, "MINE"), 1, "PUT cuối chỉ mang một thẻ");
   assert.equal(countTitle(h.display(), "MINE"), 1);
   assert.equal(h.states[h.states.length - 1], null);
+});
+
+// R15-3 (Codex, review #15): lần tự gửi lại đi qua `prepare` (IdeaMap: xếp lại
+// cây khoá theo kích thước thẻ vừa đo), nên bản THỰC GỬI có thể khác lần trước
+// dù bản nháp đầu vào là một. Gộp hai lần đó vào một mục là coi mã của lần đầu
+// (đã ghi) xác nhận luôn nội dung của lần sau (chưa ghi).
+test("R15-3: gửi lại sau mất phản hồi mà prepare cho toạ độ khác, lần đó lỗi trước khi ghi: giữ toạ độ mới", async () => {
+  let childY = 110;
+  const prepare = (b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, y: childY } : n)) });
+  const h = await realRebaseHarness(r5s(), { prepare });
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  assert.equal(h.server().nodes.find((n) => n.id === 2).y, 110, "PUT đầu đã ghi y=110");
+  childY = 190;
+  h.failNext();
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts[h.puts.length - 1].next.nodes.find((n) => n.id === 2).y, 190, "lần gửi lại mang y=190");
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 3, title: "PEER", x: 99, y: 0 }], nextNodeId: 4 })));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(nodes.find((n) => n.id === 2).y, 190, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 3).x, 99);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.display().nodes.find((n) => n.id === 2).y, 190, "màn hình cũng y=190");
 });
 
 // R15-2 (Codex, review #15): so nội dung không được phụ thuộc thứ tự thuộc tính.

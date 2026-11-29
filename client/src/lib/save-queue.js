@@ -661,10 +661,14 @@ export function createSaveQueue({
         // và không mục nào bị bỏ — bỏ mục cũ nhất là quên đúng cú có thể đã
         // được ghi (R15-1, Codex: PUT đầu đã ghi, 20 lần thử lại đều lỗi trước
         // khi tới server, rồi lưu thêm một thẻ trùng).
+        // So bản THỰC GỬI (sau prepare), không phải bản nháp đầu vào (R15-3,
+        // Codex): prepare có thể xếp lại cây khoá theo kích thước vừa đo, và
+        // khi đó lần gửi lại mang nội dung khác — mã của lần trước (có thể đã
+        // ghi) không được xác nhận thay cho nó. So nội dung chứ không so tham
+        // chiếu: prepare có thể trả object mới mà nội dung y hệt.
         const last = unknown[unknown.length - 1];
-        if (retryOf && last && last.board === retryOf.board && last.base === base && last.stamp === baseUpdatedAt) {
+        if (retryOf && last && last.base === base && last.stamp === baseUpdatedAt && (last.board === next || sameContent(last.board, next))) {
           last.saveIds.push(saveId);
-          last.board = next;
         } else {
           unknown = [...unknown, { saveIds: [saveId], board: next, base, sentGuards, stamp: baseUpdatedAt }];
         }
