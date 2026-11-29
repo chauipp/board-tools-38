@@ -342,6 +342,9 @@ export function createSaveQueue({
     const applied = hit ? unknown.slice(0, unknown.indexOf(hit) + 1) : [];
     unknown = [];
     if (!hit) return null;
+    // Nội dung cú đó đã lên server: id trong đó là đã công bố (`seen`), không
+    // phải id lịch sử bị người khác lấy (takenScan).
+    markSeen(hit.board);
     // Bước hoàn tác/làm lại trong các cú đó đã lên server: thôi xét lại chúng.
     // Để lại thì lần ghép sau so chúng với chính giá trị mình đã lưu, coi đó là
     // "người kia đã đổi", và lịch sử ghi nhầm bước là không áp được — Redo
@@ -374,11 +377,14 @@ export function createSaveQueue({
   // người kia có thể cấp lại id cho thứ mình vừa tạo, và mọi thứ còn cầm id cũ
   // (thẻ đang sửa, vùng chọn) phải dời theo — như adopt ở nhánh 409.
   function rebaseQueued(server, onPlan) {
+    // noteApplied TRƯỚC takenScan (R12-12, Codex vòng 8): cú lỗi chưa rõ kết quả
+    // giữ id của nó khỏi takenScan; khi biết nó KHÔNG được ghi thì id đó chỉ
+    // còn trong lịch sử và phải được xét như mọi id lịch sử khác.
+    noteApplied(server);
     const scan = takenScan(server);
     // Người gọi tự dời nền sang `server`; ghi nhận id của nó ở đây.
     markSeen(getBase());
     markSeen(server);
-    noteApplied(server);
     const wasStalled = stalled;
     const latest = requeueOnto(server);
     // Bản nháp gác lại vừa ghép được lên bản mới nhất: thử lưu lại. Qua timer
@@ -595,10 +601,11 @@ export function createSaveQueue({
         const remote = heldRemote;
         heldRemote = null;
         const server = remote && e.board && isOlderStamp(e.board.updatedAt, remote.updatedAt) ? remote : e.board;
-        const scan = server ? takenScan(server, [next]) : null;
         // Một cú lỗi trước đó (cùng nền) thực ra đã được ghi — chính nó làm
         // mốc đổi và cú này 409: delta tính từ cú đó, không từ nền cũ (R5-1).
         const applied = server ? noteApplied(server) : null;
+        // Sau noteApplied: xem rebaseQueued.
+        const scan = server ? takenScan(server, [next]) : null;
         const from = applied && applied.base === base ? applied.board : base;
         const rebased = server ? doRebase(server, from, next) : null;
         if (!rebased || tries >= maxTries) {
