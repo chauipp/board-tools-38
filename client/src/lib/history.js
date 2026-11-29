@@ -86,16 +86,47 @@ export function remapHistory(h, plan) {
 // định bỏ…). Chiều ngược lại bỏ qua đúng những thứ đó: Undo không bỏ được thẻ
 // người kia đã xoá thì Redo không được dựng lại nó. `fx` là cùng một object
 // với guard đã gửi đi, nên nó được điền sau, khi PUT gặp 409.
+//
+// `fx.fields[bộ sưu tập][id]` (R12-7): trường của một phần tử mà server không
+// cho áp (người kia đã đổi nó). Chiều ngược lại coi trường đó là không đổi:
+// mình đổi tên A → B và dời thẻ, người kia đổi tên về A, Undo chỉ thực sự lùi
+// vị trí — Redo chỉ được dời lại thẻ, không được ghi B đè tên của người kia.
+// Trường cấp bảng nằm ở `fx.fields[""][null]`.
 function effective(step) {
-  const skip = step.fx?.skip;
-  if (!skip || !Object.keys(skip).length) return step;
+  const skip = step.fx?.skip || {};
+  const fields = step.fx?.fields || {};
+  if (!Object.keys(skip).length && !Object.keys(fields).length) return step;
   const strip = (board) => {
     if (!board) return board;
     const out = { ...board };
     for (const [key, ids] of Object.entries(skip)) if (Array.isArray(out[key])) out[key] = out[key].filter((o) => !ids.has(o.id));
     return out;
   };
-  return { before: strip(step.before), after: strip(step.after) };
+  const before = strip(step.before);
+  let after = strip(step.after);
+  if (after && before) {
+    after = { ...after };
+    for (const [key, byItem] of Object.entries(fields)) {
+      if (key === "") {
+        for (const ks of byItem.values()) for (const k of ks) after[k] = before[k];
+        continue;
+      }
+      if (!Array.isArray(after[key])) continue;
+      const B = new Map((before[key] || []).map((o) => [o.id, o]));
+      after[key] = after[key].map((o) => {
+        const ks = byItem.get(o.id);
+        const b = B.get(o.id);
+        if (!ks || !b) return o;
+        const copy = { ...o };
+        for (const k of ks) {
+          if (Object.prototype.hasOwnProperty.call(b, k)) copy[k] = b[k];
+          else delete copy[k];
+        }
+        return copy;
+      });
+    }
+  }
+  return { before, after };
 }
 
 // Lùi một bước. `current` là bản đang hiển thị. Trả null khi không có gì để

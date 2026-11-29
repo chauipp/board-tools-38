@@ -135,9 +135,15 @@ export function createSaveQueue({
   // guardChanges): ghi vào `fx.skip` của bước, lịch sử đọc nó ở chiều ngược lại
   // (lib/history.js — R12-2).
   function noteGuards(notes) {
-    for (const { guard, key, id } of notes) {
+    for (const { guard, key, id, field } of notes) {
       if (!guard.fx) continue;
-      (guard.fx.skip[key] ||= new Set()).add(id);
+      if (field === undefined) (guard.fx.skip[key] ||= new Set()).add(id);
+      else {
+        const fields = (guard.fx.fields ||= {});
+        const byItem = (fields[key ?? ""] ||= new Map());
+        if (!byItem.has(id ?? null)) byItem.set(id ?? null, new Set());
+        byItem.get(id ?? null).add(field);
+      }
     }
   }
 
@@ -292,8 +298,11 @@ export function createSaveQueue({
 
   // Người dùng vừa làm một việc mới và muốn lưu ngay: nó thay cho cú hẹn giờ.
   // `opts.guard`: { from, to } khi bản này là kết quả hoàn tác/làm lại (xem `guards`).
+  // Không cắt trần (R12-6): bỏ điều kiện của một bước chưa lên server là bản
+  // chờ gửi đi như thể bước đó áp được vô điều kiện — Undo thứ 21 xoá cả thẻ
+  // người kia vừa sửa. Danh sách tự rút lại mỗi khi một PUT chứa chúng thành công.
   function saveNow(next, opts) {
-    if (opts?.guard) guards = [...guards, opts.guard].slice(-MAX_GUARDS);
+    if (opts?.guard) guards = [...guards, opts.guard];
     cancelTimer();
     enqueue(next, getBase());
   }
@@ -480,8 +489,6 @@ export function createSaveQueue({
 // - "retry": chắc chắn chưa ghi nhưng nên thử lại — 429.
 // - "rejected": server từ chối hẳn — 400, 403, 404, 413… Gửi lại y như cũ chỉ bị
 //   từ chối tiếp: giữ bản nháp, báo lỗi, đợi người dùng.
-const MAX_GUARDS = 20;
-
 export function failureKind(e) {
   if (e?.code === "READ_ONLY") return "rejected";
   const status = e?.status;

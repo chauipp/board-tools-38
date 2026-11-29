@@ -638,7 +638,11 @@ function guardChanges(out, server, guard, notes) {
         // Chỉ khi bản gửi đi còn đúng giá trị bước này đặt: thao tác mới hơn
         // của chính mình thì giữ.
         const stillAsTo = inT ? hasOwn(cur, k) && same(cur[k], t[k]) : cur[k] == null;
-        if (serverAsFrom || !stillAsTo) continue;
+        if (serverAsFrom) continue;
+        // Người kia đã đổi trường này: bước không áp được nó (R12-7) — chiều
+        // ngược lại cũng không được đụng tới nó.
+        notes.push({ guard, key, id, field: k });
+        if (!stillAsTo) continue;
         if (next === cur) next = { ...cur };
         if (hasOwn(s, k)) next[k] = s[k];
         else delete next[k];
@@ -651,7 +655,9 @@ function guardChanges(out, server, guard, notes) {
     const f = from[k] ?? null;
     const t = to[k] ?? null;
     const s = server[k] ?? null;
-    if (same(f, t) || same(s, f) || !same(out[k] ?? null, t)) continue;
+    if (same(f, t) || same(s, f)) continue;
+    notes.push({ guard, key: null, id: null, field: k });
+    if (!same(out[k] ?? null, t)) continue;
     out[k] = server[k];
   }
 }
