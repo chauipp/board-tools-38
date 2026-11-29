@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { gridLayout } from "./layout.js";
 import { drawBoardToCanvas } from "./png-export.js";
 import { CARD_W } from "./board-constants.js";
@@ -11,9 +10,8 @@ import { useLingui } from "@lingui/react/macro";
 // nhanh mỗi dòng một thẻ, mở bảng và tạo snapshot, bật/tắt panel lọc. Trước nằm
 // trong IdeaMap.jsx.
 export function useBoardImportExport({
-  store, board, view, setView, viewportRef, frameCardSize, theme, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
+  store, board, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
 }) {
-  const depsRef = useRef({});
   const { t } = useLingui();
 
   function openSnapshots() {
@@ -94,7 +92,6 @@ export function useBoardImportExport({
   }
 
   return {
-    openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel,
-    bind: (d) => { depsRef.current = d; }
+    openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel
   };
 }

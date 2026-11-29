@@ -190,6 +190,35 @@ test("deleteBoard: DELETE; lỗi → BOARD_DELETE_FAILED", async () => {
   await rejectsWith(api.deleteBoard("b1"), "BOARD_DELETE_FAILED");
 });
 
+// ─── Tệp đính kèm (PDF) ───────────────────────────────────────────────────
+
+test("uploadBoardFile: POST multipart, gửi cookie, không tự đặt Content-Type", async () => {
+  respond(200, { fileId: "f1", name: "a.pdf", size: 3 });
+  const file = new Blob(["abc"], { type: "application/pdf" });
+  assert.deepEqual(await api.uploadBoardFile("b 1", file), { fileId: "f1", name: "a.pdf", size: 3 });
+  assert.equal(calls[0].url, "/api/boards/b%201/files");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.credentials, "include");
+  assert.equal(calls[0].init.headers, undefined);
+  assert.ok(calls[0].init.body instanceof FormData);
+  assert.ok(calls[0].init.body.get("file") instanceof Blob);
+});
+
+test("uploadBoardFile: mã lỗi và used/limit lấy từ server; thân hỏng → PDF_UPLOAD_FAILED", async () => {
+  respond(413, { error: "storage_full", used: "1 GB", limit: "1 GB" });
+  const err = await rejectsWith(api.uploadBoardFile("b1", new Blob(["x"])), "storage_full");
+  assert.equal(err.used, "1 GB");
+  assert.equal(err.limit, "1 GB");
+  respond(500, null, { badJson: true });
+  await rejectsWith(api.uploadBoardFile("b1", new Blob(["x"])), "PDF_UPLOAD_FAILED");
+});
+
+test("uploadBoardFile: 401 không phát auth:expired (giữ hành vi fetch cũ)", async () => {
+  respond(401, {});
+  await rejectsWith(api.uploadBoardFile("b1", new Blob(["x"])), "PDF_UPLOAD_FAILED");
+  assert.equal(expiredEvents, 0);
+});
+
 // ─── Thành viên ───────────────────────────────────────────────────────────
 
 test("getMembers: lỗi → MEMBERS_LOAD_FAILED", async () => {

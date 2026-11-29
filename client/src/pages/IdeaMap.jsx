@@ -4,15 +4,8 @@ import { useParams } from "react-router-dom";
 import { Trans } from "@lingui/react/macro";
 import { useTheme } from "../lib/useTheme.js";
 import { useSkin } from "../lib/useSkin.js";
-import TreePanel from "../components/TreePanel.jsx";
-import MiniMap from "../components/MiniMap.jsx";
 import LoadError from "../components/LoadError.jsx";
 import InviteModal from "../components/InviteModal.jsx";
-import ColorMenu from "../components/ColorMenu.jsx";
-import FrameBox from "../components/FrameBox.jsx";
-import IdeaCard from "../components/IdeaCard.jsx";
-import ToolRail from "../components/ToolRail.jsx";
-import ToolOptions from "../components/ToolOptions.jsx";
 import { treeLockOwners } from "../lib/locked-tree.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { usePresence } from "../lib/usePresence.js";
@@ -49,7 +42,6 @@ import { BoardContext } from "../lib/board-context.js";
 import { useSelectionActions } from "../lib/useSelectionActions.js";
 import { useViewportInput } from "../lib/useViewportInput.js";
 import { useCameraControls } from "../lib/useCameraControls.js";
-import InkLayer from "../components/InkLayer.jsx";
 import { useInkLive } from "../lib/useInkLive.js";
 import { useLaser } from "../lib/useLaser.js";
 import { PANEL_KEYS } from "../lib/board-constants.js";
@@ -287,7 +279,7 @@ export default function IdeaMap() {
   });
   // Xuất PNG, nhập JSON, nhập nhanh nhiều ý tưởng, tạo snapshot — lib/useBoardImportExport.js.
   const io = useBoardImportExport({
-    store, board, view, setView, viewportRef, frameCardSize, theme, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
+    store, board, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
   });
   const {
     openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel

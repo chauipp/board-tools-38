@@ -1,5 +1,7 @@
 @media (max-width: 560px) {
   .edit-dock { top: 58px; right: 8px; bottom: 54px; width: min(275px, calc(100vw - 16px)); }
+  /* Màn hẹp: dock gần kín bề ngang, không còn chỗ né; đặt ngăn Nhập/Xuất lên trên dock. */
+  .edit-dock ~ .io-drawer { right: 8px; max-width: calc(100vw - 16px); z-index: 61; }
   .gd-panel { padding: 12px; }
   .gd-brief-panel { padding: 12px; }
 }

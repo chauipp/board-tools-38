@@ -3,6 +3,7 @@ import { startDrag } from "./drag-session.js";
 import { readImageFile } from "./image-utils.js";
 import { canAddImage, formatMB } from "./image-budget.js";
 import { CARD_W } from "./board-constants.js";
+import { uploadBoardFile } from "./api.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Ảnh và PDF gắn vào thẻ: dán ảnh từ clipboard (listener paste gắn một lần), thả
@@ -109,44 +110,36 @@ export function useNodeMedia({
 
   async function uploadPdfFile(file, pos) {
     if (!boardRef.current) return;
-    const data = new FormData();
-    data.append("file", file);
+    let pdf;
     try {
-      const res = await fetch(`/api/boards/${encodeURIComponent(boardId)}/files`, {
-        method: "POST", credentials: "include", body: data
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        let msg = t`Không thể tải PDF lên.`;
-        if (body.error === "file_too_large") msg = t`PDF vượt giới hạn 30MB.`;
-        // Ba lỗi dưới đây dẫn tới ba việc phải làm khác nhau, nên không gộp
-        // chung: kho chung đầy là chuyện cả nhóm; phần riêng đầy thì tự xoá là
-        // xong; còn quá tay thì chỉ cần chờ.
-        else if (body.error === "storage_full") {
-          msg = t`Kho PDF chung đã đầy (${body.used} / ${body.limit}). Xoá vài thẻ PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
-        } else if (body.error === "user_quota_full") {
-          msg = t`Bạn đã dùng hết phần dung lượng PDF của mình (${body.used} / ${body.limit}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
-        } else if (body.error === "too_many_uploads") {
-          msg = t`Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại.`;
-        }
-        window.alert(msg);
-        return;
+      pdf = await uploadBoardFile(boardId, file);
+    } catch (err) {
+      let msg = t`Không thể tải PDF lên.`;
+      if (err.code === "file_too_large") msg = t`PDF vượt giới hạn 30MB.`;
+      // Ba lỗi dưới đây dẫn tới ba việc phải làm khác nhau, nên không gộp
+      // chung: kho chung đầy là chuyện cả nhóm; phần riêng đầy thì tự xoá là
+      // xong; còn quá tay thì chỉ cần chờ.
+      else if (err.code === "storage_full") {
+        msg = t`Kho PDF chung đã đầy (${err.used} / ${err.limit}). Xoá vài thẻ PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
+      } else if (err.code === "user_quota_full") {
+        msg = t`Bạn đã dùng hết phần dung lượng PDF của mình (${err.used} / ${err.limit}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
+      } else if (err.code === "too_many_uploads") {
+        msg = t`Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại.`;
       }
-      const pdf = await res.json();
-      const current = boardRef.current;
-      if (!current) return;
-      const id = current.nextNodeId;
-      const node = {
-        id, title: pdf.name, desc: "", tagId: null, statusId: null,
-        x: pos.x, y: pos.y, w: 420, pdfH: 500,
-        pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
-      };
-      const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
-      store.commit(next, { from: current });
-      setSelectedIds(new Set([id]));
-    } catch {
-      window.alert(t`Không thể tải PDF lên.`);
+      window.alert(msg);
+      return;
     }
+    const current = boardRef.current;
+    if (!current) return;
+    const id = current.nextNodeId;
+    const node = {
+      id, title: pdf.name, desc: "", tagId: null, statusId: null,
+      x: pos.x, y: pos.y, w: 420, pdfH: 500,
+      pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
+    };
+    const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
+    store.commit(next, { from: current });
+    setSelectedIds(new Set([id]));
   }
 
   // Kéo góc ảnh đổi bề rộng thẻ (node.w); chiều cao ảnh theo tỉ lệ. Cùng

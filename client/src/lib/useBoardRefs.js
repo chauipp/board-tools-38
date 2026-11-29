@@ -10,7 +10,6 @@ import { createWheelReader } from "./pointer-input.js";
 export function useBoardRefs({
   frameCardSize, selectedIds, socket
 }) {
-  const depsRef = useRef({});
 
   const treeSizeRef = useRef(frameCardSize);
   const viewportRef = useRef(null);
@@ -52,7 +51,6 @@ export function useBoardRefs({
   useEffect(() => { socketRef.current = socket; }, [socket]);
 
   return {
-    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef,
-    bind: (d) => { depsRef.current = d; }
+    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef
   };
 }
