@@ -67,6 +67,10 @@ const boardSchema = new mongoose.Schema(
     nextPaletteId: { type: Number, default: 1 },
     nextDrawingId: { type: Number, default: 1 },
     view: { type: Object, default: () => ({ panX: 0, panY: 0, scale: 1 }) },
+    // Mã của các lần lưu gần nhất (R5-1): client gắn một mã vào mỗi cú PUT; cú
+    // nào mất phản hồi thì client nhìn danh sách này trong board kế tiếp nhận
+    // được để biết server đã ghi cú đó hay chưa. Không phải nội dung board.
+    recentSaveIds: { type: [String], default: undefined },
     updatedAt: { type: Date, default: Date.now }
   },
   { minimize: false, versionKey: false }

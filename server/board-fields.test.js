@@ -20,10 +20,13 @@ const CONTENT_KEYS = [
   "nodes", "edges", "groups", "statuses", "tags", "palette", "bg", "grid", "pack", "drawings",
   "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId"
 ];
-const GET_KEYS = ["id", "name", "role", ...CONTENT_KEYS, "updatedAt", "view"];
-const CONFLICT_KEYS = [...CONTENT_KEYS, "updatedAt"];
+// `recentSaveIds` (R5-1): mã của các lần lưu gần nhất, để client biết một cú
+// PUT mất phản hồi thực ra đã được ghi hay chưa. Không phải nội dung: client
+// không ghi được nó, và restore không trả nó.
+const GET_KEYS = ["id", "name", "role", ...CONTENT_KEYS, "recentSaveIds", "updatedAt", "view"];
+const CONFLICT_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
 const PUT_UPDATE_KEYS = [...CONTENT_KEYS, "view", "updatedAt"];
-const PUT_BROADCAST_KEYS = [...CONTENT_KEYS, "updatedAt"];
+const PUT_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
 const RESTORE_KEYS = [...CONTENT_KEYS, "updatedAt"];
 
 const ID = "abcdefabcdefabcdefabcdef";
@@ -233,8 +236,11 @@ async function statefulFixture(t, { email = OWNER } = {}) {
   Board.findOneAndUpdate = async (filter, update) => {
     if (filter.updatedAt && new Date(filter.updatedAt).getTime() !== new Date(doc.updatedAt).getTime()) return null;
     const before = doc;
-    const patch = Object.fromEntries(Object.entries(update).filter(([, v]) => v !== undefined));
+    const { $push, ...set } = update;
+    const patch = Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined));
     doc = { ...doc, ...patch };
+    // Chỉ dạng mà PUT dùng: { $push: { field: { $each, $slice } } }.
+    if ($push) for (const [field, { $each, $slice }] of Object.entries($push)) doc[field] = [...(doc[field] || []), ...$each].slice($slice);
     calls.writes++;
     return { _id: before._id };
   };
@@ -303,4 +309,52 @@ test("restore snapshot cũ (9 trạng thái, bộ đếm 9): bản lưu, broadca
   // Không đụng id trạng thái hay tham chiếu trên thẻ.
   assert.deepEqual(res.body.board.statuses.map((s) => s.id), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.equal(res.body.board.nodes[0].statusId, 9);
+});
+
+// ── R5-1 (Codex vòng 5): mã lưu ─────────────────────────────────────────────
+const SAVE_A = "save-aaaaaaaaaaaa";
+const SAVE_B = "save-bbbbbbbbbbbb";
+
+test("R5-1: PUT mang saveId → server nhớ mã, phát kèm danh sách mã, GET và 409 cũng trả nó", async (t) => {
+  const { request, calls, stored } = await statefulFixture(t);
+  const base = fullBoard().updatedAt.toISOString();
+  const res = await request("PUT", `/api/boards/${ID}`, { nodes: [{ id: 1, x: 5, y: 0, title: "A" }], baseUpdatedAt: base, saveId: SAVE_A });
+  assert.equal(res.status, 200);
+  assert.deepEqual(stored().recentSaveIds, [SAVE_A]);
+  assert.deepEqual(calls.emits[0].payload.recentSaveIds, [SAVE_A]);
+  const conflict = await request("PUT", `/api/boards/${ID}`, { nodes: [], baseUpdatedAt: base, saveId: SAVE_B });
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(conflict.body.board.recentSaveIds, [SAVE_A], "409 cho client biết cú nào đã vào");
+  const got = await request("GET", `/api/boards/${ID}`);
+  assert.deepEqual(got.body.recentSaveIds, [SAVE_A]);
+});
+
+test("R5-1: PUT trùng saveId đã ghi → 200 với mốc hiện tại, không ghi lại, không phát", async (t) => {
+  const { request, calls, stored } = await statefulFixture(t);
+  const base = fullBoard().updatedAt.toISOString();
+  const first = await request("PUT", `/api/boards/${ID}`, { nodes: [{ id: 1, x: 5, y: 0, title: "A" }], baseUpdatedAt: base, saveId: SAVE_A });
+  assert.equal(first.status, 200);
+  // Gửi lại đúng cú đó (kèm mốc cũ): không 409, không ghi đè.
+  const again = await request("PUT", `/api/boards/${ID}`, { nodes: [{ id: 1, x: 5, y: 0, title: "A" }], baseUpdatedAt: base, saveId: SAVE_A });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.updatedAt, first.body.updatedAt);
+  assert.equal(calls.writes, 1);
+  assert.equal(calls.emits.length, 1);
+  assert.deepEqual(stored().recentSaveIds, [SAVE_A]);
+});
+
+test("R5-1: chỉ giữ 20 mã gần nhất; mã sai dạng bị bỏ qua; client không ghi được recentSaveIds", async (t) => {
+  const { request, stored } = await statefulFixture(t);
+  for (let i = 0; i < 22; i++) {
+    const res = await request("PUT", `/api/boards/${ID}`, { nodes: [], saveId: `save-${String(i).padStart(12, "0")}` });
+    assert.equal(res.status, 200);
+  }
+  const ids = stored().recentSaveIds;
+  assert.equal(ids.length, 20);
+  assert.equal(ids[0], "save-000000000002");
+  assert.equal(ids[19], "save-000000000021");
+  await request("PUT", `/api/boards/${ID}`, { nodes: [], saveId: "x y", recentSaveIds: ["forged"] });
+  assert.equal(stored().recentSaveIds.length, 20);
+  assert.ok(!stored().recentSaveIds.includes("forged"));
+  assert.ok(!stored().recentSaveIds.includes("x y"));
 });

@@ -117,7 +117,7 @@ export function useBoardStore(boardId) {
       }
       return next;
     },
-    save: (next, baseUpdatedAt) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt),
+    save: (next, baseUpdatedAt, saveId) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt, saveId),
     // Giữ nguyên camera của mình — cùng luật với lúc áp một board:update, nên
     // không có hai cách trộn khác nhau để lệch nhau. Thẻ đang gõ dở không cần
     // giữ riêng: chữ nằm trong state của IdeaCard (xem mergeRemoteBoard).
@@ -241,7 +241,8 @@ export function useBoardStore(boardId) {
     // Thiếu bước này thì bản chờ là một board cũ được gửi kèm mốc mới: server
     // chấp nhận và thay đổi của người kia bị xoá (review PR #7, vòng 2 — ca hai
     // người nhích hai thẻ gần như đồng thời).
-    const queued = saveQueueRef.current.rebaseQueued(normalized);
+    let plan = null;
+    const queued = saveQueueRef.current.rebaseQueued(normalized, (p) => { plan = p; });
     const shown = queued ? normalizeGameDesignBoard(queued) : normalized;
     setBoard(shown);
     boardRef.current = shown;
@@ -250,6 +251,9 @@ export function useBoardStore(boardId) {
     // lại cả những thay đổi đã được lưu từ lâu.
     serverBaseRef.current = normalized;
     deps().inkLive.reconcile(shown);
+    // Bản chờ của mình vừa bị cấp lại id (trùng với thứ người kia tạo): dời thẻ
+    // đang sửa và vùng chọn theo (R5-4) — cùng việc adopt làm ở nhánh 409.
+    if (hasRemap(plan)) deps().onIdsRemapped?.(plan);
   }, []);
 
   async function createSnapshot(label) {
