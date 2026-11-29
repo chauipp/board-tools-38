@@ -192,8 +192,15 @@ export function createSaveQueue({
     // gồm các cú trước.
     let hit = null;
     for (const u of unknown) if (ids.includes(u.saveId)) hit = u;
+    const applied = hit ? unknown.slice(0, unknown.indexOf(hit) + 1) : [];
     unknown = [];
     if (!hit) return null;
+    // Bước hoàn tác/làm lại trong các cú đó đã lên server: thôi xét lại chúng.
+    // Để lại thì lần ghép sau so chúng với chính giá trị mình đã lưu, coi đó là
+    // "người kia đã đổi", và lịch sử ghi nhầm bước là không áp được — Redo
+    // không làm lại gì (R12-8, họ hàng).
+    const done = new Set(applied.flatMap((u) => u.sentGuards || []));
+    if (done.size) guards = guards.filter((g) => !done.has(g));
     if (stalled && stalled.board === hit.board) stalled = null;
     for (const entry of [stalled, pending, timerEntry]) if (entry && entry.base === hit.base) entry.base = hit.board;
     onState({ error: null });
@@ -369,7 +376,7 @@ export function createSaveQueue({
       const remote = heldRemote;
       heldRemote = null;
       const kind = failureKind(e);
-      if (kind === "unknown") unknown.push({ saveId, board: next, base });
+      if (kind === "unknown") unknown.push({ saveId, board: next, base, sentGuards });
       const applied = remote ? noteApplied(remote) : null;
       // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
       // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.

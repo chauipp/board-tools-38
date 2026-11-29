@@ -436,9 +436,16 @@ export function rebaseBoardDetailed(server, base, next, inherit = null, guards =
     let guarded = { ...out };
     let guardedPlan = plan;
     const notes = [];
+    // Các bước được xét THEO THỨ TỰ, mỗi bước trên bản server cộng kết quả các
+    // bước trước nó của chính mình (R12-8): Undo hai lần A → B → C về A thì
+    // bước thứ hai (B → A) phải so với B — bản mà bước thứ nhất vừa đưa về —
+    // chứ không với C trên server, kẻo nó bị coi là "người kia đã đổi".
+    // Phần dựng lại thì vẫn so với server thật: nó hỏi server ĐÃ có id đó chưa.
+    let view = server;
     for (const g of guards) {
-      guardChanges(guarded, server, g, notes);
+      guardChanges(guarded, view, g, notes);
       ({ board: guarded, plan: guardedPlan } = guardAdds(guarded, guardedPlan, server, g, notes));
+      view = applyStep(view, g.from, g.to) || view;
     }
     pruneOrphans(guarded);
     if (isSaneBoard(guarded)) return { board: guarded, plan: guardedPlan, notes };

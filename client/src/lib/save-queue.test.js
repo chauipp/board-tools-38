@@ -1129,3 +1129,77 @@ test("R12-7: Undo chỉ thực sự đổi vị trí (peer đã đổi tên về
   await settle(20);
   assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]), [["A", 10]], "Redo không đè tên của peer");
 });
+
+// ── Review #12 vòng 4 (Codex, 4102bc3) ──────────────────────────────────────
+test("R12-8: hai lần Undo liên tiếp trên cùng một trường trước 409 — lưu A, giữ vị trí peer, Redo hai lần ra B rồi C", async () => {
+  const H = await import("./history.js");
+  const n1 = (title) => ({ id: 1, title, x: 0, y: 0 });
+  const n2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const a = boardOf([n1("A"), n2], { nextNodeId: 3 });
+  const b = boardOf([n1("B"), n2], { nextNodeId: 3 });
+  const c = boardOf([n1("C"), n2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(a);
+  let hist = H.seal(H.record(H.emptyHistory(), a), b);
+  h.q.saveNow(b);
+  await settle(10);
+  hist = H.seal(H.record(hist, b), c);
+  h.q.saveNow(c);
+  await settle(10);
+  h.remoteSave((s) => ({ ...s, nodes: s.nodes.map((n) => (n.id === 2 ? { ...n, x: 99 } : n)) }));
+  const release = h.holdNext();
+  let screen = c;
+  for (let i = 0; i < 2; i++) {
+    const u = H.undo(hist, screen);
+    hist = u.history;
+    h.q.saveNow(u.board, { guard: { from: screen, to: u.board, fx: u.fx } });
+    screen = u.board;
+  }
+  release();
+  await settle(40);
+  const last = h.puts[h.puts.length - 1].next;
+  assert.equal(last.nodes.find((n) => n.id === 1).title, "A", "PUT cuối lưu A: " + h.puts.map((p) => p.next.nodes[0].title).join(","));
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title, n.x]), [[1, "A", 0], [2, "Hai", 99]]);
+  // Màn hình sau 409 là bản hàng đợi vừa đưa lên (adopt); sau đó là kết quả Redo.
+  let cur = h.display();
+  for (const want of ["B", "C"]) {
+    const r = H.redo(hist, cur);
+    hist = r.history;
+    h.q.saveNow(r.board, { guard: { from: cur, to: r.board, fx: r.fx } });
+    cur = r.board;
+    await settle(20);
+    assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title, n.x]), [[1, want, 0], [2, "Hai", 99]]);
+  }
+});
+
+test("R12-8 (họ hàng): PUT Undo mất phản hồi nhưng server đã ghi — guard của nó được bỏ, Redo vẫn làm lại", async () => {
+  const H = await import("./history.js");
+  const n1 = (title) => ({ id: 1, title, x: 0, y: 0 });
+  const n2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const a = boardOf([n1("A"), n2], { nextNodeId: 3 });
+  const b = boardOf([n1("B"), n2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(a);
+  let hist = H.seal(H.record(H.emptyHistory(), a), b);
+  h.q.saveNow(b);
+  await settle(10);
+  const u = H.undo(hist, b);
+  hist = u.history;
+  h.loseAckNext();
+  h.q.saveNow(u.board, { guard: { from: b, to: u.board, fx: u.fx } });
+  await settle(10);
+  assert.equal(h.server().nodes[0].title, "A", "server đã ghi Undo");
+  // Người kia dời thẻ 2; gói của họ mang mã lưu của cú Undo.
+  const peer = h.remoteSave((s) => ({ ...s, nodes: s.nodes.map((n) => (n.id === 2 ? { ...n, x: 50 } : n)) }));
+  // Một bản chờ (nhích thẻ 2, đang hẹn giờ) buộc gói của người kia phải được
+  // ghép — lúc đó guard của cú Undo đã vào server không được xét lại nữa.
+  h.q.saveDebounced(boardOf([n1("A"), { ...n2, y: 5 }], { nextNodeId: 3 }));
+  h.deliver(peer);
+  h.fireTimers();
+  await settle(10);
+  const cur = h.display();
+  const r = H.redo(hist, cur);
+  assert.equal(r.board.nodes[0].title, "B", "Redo trên màn hình");
+  h.q.saveNow(r.board, { guard: { from: cur, to: r.board, fx: r.fx } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x, n.y]), [["B", 0, 0], ["Hai", 50, 5]]);
+  assert.deepEqual(Object.keys(u.fx.fields || {}), [], "bước Undo không bị ghi nhầm là không áp được");
+});
