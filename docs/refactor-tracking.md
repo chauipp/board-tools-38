@@ -1,4 +1,4 @@
-# Theo dõi refactor Board Tools — PR #4–#12
+# Theo dõi refactor Board Tools — PR #4–#13
 
 File **duy nhất** theo dõi plan, trạng thái PR, review, lỗi, kiểm thử và mọi thao tác của đợt refactor.
 
@@ -8,6 +8,16 @@ Thay cho ba file cũ:
 - `docs/superpowers/plans/2026-11-28-refactor-master-plan.md`
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
+
+## Hiện trạng (cập nhật 2026-11-29 22:15, Claude)
+
+- **`main`:** `48b4f6c` (merge #12). CI `main` xanh (run 46275699524). `verify` trên cây này: lint 0 lỗi / 41 cảnh báo, client 902, build, 6 smoke, server 225.
+- **PR đang mở:** [#13](https://github.com/chauipp/board-tools-38/pull/13) (chỉ tài liệu, nhánh `docs/tracker-after-pr12`). CI đạt trên `e0cf767`; CI chạy lại cho commit dọn tracker. Chờ chủ dự án merge.
+- **Phát hiện còn mở:** 10 mục, đều P3, không chặn (mục 4.1). Không còn P1/P2.
+- **Chờ chủ dự án quyết:** M-2 (sửa gợi ý hay thêm tính năng), task 3.3 (i18n, ba câu hỏi ở mục 3), bốn đề xuất ngoài plan (mục 3).
+- **Việc dọn máy:** worktree `r3-trial` còn 10 file sửa tay đã lỗi thời (mục 7).
+
+Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 
 ## 0. Luật cập nhật file này (bắt buộc cho Claude, Codex và mọi agent)
 
@@ -22,6 +32,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
    - kết quả hoặc bằng chứng.
    Không ghi lý luận dài.
 4. **Sửa đúng mục nếu trạng thái đổi:**
+   - khối Hiện trạng (đầu file) và ngày cập nhật của nó;
    - bảng PR (mục 1);
    - bảng phát hiện (mục 4): thêm dòng mới, hoặc đổi cột Trạng thái;
    - kết quả kiểm (mục 5, 6).
@@ -35,7 +46,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 
 ---
 
-## 1. Trạng thái PR sau khi #12 vào `main`
+## 1. Trạng thái PR
 
 | PR | Nội dung | Head | Base | Trạng thái | Chặn bởi |
 |---|---|---|---|---|---|
@@ -46,48 +57,37 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
 | [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3 còn mở; D-1 đã đóng ở #11 |
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
-| [#11](https://github.com/chauipp/board-tools-38/pull/11) | D-1: hợp nhất tài liệu theo dõi | `d6201a6` | `main` | Đã merge `71d96d5` | — |
-| [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | Đã merge `48b4f6c` | Hai test R12-12 v2 đạt; CI PR và main đạt. |
-| [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12 | `e314e65` + commit ghi số PR | `main` | Mở, chờ CI và chủ dự án merge | — |
+| [#11](https://github.com/chauipp/board-tools-38/pull/11) | D-1: hợp nhất tài liệu theo dõi | `d6201a6` | `main` | ✅ **Đã merge** `71d96d5` | — (CI `main` xanh, run 46261409416) |
+| [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | ✅ **Đã merge** `48b4f6c` | — (CI `main` xanh, run 46275699524). R12-1…R12-12, R5-3, R5-7(b) đóng |
+| [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12, dọn tracker | `docs/tracker-after-pr12` | `main` | Mở · CI đạt trên `e0cf767` (run 46277066044), chạy lại cho commit dọn tracker | Chờ chủ dự án merge |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
 - **Kết quả chính:** `IdeaMap.jsx` từ 5.905 xuống 395 dòng (trên #10). `server/index.js` từ 782 xuống 41 dòng (đã vào `main`).
 - **Cách merge đang dùng:** merge commit, không squash, **không xoá nhánh nguồn**. #7 đã đổi base sang `main`. Repo đang tắt "Automatically delete head branches".
 
-## 2. Các PR đã merge và việc còn lại
+## 2. Lịch sử merge
 
-1. ~~**#7:**~~ ✅ merge 2026-11-29 14:26 (`c143cdb`, head `43f8ffa`, `--match-head-commit`); CI `main` xanh (run 46237993709). Patch M-1 cũ đã được dọn (mục 7).
-2. ~~**#8:**~~ ✅ merge 2026-11-29 14:52 (`89ae2e7`, head `2d7c509`, chủ dự án bấm merge trên GitHub vì lệnh `gh pr merge` của Claude bị bộ kiểm quyền chặn); CI `main` xanh (run 46239957760); cây `main` = `5c95ad8`, trùng cây đã `verify`.
-3. ~~**#9:**~~ ✅ merge 2026-11-29 15:17 (`c2df206`, head `c6a76ab`, chủ dự án bấm merge); CI `main` xanh (run 46241912571); cây `main` = cây `c6a76ab`. R5-5 đã giải trong `c6a76ab`.
-4. ~~**#10:**~~ ✅ merge 2026-11-29 19:05 (`7101cd5`, head `1b1863d`, chủ dự án bấm merge); CI `main` xanh (run 46260491257); cây `main` = cây `1b1863d`. **Hết chuỗi PR #4–#10.**
+Tất cả do chủ dự án bấm "Create a merge commit" trên GitHub (lệnh `gh pr merge` của Claude bị bộ kiểm quyền chặn), trừ #4–#7. Giờ theo múi +07.
 
-#11 hoàn tất D-1 tại `71d96d5`. #12 hoàn tất R5-3 và R5-7(b) tại `48b4f6c`. Thư mục chính đã về `main`.
-
-Việc còn lại gồm 10 mục P3 trong bảng 4.1, quyết định i18n cho task 3.3 và bốn đề xuất ngoài plan ở mục 3. Mục 7 ghi riêng bản sửa tay trong worktree thử nghiệm.
+| PR | Merge | Head | CI `main` sau merge | Ghi chú |
+|---|---|---|---|---|
+| #4, #6, #5 | 2026-11-28 · `96b2018`, `c780045`, `d19eb75` | `73fb0ea`, `61fd73d`, `f45cec9` | ✅ cả ba | |
+| #7 | 2026-11-29 14:26 · `c143cdb` | `43f8ffa` | ✅ 46237993709 | `--match-head-commit` |
+| #8 | 2026-11-29 14:52 · `89ae2e7` | `2d7c509` | ✅ 46239957760 | Cây `main` `5c95ad8` trùng cây đã `verify` |
+| #9 | 2026-11-29 15:17 · `c2df206` | `c6a76ab` | ✅ 46241912571 | R5-5 giải trong `c6a76ab` |
+| #10 | 2026-11-29 19:05 · `7101cd5` | `1b1863d` | ✅ 46260491257 | Hết chuỗi #4–#10 |
+| #11 | 2026-11-29 19:16 · `71d96d5` | `d6201a6` | ✅ 46261409416 | D-1 |
+| #12 | 2026-11-29 21:57 · `48b4f6c` | `e35364d` | ✅ 46275699524 | Cây merge `d296e52` trùng head PR (Codex) |
 
 Quy trình mỗi lần merge:
 1. Kiểm head, CI, mergeable trên GitHub.
 2. Gộp thử trong worktree tạm và chạy `npm run verify`.
-3. Merge với `--match-head-commit`.
+3. Merge bằng merge commit, đúng head đã kiểm.
 4. Đợi CI trên `main` xanh.
 5. Ghi nhật ký.
 
-### 2.1 Bàn giao lịch sử cho #7 (trước khi merge)
-
-> Trạng thái 2026-11-29 13:34 (Claude): R5-2 đã sửa `bd07854`, R5-1 đã sửa `d344c0c`, đều kiểm ở cấp module và kiểm tay hai phiên; R5-3 được chủ dự án chuyển sang PR riêng sau #7. Phần dưới giữ nguyên văn bàn giao của Codex.
-
-Làm trên nhánh nguồn `refactor/2.9-cleanup`. Mốc tái hiện vòng 5 là `d5f3688`; kiểm tra head hiện tại trước khi sửa để giữ các thay đổi mới hơn. Ưu tiên R5-3 → R5-2 → R5-1. Mục 4.1 ghi trình tự sự kiện và payload sai của từng ca.
-
-| Ca | Kết quả bắt buộc sau khi lưu và tải lại |
-|---|---|
-| R5-3 · hai editor tạo trùng ID, merge rồi Undo/Redo | Undo chỉ còn Peer. Redo có đúng Peer và Mine, mỗi thẻ một ID, giữ cả sửa đổi mới của peer. Kiểm cả payload PUT và nội dung cả hai phiên sau reload. |
-| R5-2 · khôi phục snapshot khi PUT cũ đang bay | Sau restore chỉ còn dữ liệu snapshot. Cho phản hồi cũ về muộn ở cả nhánh thành công, 409 và lỗi mạng. Nếu người dùng vừa sửa sau restore, chỉnh sửa mới vẫn lưu đúng; callback cũ không làm phát sinh lần ghi nội dung trước restore. |
-| R5-1 · mất phản hồi lúc tạo thẻ | Mô phỏng riêng hai khả năng: server đã ghi nhưng mất ACK, hoặc yêu cầu chưa đến server. Sau cập nhật của peer và retry, mỗi thao tác tạo sinh đúng một thẻ. Thêm đối chứng hai người cố ý tạo hai thẻ giống nội dung: vẫn phải còn hai thẻ. |
-
-Với mỗi ca, thêm test điều khiển được thứ tự sự kiện, xác nhận test bắt được lỗi trên bản trước sửa, rồi sửa và chạy lại. Giữ các test R3/R4. Trên bản gộp với `main`, chạy `npm run verify` và kiểm hai phiên editor trên board thử. Dùng lỗi mạng hoặc phản hồi trễ có kiểm soát cho ca khó tái hiện bằng tay; ghi rõ tầng đã kiểm và kết quả sau reload. Bằng chứng vòng 5 hiện tại mới ở cấp module.
-
-Nếu còn sai, giữ mã lỗi mở, ghi trình tự gây lỗi mới rồi lặp lại sửa → test → kiểm bản gộp. Chỉ đóng từng mã khi có SHA sửa và kết quả đạt đúng tiêu chí. Ghi vào mục 4–6 và nhật ký mục 8; sau đó tiếp tục trình tự review/merge ở mục 2.
+Bàn giao của Codex cho #7 (R5-1, R5-2, R5-3 kèm tiêu chí đóng) đã xong hết: R5-1 `d344c0c`, R5-2 `bd07854`, R5-3 qua #12. Nguyên văn: `git show e35364d:docs/refactor-tracking.md`, mục 2.1.
 
 ## 3. Plan và mức hoàn thành
 
@@ -109,11 +109,11 @@ Cổng kiểm cho mọi PR: `npm run verify` ở gốc repo. PR đụng UI phả
 | 1.1–1.4 | Một nguồn field board, tách `index.js`, `boards.js`, `board-payload.js`; sửa B1 | #5 | ✅ trên `main` |
 | 4.1 | Tách `idea-map.css` thành 23 file, build CSS giống từng byte | #6 | ✅ trên `main` |
 | 5.1 | `lib/api.js` có `request()`, 27 test | #6 | ⚠️ Còn P-1 |
-| 2.1–2.7 | Tách phần stateless, save-queue, history, useBoardStore, camera, drag helper, hook theo miền | #7 | ✅ Trên `main` từ #7; R5-3 đã xử lý ở #12 |
+| 2.1–2.7 | Tách phần stateless, save-queue, history, useBoardStore, camera, drag helper, hook theo miền | #7 (+ #12 cho Undo/Redo) | ✅ Trên `main` |
 | 2.8 | Tách JSX thành component | #7 | ⚠️ Còn P-2 |
-| 2.9 | Dọn cuối, lazy chunk; IdeaMap < 400 dòng | #7 + #10 | 🟢 395 dòng; R4-4 đã đóng, L-2 không chặn merge |
+| 2.9 | Dọn cuối, lazy chunk; IdeaMap < 400 dòng | #7 + #10 | ✅ Trên `main`, 395 dòng. Còn L-2 (P3) |
 | 3.1–3.2 | Tách `lib/game-design.js`, panel game-design | #8 | ✅ Trên `main` tại `89ae2e7` |
-| 3.3 | i18n panel game-design (~260 chuỗi) | — | ⏸ Để sau merge. Cần chốt: có dịch file xuất Markdown/JSON không; nhãn tiếng Anh xen kẽ giữ hay dịch; có đổi chữ bản `vi` không |
+| 3.3 | i18n panel game-design (~260 chuỗi) | — | ⏸ Chưa làm, chờ chủ dự án chốt: có dịch file xuất Markdown/JSON không; nhãn tiếng Anh xen kẽ giữ hay dịch; có đổi chữ bản `vi` không |
 | 6.1 | `shared/` | #9 | ✅ Trên `main` tại `c2df206` |
 | 7.1–7.2 | ESLint, tài liệu | #9 | ✅ Trên `main` tại `c2df206` |
 
@@ -201,27 +201,17 @@ Giới hạn đã biết, không coi là lỗi:
 
 ## 5. Kiểm thử tự động
 
-#9 `c6a76ab`: lint, 859 test client, build, 6 smoke và 223 test server đạt, gồm cả 3 test server R5-1. CI run `46240447463` đạt.
-
-Codex chạy `npm run verify` trên cây gộp #8 `2d7c509` với `main` `c143cdb` (tree `5c95ad8`): exit 0, build đạt, 857 test client, 6 smoke, 222 test server.
-
-Codex chạy độc lập trên head #7 `43f8ffa` ngày 2026-11-29 14:01: `npm run verify` exit 0, 857 test client, build đạt, 6 smoke, 222 test server.
-
-Codex chạy lại `npm run verify` trên head #7 `d45a45f`: exit 0, 854 test client, build đạt, 6 smoke và 220 test server.
-
-Vòng 6 · `d45a45f`: Codex chạy 19 test client chọn theo R5-1/2/4 và metadata, tất cả đạt. Thử R6-1 bằng router Express, queue/rebase thật và MongoDB local riêng: middleware cấp vai owner/editor, bắt payload tại broadcast và điều khiển mất ACK. Ngay sau restore: GET có 0 thẻ, 1 mã lưu; event thiếu trường mã lưu. Sau retry: tổng 2 PUT, GET có lại thẻ `mine`. Phép thử ở tầng tích hợp, chưa chạy lại UI bằng hai trình duyệt.
-
-Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `npm run verify` exit 0, 834 test client, 6 smoke, 216 test server. R5-1…R5-3 được thử riêng trên head #7.
+Mỗi lần chạy một dòng, sắp theo thời gian.
 
 | Thời điểm | Cây | Kết quả |
 |---|---|---|
 | Commit gốc `cc60553` | `main` | client 726, server 155, build pass, smoke mặc định **fail** (B3) |
 | Vòng 2 | `refactor/7.2-docs` | lint 0/36, client 807, build, 6 smoke, server 217 |
 | 2026-11-28 | #10 `0cd1d94` | lint 0 lỗi / 41 cảnh báo, client 810, build, 6 smoke, server 217 |
-| 2026-11-28 19:41 | #10 `0cd1d94` + bản sửa M-1 (chưa commit) | Codex chạy lại `npm run verify`: 811 test client, build đạt, 6 smoke đạt, 217 test server; lint 0 lỗi / 41 cảnh báo. |
 | 2026-11-28 | Gộp thử #4+#6+#5 (trước khi merge) | Claude ghi nhận client 753, server 216, build đạt. Runner tại merge commit `d19eb75` khai báo **5** smoke. Kịch bản thứ sáu `concurrent-nudge` nằm trên #7. |
 | 2026-11-28 | CI `main` sau merge `96b2018`, `c780045`, `d19eb75` | ✅ cả ba xanh |
 | 2026-11-28 19:40 | Codex · cây #10 có patch M-1 · thử riêng R3-1 bằng queue và rebase thật | Cho socket mang board có thẻ 1 và 2 đến trước phản hồi PUT đầu. PUT cuối chứa `1@x=0, 2@x=20, 3@x=10`. Kỳ vọng `1@x=10, 2@x=20`. Tái hiện ở cấp module; R3-1 vẫn mở. |
+| 2026-11-28 19:41 | #10 `0cd1d94` + bản sửa M-1 (chưa commit) | Codex chạy lại `npm run verify`: 811 test client, build đạt, 6 smoke đạt, 217 test server; lint 0 lỗi / 41 cảnh báo. |
 | 2026-11-28 19:59 | Claude · #7 `601545e` + R3-1 | +3 test `save-queue.test.js` (socket trước/sau HTTP × `saveNow`/debounce, 409, lỗi mạng), đỏ đúng `1@0, 2@20, 3@10` trên code cũ. `verify` exit 0: client 781, server 155. |
 | 2026-11-28 20:38 | Claude · #7 `e5512cb` + R3-5 | Sửa 3 test cũ khẳng định hành vi ghi đè, +2 test với `rebaseBoard` thật; 5 đỏ → 22/22. `verify` exit 0: client 783. |
 | 2026-11-28 20:49 | Claude · #7 `3ccd610` + R3-2 | +4 test `rebase.test.js`; 4 đỏ → 27/27. `verify` exit 0: client 787. |
@@ -233,17 +223,23 @@ Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `np
 | 2026-11-29 03:10 | Claude (subagent) · #7 `468d328` · giả lập 2–5 client trên `save-queue.js` + `rebase.js` thật, server giả có PUT theo mốc | Bộ test sẵn có 92/92. Module trước vòng 3 (`601545e`): 215/400 lượt sai. Module mới, id không trùng: 0/~5.000. Id trùng, không thao tác lúc PUT bay: 0/4.900. Id trùng, thao tác bình thường: 76/6.000 (R4-1). 10% PUT lỗi không phải 409: 82/400 (R4-2). |
 | 2026-11-29 03:11 | Claude · #7 `468d328` · chạy lại test tái hiện của subagent | 4 đỏ (R4-1 hai ca, R4-2, R4-3), 1 ca đối chứng xanh. File nằm ở scratchpad của phiên (`pr7/repro.test.mjs`, `pr7/sim.mjs`), **chưa đưa vào repo**. |
 | 2026-11-29 03:29 | Claude · #7 `468d328` + bản sửa R4-1…R4-3 (chưa commit, worktree `r3-1`) | +10 test (`save-queue.test.js` 4, `rebase.test.js` 6), 10 đỏ trên `468d328` → xanh; 5 ca tái hiện của subagent xanh. Giả lập nhiều client (đã sửa để truyền bản đồ thừa hưởng; mạng lành lại trước lượt dọn cuối), seed 1–3000/1–1500 và 3001–5000: 0 lượt sai ở mọi cấu hình (2/3/5 client, id trùng và không trùng, lỗi mạng 10–20%). Cùng giả lập trên `468d328`: lỗi mạng 10% 327/1.500 (2 client), 577/1.500 (3 client); 5 client 185/1.500. `verify` exit 0: client 807, build, 6 smoke, server 155. |
-
+| 2026-11-29 03:40 | Codex · bản gộp thử `0ccfd87` | Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `npm run verify` exit 0, 834 test client, 6 smoke, 216 test server. R5-1…R5-3 được thử riêng trên head #7. |
 | 2026-11-29 12:49 | Claude · #7 `d5f3688` + bản sửa R5-2 (chưa commit, worktree `r3-1`) | +6 test R5-2, 6 đỏ trên `d5f3688` → xanh; ca tái hiện R5-2 ở scratchpad xanh (R5-1, R5-3 vẫn đỏ, chưa sửa). Giả lập nhiều client 6 cấu hình × 1.500 lượt: 0 sai. `verify` exit 0: client 813, build, 6 smoke, server 155. |
 | 2026-11-29 13:17 | Claude · nhánh cục bộ `r5-1/save-ids` (`bd07854` + `main`, chưa commit) + bản sửa R5-1, R5-4 | Server +3 test (`board-fields.test.js`, sửa 3 hợp đồng tập key để thêm `recentSaveIds`); client +11 test R5-1 (`save-queue.test.js` 10, `api.test.js` 1) + 1 test R5-4, đều đỏ trước khi sửa. Giả lập thêm chế độ "đã ghi nhưng mất phản hồi": trên `bd07854` 277/1.500, 348/1.500, 870/1.500 lượt sai (nhân đôi thẻ 234–1.259); trên bản sửa 0 ở 9 cấu hình × 2.000 seed mới (gồm lỗi mạng 10–30%, 2–5 client). Một lượt sai giữa chừng chỉ ra lỗi trong chính bản sửa (coi nhầm cú hiện tại là đã lưu khi chỉ cú trước vào), đã sửa và có test riêng. `verify` exit 0: client 852, build, 6 smoke, server 219. |
 | 2026-11-29 13:27 | Claude · #7 `d344c0c` (= `bd07854` + gộp `main` `fe30101` + R5-1/R5-4) | `verify` exit 0: client 852, build, 6 smoke, server 219. Cây sau gộp trùng bản gộp thử `8f6e95f` (0 dòng khác); bản sửa áp lên trùng bản đã kiểm tay (0 dòng khác). CI `verify` #7 pass (run 46233547788). |
 | 2026-11-29 13:38 | Claude · #7 `d344c0c` + bản sửa R5-6 (chưa commit, worktree `r3-1`) | +1 test server (tạo snapshot không chụp `recentSaveIds`), +2 test client (`board-export.test.js`); 3 đỏ trước khi sửa → xanh. `verify` exit 0: client 854, build, 6 smoke, server 220. |
+| 2026-11-29 13:43 | Codex · #7 `d45a45f` | Codex chạy lại `npm run verify` trên head #7 `d45a45f`: exit 0, 854 test client, build đạt, 6 smoke và 220 test server. |
+| 2026-11-29 13:43 | Codex · #7 `d45a45f` (vòng 6) | Vòng 6 · `d45a45f`: Codex chạy 19 test client chọn theo R5-1/2/4 và metadata, tất cả đạt. Thử R6-1 bằng router Express, queue/rebase thật và MongoDB local riêng: middleware cấp vai owner/editor, bắt payload tại broadcast và điều khiển mất ACK. Ngay sau restore: GET có 0 thẻ, 1 mã lưu; event thiếu trường mã lưu. Sau retry: tổng 2 PUT, GET có lại thẻ `mine`. Phép thử ở tầng tích hợp, chưa chạy lại UI bằng hai trình duyệt. |
 | 2026-11-29 13:50 | Claude · #7 `d45a45f` + bản sửa R6-1 (chưa commit, worktree `r3-1`) | +2 test server R6-1 (restore và PUT phát mã đọc lại sau khi ghi; restore không ghi đè danh sách mã), đỏ trên `d45a45f`; +3 test client, ca chính đỏ khi gói restore thiếu `recentSaveIds` (2 PUT `S,MINE`). `verify` exit 0: client 857, build, 6 smoke, server 222. |
+| 2026-11-29 14:01 | Codex · #7 `43f8ffa` | Codex chạy độc lập trên head #7 `43f8ffa` ngày 2026-11-29 14:01: `npm run verify` exit 0, 857 test client, build đạt, 6 smoke, 222 test server. |
 | 2026-11-29 14:27 | CI `main` sau merge #7 `c143cdb` | ✅ xanh (run 46237993709). Cây `main` trùng cây `43f8ffa` (đã `verify` ở mục trên: client 857, 6 smoke, server 222). |
+| 2026-11-29 14:33 | Codex · cây gộp #8 `2d7c509` + `main` `c143cdb` | Codex chạy `npm run verify` trên cây gộp #8 `2d7c509` với `main` `c143cdb` (tree `5c95ad8`): exit 0, build đạt, 857 test client, 6 smoke, 222 test server. |
 | 2026-11-29 14:55 | CI `main` sau merge #8 `89ae2e7` | ✅ xanh (run 46239957760). Cây `main` `5c95ad8` trùng cây gộp đã `verify` (Codex, mục trên). |
+| 2026-11-29 15:01 | Codex · #9 `c6a76ab` | #9 `c6a76ab`: lint, 859 test client, build, 6 smoke và 223 test server đạt, gồm cả 3 test server R5-1. CI run `46240447463` đạt. |
 | 2026-11-29 15:20 | CI `main` sau merge #9 `c2df206` | ✅ xanh (run 46241912571). Cây `main` trùng cây `c6a76ab` (Codex `verify`: client 859, 6 smoke, server 223). |
 | 2026-11-29 18:54 | Claude · #10 `1b1863d` (= `0cd1d94` + gộp `main` `c2df206` + bỏ `editingIdRef`) | `verify` exit 0: lint 0 lỗi / 41 cảnh báo (L-1 không đổi), client 862, build, 6 smoke, server 223. CI #10 trên base `main` pass (run 46259331971). |
 | 2026-11-29 19:07 | CI `main` sau merge #10 `7101cd5` | ✅ xanh (run 46260491257). Cây `main` trùng cây `1b1863d` (đã `verify`: client 862, 6 smoke, server 223). `IdeaMap.jsx` trên `main`: 395 dòng. |
+| 2026-11-29 19:18 | CI `main` sau merge #11 `71d96d5` | ✅ xanh (run 46261409416). Chỉ tài liệu. |
 | 2026-11-29 19:31 | Claude · nhánh `fix/r5-3-undo-keeps-peer-changes` `2a26742` (từ `main` `71d96d5`) | `history.test.js` viết lại: 19 test (7 ý cũ giữ nguyên theo dạng cặp + 12 ca R5-3/R5-7b), đỏ trên `main` (thiếu `seal`/`remapHistory`; ca R5-3 dựa trên ghi đè cả board); +1 test `keepCounters` (client), +1 test restore giữ bộ đếm (server, đỏ trước khi sửa). `verify` exit 0: lint 0 lỗi / 41 cảnh báo (không đổi), client 874, build, 6 smoke, server 224. Giả lập nhiều client 2 cấu hình × 1.000 lượt: 0 sai. |
 | 2026-11-29 20:05 | Claude · #12 `c586678` (R12-1…R12-4) | +4 test `history.test.js`, +6 test `save-queue.test.js`, +1 test server, sửa 3 test restore cũ; các test mới đỏ trước khi sửa (R12-1 kiểm bằng cách tắt guard: 5 đỏ). `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 884, build, 6 smoke, server 225. Giả lập cũ (không Undo) 2 client 300 lượt, cả lỗi mạng 20%: 0 sai. Giả lập mới có Undo/Redo: 2 client 0/300, lỗi mạng 20% + mất ACK 0/300, 3 client 4/1.000 (R12-5; `b1add57`: 16/1.000). |
 | 2026-11-29 20:22 | Claude · #12 `993d986` (vòng 2: R12-1/2/4/5) | +5 test `save-queue.test.js` (3 ca Codex vòng 2, 2 ca R12-5), cả 5 đỏ trên `8bd4715`. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 889, build, smoke, server 225. Giả lập có Undo/Redo: 2 client 0/300, 3 client 0/3.000, 3 client lỗi mạng 20% + mất ACK 0/1.000, 5 client 0/500; giả lập cũ 3 client 0/1.000, có lỗi mạng 0/500. |
@@ -254,6 +250,9 @@ Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `np
 | 2026-11-29 21:36 | Claude · #12 `a218a6f` (R12-12) | +1 test `save-queue.test.js` (tiêu chí Codex), đỏ trên `4bd4932`. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 900, build, smoke, server 225. Giả lập ngữ nghĩa: 2 client seed 1–1.000 0, seed 1.001–4.000 0 (seed 1584 đạt); 3 client 0/1.000; 5 client 0/300; 40 thao tác 0/500; lỗi mạng 20% + mất ACK: 2 client 0/1.000, 3 client 6/1.000. Giả lập cấu trúc: 3 client 0/2.000, 3 client lỗi mạng + mất ACK 0/1.000, 5 client 0/500; giả lập cũ 0/1.000. |
 | 2026-11-29 21:44 | Claude · #12 `5450314` (R12-12 vòng 8) | +2 test `save-queue.test.js` (PUT tạo thẻ lỗi trước khi ghi / đã ghi mà mất phản hồi); ca lỗi trước khi ghi đỏ trên `a218a6f`. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 902, build, smoke, server 225. Giả lập ngữ nghĩa, tất cả 0: 2 client seed 1–4.000; 3 client 0/1.000; 5 client 0/300; 40 thao tác 0/500; lỗi mạng 20% (không mất ACK) 0/1.000; lỗi mạng 20% + mất ACK: 2 client 0/1.000, 3 client 0/3.000 (seed 1–3.000), 5 client 0/400, 40 thao tác 0/500; lỗi mạng 30% + mất ACK 2 client 0/1.000. Giả lập cấu trúc: 3 client 0/2.000, 3 client lỗi mạng + mất ACK 0/1.000; giả lập cũ 0/1.000. |
 | 2026-11-29 21:55 | Claude · #12 `e137cd8` (chỉnh test R12-12) | Hai test R12-12 v2 xanh (ca mất ACK dựng bằng `holdNextReply` + `loseAckNext`). `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 902, build, 6 smoke, server 225. |
+| 2026-11-29 21:58 | CI `main` sau merge #12 `48b4f6c` | ✅ xanh (run 46275699524). Cây trùng head `e35364d` (`verify`: client 902, 6 smoke, server 225). |
+| 2026-11-29 22:13 | CI #13 `e0cf767` | ✅ đạt (run 46277066044). Chỉ tài liệu. |
+
 Mọi lần `verify` trên đều có build và 6 smoke đạt. Smoke in stack trace `Element is not defined` ở `isBoardBackground`; lỗi có từ trước, smoke vẫn pass.
 
 Lệnh hay dùng:
@@ -370,7 +369,6 @@ R12-2, R12-4: chỉ kiểm bằng test module. R12-3: chỉ kiểm bằng test r
 | R12-1: owner tạo thẻ 19, kéo (giữ PUT); editor đổi tên thẻ 19 và nối dây 3: 19→1; owner Undo hai lần khi chưa thấy | ✅ 409 → gửi lại → PUT Undo mang dây `3:19>1`; server còn thẻ 19 tên editor và dây 3 |
 | R12-2: owner tạo thẻ 20, kéo (giữ PUT); editor xoá thẻ 20; owner Undo hai lần, rồi Redo hai lần | ✅ sau Undo server không có thẻ 20; sau mỗi lần Redo server vẫn không có thẻ 20 (16 thẻ) |
 
-
 **Chưa kiểm:**
 - R3-4 (Game Flow trỏ thẻ bị đổi id) và R3-5 (hết lượt thử lại): mới có test cấp module;
 - lưu Game Flow, Balance, chi tiết thẻ rồi tải lại;
@@ -382,21 +380,29 @@ R12-2, R12-4: chỉ kiểm bằng test module. R12-3: chỉ kiểm bằng test r
 - xuất/nhập JSON, PNG, nhập nhanh;
 - React Profiler (P-2).
 
-## 7. Thay đổi chưa commit (thư mục chính, trên `main` `48b4f6c`)
+## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-29 22:15)
+
+Thư mục chính đang ở nhánh `docs/tracker-after-pr12` (#13), đã commit và push hết. Sau khi #13 merge thì chuyển lại về `main`.
 
 | File | Nội dung | Tác giả |
 |---|---|---|
-| `docs/refactor-tracking.md` | Đối chiếu sau merge và nhật ký, chưa commit trên `main` | Codex, Claude |
 | `.claude/launch.json` | Cấu hình dev server trên máy local, thuộc thư mục Git bỏ qua; không có trong PR | Claude |
-| `.codex/`, `fs-probe-harmless.txt` | Chưa track, ngoài phạm vi refactor; giữ nguyên | — |
+| `.codex/`, `fs-probe-harmless.txt`, `conversation/` | Chưa track, ngoài phạm vi refactor; giữ nguyên | — |
 
 Đã dọn (2026-11-29 19:17, Claude): patch M-1 cũ trong `useLiveSync.js` và test (bản ghim 4 trường, đã bị `09f7754` thay; lưu bản sao ở scratchpad của phiên) đã bỏ; `AGENTS.md` và hai file tài liệu cũ trả về như nhánh rồi nhận bản của `main` khi chuyển nhánh; thư mục chính chuyển từ nhánh cục bộ `refactor/2.9b-ideamap-compose` (`0cd1d94`) về `main`, fast-forward tới `71d96d5`. `conversation/` còn nguyên.
 
-Worktree:
-- `.claude/worktrees/r3-1`: nhánh `refactor/2.9-cleanup` (#7, đã merge), sạch.
-- `.claude/worktrees/r3-trial`: detached tại `1b1863d`, có 10 file đã track còn sửa tay để thử R5-3. Bản chính thức đã vào `main` qua #12.
-- `.claude/worktrees/d1`: nhánh `docs/d1-refactor-tracking` (#11, đã merge), sạch.
-- `.claude/worktrees/r5-3`: nhánh `fix/r5-3-undo-keeps-peer-changes` tại `e35364d` (#12, đã merge); `client/node_modules`, `server/node_modules` là symlink tới `r3-trial`, không commit.
+Worktree (đều thuộc PR đã merge; xoá được khi chủ dự án đồng ý):
+
+| Đường dẫn | Nhánh / commit | Tình trạng |
+|---|---|---|
+| `.claude/worktrees/r5-3` | `fix/r5-3-undo-keeps-peer-changes` `e35364d` (#12) | Sạch. `client/node_modules`, `server/node_modules` là symlink tới `r3-trial` |
+| `.claude/worktrees/r3-trial` | detached `1b1863d` (#10) | **10 file sửa tay** để thử R5-3; lỗi thời vì bản chính thức đã vào `main`. Dev server thử nghiệm `server-r3-test`/`client-r3` chạy ở đây |
+| `.claude/worktrees/r3-1` | `refactor/2.9-cleanup` `43f8ffa` (#7) | Sạch |
+| `.claude/worktrees/d1` | `docs/d1-refactor-tracking` `d6201a6` (#11) | Sạch |
+| `.claude/worktrees/agent-a34c196e17bbc6c5a` | `refactor/1.4-split-board-payload` `f45cec9` (#5) | Sạch |
+| `.claude/worktrees/agent-a58ad49e0cbec1531` | `refactor/3.2-split-gd-panels` `2d7c509` (#8) | Sạch |
+| `.claude/worktrees/agent-adb894a49c102ab3e` | `refactor/5.1-api-client` `61fd73d` (#6) | Sạch |
+| `/private/tmp/board-tools-pr9-r55` | `refactor/7.2-docs` `c6a76ab` (#9) | Sạch |
 
 ## 8. Nhật ký
 
@@ -543,3 +549,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 22:10 | Claude | #4–#12 | Đối chiếu bản dọn tracker của Codex (22:08) | Đúng: 4.1 còn 10 mục P3 (R5-7(a), R4-5 a–c, M-2, M-3, M-4, P-1, P-2, P-3, L-1, L-2); 4.2 có thêm 16 mục (R12-1..R12-12, R5-3, R5-5, R5-7(b), D-1), không mất dòng đóng cũ nào; mục 2, 3, 7 khớp `main` `48b4f6c`. `git diff --check` đạt. Chưa commit |
 | 2026-11-29 22:11 | Claude | tài liệu | Commit bản dọn tracker sau #12 (của Codex 22:08 và dòng đối chiếu của Claude) lên nhánh `docs/tracker-after-pr12`; push; mở PR tài liệu | Chỉ `docs/refactor-tracking.md`. `git diff --check` đạt. Merge do chủ dự án bấm |
 | 2026-11-29 22:12 | Claude | #13 | Mở PR tài liệu [#13](https://github.com/chauipp/board-tools-38/pull/13) từ `docs/tracker-after-pr12` (`e314e65`); ghi #13 vào bảng mục 1 | Chỉ `docs/refactor-tracking.md`, không đổi code. Chờ CI; merge do chủ dự án bấm |
+| 2026-11-29 22:15 | Claude | #13 | Dọn tracker theo trạng thái thực tế | Thêm khối Hiện trạng có giờ cập nhật (và luật 4 nhắc sửa nó); mục 1 ghi #13 CI đạt; mục 2 gộp thành bảng lịch sử merge #4–#12 (bỏ bàn giao #7 đã xong, chỉ chỗ đọc nguyên văn); mục 3 sửa trạng thái 2.9, 3.3; mục 5 đưa 6 đoạn rời vào bảng, sắp theo thời gian, thêm CI sau #11, #12, #13; mục 7 ghi đúng nhánh thư mục chính và đủ 8 worktree. Không xoá phát hiện hay dòng nhật ký nào |
