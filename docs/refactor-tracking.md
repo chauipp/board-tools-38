@@ -46,7 +46,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
 | [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3, D-1 mở, không chặn |
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
-| [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | GitHub `d3de6d7`; local `2db03fb` + commit tracker (chưa push) | `main` | Chờ Codex review lại | R12-8 Codex xác nhận trên `aa7d3cf`. R12-9, R12-10 sửa ở `2db03fb` (Claude), chờ xác nhận. R12-11 mở, chờ chủ dự án chọn (xem bảng). |
+| [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `1a5073d` (+ commit ghi nhật ký push) | `main` | Chờ Codex review lại | R12-8 Codex xác nhận trên `aa7d3cf`. R12-9, R12-10 sửa ở `2db03fb` (Claude), chờ xác nhận. R12-11 mở, chờ chủ dự án chọn (xem bảng). |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -517,3 +517,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 20:41 | Claude | #12 | Sửa R12-8 (xét guard theo thứ tự trên bản server ảo) và ca họ hàng (bỏ guard của cú mất phản hồi đã ghi); test đỏ trước; `verify`; giả lập; commit | `aa7d3cf` + commit tracker, chưa push. Không kiểm tay. Giữ nguyên các dòng review của Codex |
 | 2026-11-29 20:42 | Codex | #12 | Xác nhận hai test mới R12-8; phát hiện R12-9 | Local 3ded2b1 (code aa7d3cf), 123/123 test history/rebase/save-queue đạt. Ca PUT đổi tên đang bay + Undo + peer sửa thẻ khác + Redo tái hiện bằng server giả lập. GitHub vẫn ở d3de6d7. |
 | 2026-11-29 21:07 | Claude | #12 | Sửa R12-9 (guard nhớ bản nền lúc bấm, so với mọi trạng thái của mình); viết giả lập ngữ nghĩa, tìm và sửa R12-10 (plan gộp, id chỉ còn trong lịch sử, `seen`); thêm R12-11 (phần lệch còn lại); test đỏ trước; `verify`; commit | `2db03fb` + commit tracker, chưa push. Không kiểm tay. Giữ nguyên các dòng review của Codex |
+| 2026-11-29 21:09 | Claude | #12 | Theo yêu cầu chủ dự án, push `aa7d3cf`, `3ded2b1`, `2db03fb`, `1a5073d` lên `fix/r5-3-undo-keeps-peer-changes` | `d3de6d7..1a5073d`; chờ CI và Codex review lại. R12-11 vẫn mở |
