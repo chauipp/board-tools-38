@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  handleBoardUpdate,
   isStaleUpdate, mergeRemoteBoard, projectGeometry, applyGeomOverlay,
   mergeGeomPacket, sweepExpired, reconcileGeomOverlay
 } from "./useLiveSync.js";
@@ -232,4 +233,29 @@ test("kịch bản: board:update mang vị trí CŨ (bản lưu của người t
 test("mergeRemoteBoard: board không có camera thì bản trộn cũng không có", () => {
   const merged = mergeRemoteBoard({ nodes: [], edges: [] }, { nodes: [], edges: [], view: { panX: 9, panY: 9, scale: 2 } }, null);
   assert.equal("view" in merged, false);
+});
+
+// R4-5 (a): gói board:update về lúc mình đang có PUT bay bị hàng đợi giữ lại,
+// màn hình chưa đổi. Overlay vị trí tạm của thẻ người kia phải còn.
+function updateRig(applies) {
+  const old = { nodes: [{ id: 1, x: 0, y: 0 }], groups: [], view: { x: 0, y: 0, zoom: 1 } };
+  const rig = { boardRef: { current: old }, lastUpdatedAtRef: { current: "2026-11-30T00:00:00.000Z" }, overlay: new Map([["node:1", { x: 200, y: 0, expiresAt: 1e15 }]]) };
+  rig.applyRemoteBoard = (b) => { if (applies) rig.boardRef.current = b; };
+  rig.setGeomOverlay = (fn) => { rig.overlay = fn(rig.overlay); };
+  return rig;
+}
+const peerMoved = { nodes: [{ id: 1, x: 200, y: 0 }], groups: [], updatedAt: "2026-11-30T00:00:01.000Z" };
+
+test("handleBoardUpdate: gói bị giữ lại (PUT đang bay) → giữ overlay thẻ người kia, không giật về chỗ cũ (R4-5 a)", () => {
+  const rig = updateRig(false);
+  handleBoardUpdate(peerMoved, rig);
+  assert.equal(rig.boardRef.current.nodes[0].x, 0, "màn hình chưa đổi");
+  assert.ok(rig.overlay.has("node:1"), "overlay còn");
+});
+
+test("handleBoardUpdate: gói được áp → board đã bắt kịp, bỏ overlay", () => {
+  const rig = updateRig(true);
+  handleBoardUpdate(peerMoved, rig);
+  assert.equal(rig.boardRef.current.nodes[0].x, 200);
+  assert.ok(!rig.overlay.has("node:1"));
 });

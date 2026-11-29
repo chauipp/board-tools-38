@@ -102,7 +102,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 ### Shared (`shared`)
 
 - `ink-kinds.js` - stroke/shape kinds; `game-design-limits.js` - game-design limits, relation ids and status lists. Edit these once; client and server both import them.
-- `board-fields.js` - board content fields. Only the server imports it (re-exported by `server/board-fields.js`).
+- `board-fields.js` - board content fields. The server re-exports it (`server/board-fields.js`); the client only reads `MAX_RECENT_SAVE_IDS` from it (`client/src/lib/save-queue.js`).
 
 ## Deployment
 

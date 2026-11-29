@@ -133,6 +133,21 @@ export function reconcileGeomOverlay(prev, board) {
   return next || prev;
 }
 
+// Một gói board:update về. Overlay chỉ được dọn theo board ĐANG HIỆN sau khi
+// áp gói (R4-5 a), không theo chính gói: đang có PUT bay thì hàng đợi lưu giữ
+// gói lại (deferRemote) và màn hình vẫn là bản cũ. Dọn theo gói lúc đó là bỏ
+// vị trí tạm của thẻ người kia vừa kéo trong khi board thật chưa có vị trí
+// mới — thẻ giật về chỗ cũ tới khi PUT của mình xong.
+export function handleBoardUpdate(incoming, { boardRef, lastUpdatedAtRef, applyRemoteBoard, setGeomOverlay }) {
+  const local = boardRef.current;
+  if (!local) return;
+  if (isStaleUpdate(lastUpdatedAtRef.current, incoming.updatedAt)) return;
+  lastUpdatedAtRef.current = incoming.updatedAt;
+  applyRemoteBoard(mergeRemoteBoard(local, incoming));
+  const shown = boardRef.current;
+  setGeomOverlay((prev) => reconcileGeomOverlay(prev, shown));
+}
+
 function sameGeom(a, b) {
   if (!a || !b) return false;
   if (a.nodes.length !== b.nodes.length || a.groups.length !== b.groups.length) return false;
@@ -246,13 +261,7 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
       });
     }
     function onBoardUpdate(incoming) {
-      const local = boardRef.current;
-      if (!local) return;
-      if (isStaleUpdate(lastUpdatedAtRef.current, incoming.updatedAt)) return;
-      lastUpdatedAtRef.current = incoming.updatedAt;
-      const merged = mergeRemoteBoard(local, incoming);
-      applyRemoteBoard(merged);
-      setGeomOverlay((prev) => reconcileGeomOverlay(prev, merged));
+      handleBoardUpdate(incoming, { boardRef, lastUpdatedAtRef, applyRemoteBoard, setGeomOverlay });
     }
     socket.on("live:geom", onLiveGeom);
     socket.on("live:text", onLiveText);

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createCardKeys } from "./card-keys.js";
 import { createDragClickGuard, createMultiClick } from "./multi-click.js";
 import { createWheelReader } from "./pointer-input.js";
 
@@ -42,14 +43,17 @@ export function useBoardRefs({
   // phóng ngay dưới ngón tay.
   const wheelReaderRef = useRef(null);
   const workspaceCameraRef = useRef(null);
+  // `key` React cố định của từng thẻ qua các lần đổi id — lib/card-keys.js.
+  const cardKeysRef = useRef(null);
   treeSizeRef.current = frameCardSize;
   if (!multiClickRef.current) multiClickRef.current = createMultiClick();
   if (!cardDragClickGuardRef.current) cardDragClickGuardRef.current = createDragClickGuard();
   if (!wheelReaderRef.current) wheelReaderRef.current = createWheelReader();
+  if (!cardKeysRef.current) cardKeysRef.current = createCardKeys();
   useEffect(() => { selectedIdsRef.current = selectedIds; }, [selectedIds]);
   useEffect(() => { socketRef.current = socket; }, [socket]);
 
   return {
-    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef
+    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef, cardKeysRef
   };
 }

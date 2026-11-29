@@ -1,3 +1,4 @@
+import { MAX_RECENT_SAVE_IDS } from "../../../shared/board-fields.js";
 import { COLLECTIONS, combinePlans, hasRemap, remapBoard, reservePlan } from "./rebase.js";
 
 // Hàng đợi lưu board: một cú PUT bay tại một thời điểm, 409 thì ghép lại
@@ -20,6 +21,10 @@ import { COLLECTIONS, combinePlans, hasRemap, remapBoard, reservePlan } from "./
 // chạm trần nghĩa là có ai đó đang lưu liên tục nhanh hơn mình — lúc đó gác
 // bản nháp lại, đợi board:update kế tiếp, còn hơn quay vòng mãi.
 export const MAX_REBASE_TRIES = 3;
+
+// Nhịp tự gửi lại bản nháp gác sau lỗi mạng/5xx/429 (R4-5 c). Lần thứ n chờ
+// phần tử thứ n, hết mảng thì giữ phần tử cuối — tới khi lưu được.
+export const STALLED_RETRY_MS = [2000, 5000, 15000, 30000];
 
 // Tham số:
 // - canSave()               false thì không lưu gì cả (viewer). Đọc qua hàm chứ
@@ -98,6 +103,12 @@ export function createSaveQueue({
   // như mọi bản chờ, và được thử lưu lại ngay sau đó. Thao tác mới của người
   // dùng (mới hơn nó) thì thay chỗ nó.
   let stalled = null;     // { board, base } | null
+  // Hẹn giờ tự gửi lại `stalled` (R4-5 c). Trước đây bản nháp gác chỉ được gửi
+  // lại khi có board:update hoặc thao tác mới: mạng chập rồi có lại, phòng
+  // không ai lưu, người dùng ngồi yên thì nó nằm đó (chỉ có banner lỗi), đóng
+  // tab là mất. `retryRound` đếm số lần đã hẹn, về 0 khi lưu được.
+  let retryTimer = null;
+  let retryRound = 0;
   // Thế hệ của hàng đợi (R5-2, Codex vòng 5). discardQueued — board bị THAY
   // HẲN, ví dụ khôi phục snapshot — mở thế hệ mới. Cú PUT đã rời máy trước đó
   // vẫn sẽ về, nhưng nó lưu nội dung TRƯỚC khi thay: phản hồi của nó, dù thành
@@ -340,8 +351,9 @@ export function createSaveQueue({
     let hit = null;
     for (const u of unknown) if (ids.includes(u.saveId)) hit = u;
     const applied = hit ? unknown.slice(0, unknown.indexOf(hit) + 1) : [];
+    const lost = unknown;
     unknown = [];
-    if (!hit) return null;
+    if (!hit) return ids.length >= MAX_RECENT_SAVE_IDS ? assumeApplied(server, lost) : null;
     // Nội dung cú đó đã lên server: id trong đó là đã công bố (`seen`), không
     // phải id lịch sử bị người khác lấy (takenScan).
     markSeen(hit.board);
@@ -356,6 +368,56 @@ export function createSaveQueue({
     for (const entry of [stalled, pending, timerEntry]) if (entry && entry.base === hit.base) entry.base = hit.board;
     onState({ error: null });
     return hit;
+  }
+
+  // Danh sách mã đã đầy mà không có mã của cú nào (R5-7(a)): server chỉ nhớ
+  // MAX_RECENT_SAVE_IDS mã, nên cú lỗi có thể đã được ghi rồi bị đẩy ra khỏi
+  // danh sách khi phòng lưu tiếp lúc máy này không nhận được gói (socket rớt).
+  // Không biết chắc, nên chỉ nhận phần chắc nhất: thứ các cú đó TẠO mà server
+  // đang có y hệt (cùng id, cùng nội dung) coi là đã lên server — nó được thêm
+  // vào nền của mọi bản chờ, để phép ghép không tạo nó lần nữa dưới id mới.
+  // Thứ server có cùng id mà khác nội dung thì vẫn là của người khác, giữ cả
+  // hai như cũ. Giới hạn: cú đó thật ra chưa tới server mà peer tạo đúng thứ y
+  // hệt dưới đúng id ấy thì hai thứ thành một. Trả về cú mới nhất với nền đã
+  // vá (như noteApplied), hoặc null nếu không có gì như thế.
+  function assumeApplied(server, lost) {
+    const adds = {};
+    for (const u of lost) {
+      for (const { key } of COLLECTIONS) {
+        const before = idSet(u.base, key);
+        const theirs = new Map((server[key] || []).filter((o) => o && Number.isFinite(o.id)).map((o) => [o.id, o]));
+        for (const o of u.board?.[key] || []) {
+          if (!o || !Number.isFinite(o.id) || before.has(o.id)) continue;
+          if (theirs.has(o.id) && JSON.stringify(theirs.get(o.id)) === JSON.stringify(o)) (adds[key] ||= new Map()).set(o.id, o);
+        }
+      }
+    }
+    if (!Object.keys(adds).length) return null;
+    const patch = (b) => {
+      if (!b) return b;
+      const out = { ...b };
+      for (const { key, counter } of COLLECTIONS) {
+        const m = adds[key];
+        if (!m) continue;
+        const have = idSet(b, key);
+        const extra = [...m.values()].filter((o) => !have.has(o.id));
+        if (!extra.length) continue;
+        out[key] = [...(b[key] || []), ...extra];
+        const top = Math.max(...extra.map((o) => o.id)) + 1;
+        if (!Number.isFinite(out[counter]) || out[counter] < top) out[counter] = top;
+      }
+      return out;
+    };
+    const last = lost[lost.length - 1];
+    const patched = new Map();
+    const patchOnce = (b) => {
+      if (!patched.has(b)) patched.set(b, patch(b));
+      return patched.get(b);
+    };
+    for (const entry of [stalled, pending, timerEntry]) if (entry) entry.base = patchOnce(entry.base);
+    const assumed = { saveId: null, base: last.base, board: patchOnce(last.base) };
+    markSeen(assumed.board);
+    return assumed;
   }
 
   // Đắp lại mọi bản chờ lên `server`. Trả về bản chờ MỚI NHẤT sau khi ghép (cú
@@ -541,6 +603,7 @@ export function createSaveQueue({
     const saved = (res) => {
       const remote = heldRemote;
       heldRemote = null;
+      retryRound = 0;
       // PUT có mốc mà thành công: không cú lỗi nào trước nó đã được ghi (nếu
       // có, mốc đã đổi và cú này phải 409). Nền sắp dời sang `next`.
       unknown = [];
@@ -587,6 +650,7 @@ export function createSaveQueue({
       // màn hình, và gói board:update kế tiếp thay màn hình bằng bản server.
       else if (!pending && !timerEntry) stalled = { board: next, base, retry };
       settleSave();
+      armRetry();
     };
     // Phản hồi của thế hệ cũ: bỏ qua hẳn (xem `generation`).
     const current = () => gen === generation;
@@ -649,6 +713,27 @@ export function createSaveQueue({
       });
   }
 
+  // Hẹn gửi lại bản nháp gác lại sau lỗi không phải 409 (xem `retryTimer`).
+  // Lỗi bị từ chối hẳn (400/403/…) thì không: gửi lại y như cũ chỉ bị từ chối
+  // tiếp. Bản nháp gác sau 409 cũng không: ghép hỏng thì ghép lại trên cùng bản
+  // server vẫn hỏng, còn hết lượt nghĩa là phòng đang lưu liên tục và
+  // board:update kế tiếp sẽ tới.
+  function armRetry() {
+    if (!stalled || stalled.retry !== true) return;
+    // Hẹn cũ (nếu còn) là cho một bản nháp trước: thay bằng hẹn cho bản này.
+    if (retryTimer) clearTimer(retryTimer);
+    const entry = stalled;
+    const ms = STALLED_RETRY_MS[Math.min(retryRound, STALLED_RETRY_MS.length - 1)];
+    retryRound += 1;
+    retryTimer = setTimer(() => {
+      retryTimer = null;
+      // Đã có thứ mới hơn mang phần này đi (bản chờ, cú đang bay, board:update
+      // đã đắp lại và hẹn gửi), hoặc bản nháp đã đổi: không làm gì.
+      if (stalled !== entry || saving || pending || timerEntry) return;
+      start(entry.board);
+    }, ms);
+  }
+
   function fireTimer() {
     const entry = timerEntry;
     timer = null;
@@ -678,6 +763,8 @@ export function createSaveQueue({
     pending = null;
     stalled = null;
     heldRemote = null;
+    if (retryTimer) { clearTimer(retryTimer); retryTimer = null; }
+    retryRound = 0;
     cancelTimer();
   }
 
