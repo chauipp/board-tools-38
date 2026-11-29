@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffCollection, diffBoard, isEmptyDelta, rebaseBoard, isSaneBoard } from "./rebase.js";
+import { diffCollection, diffBoard, isEmptyDelta, rebaseBoard, rebaseBoardDetailed, reservePlan, isSaneBoard } from "./rebase.js";
 
 // Board tối thiểu nhưng ĐỦ mọi bộ sưu tập: thiếu một bộ thì rebaseBoard vẫn
 // chạy (nó tự lùi về mảng rỗng), và một bài kiểm chạy trên board thiếu field sẽ
@@ -279,4 +279,187 @@ test("board cũ thiếu field vẫn ghép được", () => {
   assert.equal(out.nodes.length, 2);
   assert.equal(out.nodes.find((n) => n.id === 1).x, 40);
   assert.deepEqual(out.drawings, []);
+});
+
+test("rebaseBoardDetailed trả bản đồ đổi id; remapId / remapIdSet dời theo đúng id", async () => {
+  const { rebaseBoardDetailed, remapId, remapIdSet, hasRemap } = await import("./rebase.js");
+  const empty = { nodes: [], edges: [], groups: [], statuses: [], tags: [], palette: [], drawings: [], nextNodeId: 1 };
+  const server = { ...empty, nodes: [{ id: 1, title: "Remote" }], nextNodeId: 2 };
+  const mine = { ...empty, nodes: [{ id: 1, title: "Mine" }], nextNodeId: 2 };
+  const out = rebaseBoardDetailed(server, empty, mine);
+  assert.ok(hasRemap(out.plan));
+  const newId = remapId(out.plan, "nodes", 1);
+  assert.notEqual(newId, 1);
+  assert.equal(out.board.nodes.find((n) => n.id === newId).title, "Mine");
+  assert.equal(out.board.nodes.find((n) => n.id === 1).title, "Remote");
+  assert.deepEqual([...remapIdSet(new Set([1, 9]), out.plan, "nodes")].sort(), [9, newId].sort());
+  // Không có id nào đổi thì trả CHÍNH Set cũ.
+  const keep = new Set([9]);
+  assert.equal(remapIdSet(keep, out.plan, "nodes"), keep);
+  assert.equal(remapId(null, "nodes", 5), 5);
+  assert.equal(hasRemap(rebaseBoardDetailed(server, server, server).plan), false);
+});
+
+// ── R3-2 (Codex, review vòng 3): ghép theo từng trường ────────────────────
+test("R3-2: mình chỉ đổi tên, người kia dời thẻ và đổi trạng thái → giữ cả ba", () => {
+  const base = boardOf({ nodes: [N(1, { title: "Old", x: 0, statusId: 1 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const server = boardOf({ nodes: [N(1, { title: "Old", x: 10, statusId: 2 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const next = boardOf({ nodes: [N(1, { title: "New", x: 0, statusId: 1 })], statuses: [{ id: 1 }, { id: 2 }] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal(n1.title, "New");
+  assert.equal(n1.x, 10);
+  assert.equal(n1.statusId, 2);
+});
+
+test("R3-2: hai người cùng sửa MỘT trường → bản của mình (người lưu sau) thắng, trường khác vẫn ghép", () => {
+  const base = boardOf({ nodes: [N(1, { x: 0, y: 0 })] });
+  const server = boardOf({ nodes: [N(1, { x: 10, y: 5 })] });
+  const next = boardOf({ nodes: [N(1, { x: 20, y: 0 })] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal(n1.x, 20);
+  assert.equal(n1.y, 5);
+});
+
+test("R3-2: mình xoá một trường → trường đó mất; trường người kia thêm vẫn còn", () => {
+  const base = boardOf({ nodes: [N(1, { color: "dot-1" })] });
+  const server = boardOf({ nodes: [N(1, { color: "dot-1", w: 300 })] });
+  const { color: _c, ...noColor } = N(1, { color: "dot-1" });
+  const next = boardOf({ nodes: [noColor] });
+  const n1 = rebaseBoard(server, base, next).nodes[0];
+  assert.equal("color" in n1, false);
+  assert.equal(n1.w, 300);
+});
+
+test("R3-2: chỉ trường mình đổi mới đi qua bản đồ đổi id; trường của server giữ nguyên id của server", () => {
+  // Hai người cùng tạo tag số 5. Mình gắn tag mới vào thẻ 1; người kia đổi
+  // trạng thái thẻ 1 sang status 2 của họ.
+  const base = boardOf({ nodes: [N(1)], statuses: [{ id: 1 }, { id: 2 }], nextTagId: 5 });
+  const server = boardOf({ nodes: [N(1, { statusId: 2 })], statuses: [{ id: 1 }, { id: 2 }], tags: [{ id: 5, name: "Theirs" }], nextTagId: 6 });
+  const next = boardOf({ nodes: [N(1, { tagId: 5 })], statuses: [{ id: 1 }, { id: 2 }], tags: [{ id: 5, name: "Mine" }], nextTagId: 6 });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.tags.find((t) => t.name === "Mine");
+  assert.notEqual(mine.id, 5);
+  const n1 = out.nodes[0];
+  assert.equal(n1.tagId, mine.id, "tag mình gắn phải trỏ theo id mới");
+  assert.equal(n1.statusId, 2, "trạng thái người kia đặt giữ nguyên");
+});
+
+// ── R3-4 (Codex, review vòng 3): tham chiếu thẻ trong Game Flow / Balance / design ──
+const flowOf = (cardIds) => ({ playerLoop: [{ id: "loop-1", title: "Loop", action: "", outcome: "", note: "", cardIds }], progressionMap: [] });
+
+test("R3-4: thẻ mình tạo bị cấp lại id thì bước Player Loop mình gắn vào nó trỏ theo", () => {
+  const base = boardOf({ nextNodeId: 1, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1, { title: "Theirs" })], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const next = boardOf({ nodes: [N(1, { title: "Mine" })], nextNodeId: 2, gameDesignFlow: flowOf(["1"]) });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.nodes.find((n) => n.title === "Mine");
+  assert.notEqual(mine.id, 1);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, [String(mine.id)], "không được trỏ vào thẻ của người kia");
+});
+
+test("R3-4: cardIds trong Balance và trong design của thẻ mình cũng trỏ theo", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignBalance: { metrics: [], curves: [] } });
+  const server = boardOf({ nodes: [N(1), N(2, { title: "Theirs" })], nextNodeId: 3, gameDesignBalance: { metrics: [], curves: [] } });
+  const next = boardOf({
+    nodes: [N(1, { design: { followUpTasks: [{ id: "t1", title: "x", cardIds: ["2", "1"] }] } }), N(2, { title: "Mine" })],
+    nextNodeId: 3,
+    gameDesignBalance: { metrics: [{ id: "m1", key: "hp", name: "HP", cardIds: ["2"] }], curves: [] }
+  });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.nodes.find((n) => n.title === "Mine");
+  assert.equal(mine.id, 3);
+  assert.deepEqual(out.gameDesignBalance.metrics[0].cardIds, ["3"]);
+  assert.deepEqual(out.nodes.find((n) => n.id === 1).design.followUpTasks[0].cardIds, ["3", "1"]);
+});
+
+test("R3-4: mình không đụng Game Flow (khác object, cùng nội dung) → giữ bản người kia vừa sửa", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1)], nextNodeId: 2, gameDesignFlow: flowOf(["1"]) });
+  const next = boardOf({ nodes: [N(1, { title: "Đổi tên" })], nextNodeId: 2, gameDesignFlow: flowOf([]) });
+  const out = rebaseBoard(server, base, next);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, ["1"], "tham chiếu người kia vừa gắn phải còn");
+  assert.equal(out.nodes[0].title, "Đổi tên");
+});
+
+test("R3-4: tham chiếu tới thẻ người kia vừa xoá bị cắt, như dây mồ côi", () => {
+  const base = boardOf({ nodes: [N(1), N(2)], nextNodeId: 3, gameDesignFlow: flowOf([]) });
+  const server = boardOf({ nodes: [N(1)], nextNodeId: 3, gameDesignFlow: flowOf([]) });
+  const next = boardOf({ nodes: [N(1), N(2)], nextNodeId: 3, gameDesignFlow: flowOf(["2", "1"]) });
+  const out = rebaseBoard(server, base, next);
+  assert.deepEqual(out.gameDesignFlow.playerLoop[0].cardIds, ["1"]);
+});
+
+// R4-3 (review vòng 4): khoá cây trỏ tới thẻ/khung bằng id trong
+// `treeLayoutLock` (groupMembers, siblingOrder, branchDirections).
+test("R4-3: thẻ mình bị cấp lại id thì khoá cây của mình trỏ theo", () => {
+  const frame = { id: 1, x: 0, y: 0, w: 500, h: 500 };
+  const lock = (members, kids) => ({ directions: ["right"], depth: 80, breadth: 24, leaf: 12,
+    groupMembers: { 1: members }, siblingOrder: { "node:1": kids }, branchDirections: { [kids[0]]: "right" } });
+  const base = boardOf({ nodes: [N(1)], groups: [frame], nextNodeId: 2, nextGroupId: 2 });
+  const server = boardOf({ nodes: [N(1), N(2, { title: "Theirs" })], groups: [frame], nextNodeId: 3, nextGroupId: 2 });
+  const next = boardOf({ nodes: [N(1, { treeLayoutLock: lock([2], ["node:2"]) }), N(2, { title: "Mine" })], groups: [frame], nextNodeId: 3, nextGroupId: 2 });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.nodes.find((n) => n.title === "Mine").id;
+  assert.equal(mine, 3);
+  assert.deepEqual(out.nodes.find((n) => n.id === 1).treeLayoutLock, lock([3], ["node:3"]));
+  assert.equal(out.nodes.find((n) => n.id === 2).title, "Theirs");
+});
+
+test("R4-3: khung mình tạo bị cấp lại id thì khoá cây dời cả khoá groupMembers lẫn khoá group:<id>", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2, nextGroupId: 1 });
+  const server = boardOf({ nodes: [N(1)], groups: [{ id: 1, title: "Theirs", x: 900, y: 0, w: 100, h: 100 }], nextNodeId: 2, nextGroupId: 2 });
+  const lockOf = (g) => ({ directions: ["down"], depth: 80, breadth: 24, leaf: 12,
+    groupMembers: { [g]: [1] }, siblingOrder: { "node:1": [`group:${g}`] }, branchDirections: { [`group:${g}`]: "down" } });
+  const next = boardOf({ nodes: [N(1, { treeLayoutLock: lockOf(1) })], groups: [{ id: 1, title: "Mine", x: 0, y: 0, w: 300, h: 300 }], nextNodeId: 2, nextGroupId: 2 });
+  const out = rebaseBoard(server, base, next);
+  const mine = out.groups.find((g) => g.title === "Mine").id;
+  assert.equal(mine, 2);
+  assert.deepEqual(out.nodes[0].treeLayoutLock, lockOf(2));
+});
+
+test("R4-1: bản đồ đổi id thừa hưởng giữ id đã cấp và đẩy thẻ mới khác ra khỏi id đó", () => {
+  const base = boardOf({ nextNodeId: 1 });
+  const server = boardOf({ nodes: [N(1, { title: "X" })], nextNodeId: 2 });
+  const next = boardOf({ nodes: [N(1, { title: "A" }), N(2, { title: "B" })], nextNodeId: 3 });
+  const inherit = { nodes: new Map([[1, 2]]) };
+  const { board, plan } = rebaseBoardDetailed(server, base, next, inherit);
+  const id = (t) => board.nodes.find((n) => n.title === t).id;
+  assert.equal(id("X"), 1);
+  assert.equal(id("A"), 2);
+  assert.equal(id("B"), 3);
+  assert.deepEqual([...plan.nodes], [[1, 2], [2, 3]]);
+  assert.equal(board.nextNodeId, 4);
+});
+
+test("R4-1: bộ đếm không lùi dưới id thừa hưởng kể cả khi thẻ đó đã bị xoá", () => {
+  const base = boardOf({ nextNodeId: 1 });
+  const server = boardOf({ nodes: [N(1, { title: "X" })], nextNodeId: 2 });
+  const next = boardOf({ nextNodeId: 2 });
+  const { board } = rebaseBoardDetailed(server, base, next, { nodes: new Map([[1, 2]]) });
+  assert.equal(board.nextNodeId, 3);
+});
+
+test("R4-1: id người kia đã tạo rồi xoá không được tái dùng cho thẻ mình", () => {
+  const base = boardOf({ nodes: [N(1)], nextNodeId: 2 });
+  // Người kia tạo thẻ 2 rồi xoá: server không còn thẻ 2 nhưng bộ đếm đã qua nó.
+  const server = boardOf({ nodes: [N(1)], nextNodeId: 3 });
+  const next = boardOf({ nodes: [N(1), N(2, { title: "Mine" })], nextNodeId: 3 });
+  const out = rebaseBoard(server, base, next);
+  assert.equal(out.nodes.find((n) => n.title === "Mine").id, 3, "máy khác còn cầm cú xoá thẻ 2 sẽ xoá nhầm thẻ này");
+  assert.equal(out.nextNodeId, 4);
+});
+
+test("R4-1: id cú đang bay giữ nguyên cũng được giữ chỗ cho bản chờ", () => {
+  const server = boardOf({ nodes: [N(1, { title: "X" })], nextNodeId: 2 });
+  // Cú đang bay công bố A (đổi 1→2) và C (giữ id 5).
+  const flight = boardOf({ nodes: [N(1, { title: "X" }), N(2, { title: "A" }), N(5, { title: "C" })], nextNodeId: 6 });
+  const reserved = reservePlan({ nodes: new Map([[1, 2]]) }, flight, server);
+  assert.deepEqual([...reserved.nodes].sort((a, b) => a[0] - b[0]), [[1, 2], [5, 5]]);
+  // Bản chờ đã xoá C nhưng vẫn có A dưới id cũ: A theo id 2, bộ đếm không lùi dưới 5.
+  const base = boardOf({ nextNodeId: 1 });
+  const entry = boardOf({ nodes: [N(1, { title: "A" })], nextNodeId: 6 });
+  const { board, plan } = rebaseBoardDetailed(server, base, entry, reserved);
+  assert.equal(board.nodes.find((n) => n.title === "A").id, 2);
+  assert.deepEqual([...plan.nodes], [[1, 2]], "bản đồ trả về không mang mục giữ chỗ id → chính nó");
+  assert.ok(board.nextNodeId > 5);
 });

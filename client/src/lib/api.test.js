@@ -128,6 +128,20 @@ test("saveBoard: 403 → READ_ONLY, 500 → BOARD_SAVE_FAILED", async () => {
   await rejectsWith(api.saveBoard("b1", {}, "c1"), "BOARD_SAVE_FAILED");
 });
 
+// R5-1: mã lưu đi lên, danh sách mã của server không đi ngược lên, và lỗi HTTP
+// mang mã trạng thái để hàng đợi phân loại (save-queue.js: failureKind).
+test("saveBoard: gửi saveId, bỏ recentSaveIds; lỗi HTTP mang status", async () => {
+  respond(200, { ok: true });
+  await api.saveBoard("b1", { nodes: [], recentSaveIds: ["x"] }, "c1", "t1", "save-123456789");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { nodes: [], clientId: "c1", baseUpdatedAt: "t1", saveId: "save-123456789" });
+  for (const status of [400, 413, 429, 500, 503]) {
+    respond(status, {});
+    const err = await api.saveBoard("b1", {}, "c1").then(() => null, (e) => e);
+    assert.equal(err.code, "BOARD_SAVE_FAILED");
+    assert.equal(err.status, status);
+  }
+});
+
 test("saveBoard: 409 → CONFLICT kèm err.board; thân hỏng → err.board = null", async () => {
   respond(409, { error: "conflict", board: { nodes: [1] } });
   const err = await rejectsWith(api.saveBoard("b1", {}, "c1"), "CONFLICT");
