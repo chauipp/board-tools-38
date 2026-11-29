@@ -250,6 +250,13 @@ export function useBoardStore(boardId) {
     saveNow(nextState, { guard: { from: current, to: nextState, fx: step.fx } });
   }
 
+  // Rời board (đổi board là remount, xem effect tải board) thì thôi tự gửi lại bản nháp
+  // gác sau lỗi mạng (R4-5 c); bật lại ở lần gắn kế tiếp (StrictMode gắn hai lần).
+  useEffect(() => {
+    saveQueueRef.current.setAutoRetry(true);
+    return () => saveQueueRef.current.setAutoRetry(false);
+  }, []);
+
   // ── Bản của người khác, snapshot ──────────────────────────────────────────
   // Overlay nào đã được board thật bắt kịp phải bỏ NGAY. Giữ lại nghĩa là tiếp
   // tục vẽ một bản tạm đè lên dữ liệu thật vừa nhận — nét nhấp nháy.

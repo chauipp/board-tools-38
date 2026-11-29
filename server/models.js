@@ -71,6 +71,11 @@ const boardSchema = new mongoose.Schema(
     // nào mất phản hồi thì client nhìn danh sách này trong board kế tiếp nhận
     // được để biết server đã ghi cú đó hay chưa. Không phải nội dung board.
     recentSaveIds: { type: [String], default: undefined },
+    // Mốc của board NGAY TRƯỚC mỗi lần lưu trong recentSaveIds, cùng thứ tự,
+    // cắt cùng độ dài (R5-7 a). Mốc đầu tiên cho client biết danh sách mã còn
+    // phủ những lần lưu nào: cú PUT có mốc từ đó trở đi mà không có mã trong
+    // danh sách thì chắc chắn chưa được ghi.
+    recentSaveAt: { type: [Date], default: undefined },
     updatedAt: { type: Date, default: Date.now }
   },
   { minimize: false, versionKey: false }

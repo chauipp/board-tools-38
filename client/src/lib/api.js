@@ -88,8 +88,9 @@ export async function getBoard(boardId) {
 // "Nhập JSON" cố ý thay cả bảng).
 export async function saveBoard(boardId, state, clientId, baseUpdatedAt, saveId) {
   // Camera (pan/zoom) không còn là dữ liệu đồng bộ — xem lib/camera.js.
-  // `recentSaveIds` là của server (R5-1), client chỉ đọc: không gửi ngược lên.
-  const { view, recentSaveIds: _serverOnly, ...rest } = state;
+  // `recentSaveIds`/`recentSaveFrom` là của server (R5-1, R5-7 a), client chỉ
+  // đọc: không gửi ngược lên.
+  const { view, recentSaveIds: _serverOnly, recentSaveFrom: _serverOnlyFrom, ...rest } = state;
   return request(`/api/boards/${boardId}`, {
     method: "PUT",
     body: { ...rest, clientId, baseUpdatedAt: baseUpdatedAt ?? undefined, saveId: saveId ?? undefined },

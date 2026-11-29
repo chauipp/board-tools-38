@@ -3,7 +3,7 @@ import { Board, BoardSnapshot } from "../models.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
-import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
+import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs } from "../pdf-quota.js";
 
@@ -13,7 +13,7 @@ const MAX_SNAPSHOTS_PER_BOARD = 30;
 // Bản chụp NỘI DUNG: bỏ mốc và danh sách mã lưu (R5-6) — mã lưu là sổ sách của
 // riêng các lần PUT (R5-1), khôi phục một bản chụp không được mang nó theo.
 function snapshotPayload(obj) {
-  const { updatedAt, recentSaveIds, ...payload } = boardPayload(obj);
+  const { updatedAt, recentSaveIds, recentSaveFrom, ...payload } = boardPayload(obj);
   return payload;
 }
 
@@ -111,13 +111,14 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
   // ngay trước lệnh ghi này cũng có mặt — và bộ đếm là bộ đếm thật trong DB.
   const after = await Board.findByIdAndUpdate(found.board._id, { ...content, $max: counters }, {
     new: true,
-    projection: { recentSaveIds: 1, ...Object.fromEntries(BOARD_COUNTER_FIELDS.map((f) => [f, 1])) }
+    projection: { recentSaveIds: 1, recentSaveAt: 1, ...Object.fromEntries(BOARD_COUNTER_FIELDS.map((f) => [f, 1])) }
   });
   const payload = {
     ...content,
     ...counters,
     ...countersOf(after),
     recentSaveIds: recentSaveIdsOf(after),
+    recentSaveFrom: recentSaveFromOf(after),
     updatedAt: updatedAt.toISOString()
   };
   await broadcastBoardUpdate(req, found.board._id, payload);

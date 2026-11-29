@@ -22,6 +22,7 @@ import { useEdgeLayerHandlers } from "../lib/useEdgeLayerHandlers.js";
 import { useBoardImportExport } from "../lib/useBoardImportExport.js";
 import { useBoardItemHandlers } from "../lib/useBoardItemHandlers.js";
 import { remapId, remapIdSet } from "../lib/rebase.js";
+import { remapCardKeys } from "../lib/card-keys.js";
 import { useCardSizes } from "../lib/card-sizes.js";
 import { useBoardSelection } from "../lib/useBoardSelection.js";
 import { useBoardFilters } from "../lib/useBoardFilters.js";
@@ -129,7 +130,7 @@ export default function IdeaMap() {
   // Ref dùng chung giữa các hook và component của board — lib/useBoardRefs.js.
   const refs = useBoardRefs({ frameCardSize, selectedIds, socket });
   const {
-    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef
+    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef, cardKeysRef
   } = refs;
   const layoutOwners = useMemo(
     () => board ? treeLockOwners(board, frameCardSize) : new Map(),
@@ -270,6 +271,7 @@ export default function IdeaMap() {
     // Ghép sau 409 đã đổi id của thứ mình vừa tạo (trùng id với người kia):
     // dời thẻ đang sửa và vùng chọn theo id mới.
     onIdsRemapped: (plan) => {
+      remapCardKeys(cardKeysRef.current, plan);
       setEditingId((id) => (id == null ? id : remapId(plan, "nodes", id)));
       setSelectedIds((prev) => remapIdSet(prev, plan, "nodes"));
       setSelectedGroupIds((prev) => remapIdSet(prev, plan, "groups"));
@@ -354,7 +356,7 @@ export default function IdeaMap() {
         onMouseMove={handlePresenceMouseMove}
       >
         <ViewportOverlays {...{ addGameDesignCard, armPlace, cardLevelPref, commitText, enterMode, eraseCursor, gameDesign, handleInkCaptureMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
-        <BoardCanvas {...{ boardId, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, gameDesign, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }} />
+        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, gameDesign, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }} />
 
         <BoardHints {...{ board, focusSet, setFocusId }} />
 

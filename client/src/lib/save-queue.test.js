@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSaveQueue, MAX_REBASE_TRIES } from "./save-queue.js";
+import { createSaveQueue, MAX_REBASE_TRIES, sameContent, STALLED_RETRY_MS } from "./save-queue.js";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -265,14 +265,14 @@ test("với rebaseBoard thật: thẻ từ xa và cú nhích đang chờ đều 
 // (hoặc không mốc) → ghi đè và cấp mốc mới. Timer do test điều khiển.
 // Mốc dạng thời gian ISO như server thật (updatedAt), tăng dần theo phiên bản.
 const iso = (v) => new Date(Date.UTC(2026, 0, 1, 0, 0, v)).toISOString();
-async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = null, onLocalIdsTaken = null, onAdopt = null } = {}) {
+async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = null, onLocalIdsTaken = null, onAdopt = null, prepare = undefined } = {}) {
   const { rebaseBoardDetailed } = await import("./rebase.js");
   let failRebase = failRebaseOnce;
   let beforePut = null; // người khác chen vào ngay trước mỗi PUT của mình
   let serverBoard = { ...initial, updatedAt: iso(0) };
   let version = 0;
   let base = initial, stamp = iso(0);
-  const puts = [], adopted = [], timers = [];
+  const puts = [], adopted = [], timers = [], delays = [];
   let display = initial; // board đang hiện trên màn hình
   let hold = null;      // giữ PUT kế tiếp lại TRƯỚC khi server ghi
   let holdReply = null; // server ghi ngay, nhưng giữ PHẢN HỒI lại
@@ -294,13 +294,14 @@ async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = n
         const e = new Error("conflict"); e.code = "CONFLICT"; e.board = serverBoard; throw e;
       }
       version += 1;
-      const { recentSaveIds: _clientCopy, ...content } = next;
-      serverBoard = { ...content, recentSaveIds: [...(serverBoard.recentSaveIds || []), ...(saveId ? [saveId] : [])].slice(-20), updatedAt: iso(version) };
+      const { recentSaveIds: _clientCopy, recentSaveFrom: _clientFrom, recentSaveAt: _clientAt, ...content } = next;
+      serverBoard = { ...content, ...pushSaveId(serverBoard, saveId), updatedAt: iso(version) };
       const reply = { updatedAt: serverBoard.updatedAt };
       if (holdReply) { const wait = holdReply; holdReply = null; await wait; }
       if (loseAck) { loseAck = false; throw new Error("network"); }
       return reply;
     },
+    ...(prepare ? { prepare } : {}),
     rebaseDetailed: (...args) => {
       if (failRebase) { failRebase = false; return null; }
       return rebaseBoardDetailed(...args);
@@ -308,16 +309,16 @@ async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = n
     adopt: (m, plan) => { adopted.push(m); display = m; onAdopt?.(m, plan); },
     getBase: () => base, setBase: (b) => { base = b; },
     getStamp: () => stamp, setStamp: (s) => { stamp = s; },
-    setTimer: (fn) => { timers.push(fn); return timers.length; },
+    setTimer: (fn, ms) => { timers.push(fn); delays.push(ms); return timers.length; },
     clearTimer: (id) => { timers[id - 1] = null; },
     onState: (st) => states.push(st.error),
     localIds, onLocalIdsTaken
   });
   return {
-    q, puts, adopted, timers, states,
+    q, puts, adopted, timers, delays, states,
     server: () => serverBoard,
     // Người khác lưu thẳng lên server (không qua hàng đợi này).
-    remoteSave: (mutate) => { version += 1; serverBoard = { ...mutate(serverBoard), recentSaveIds: [...(serverBoard.recentSaveIds || []), "peer-" + version].slice(-20), updatedAt: iso(version) }; return serverBoard; },
+    remoteSave: (mutate) => { version += 1; serverBoard = { ...mutate(serverBoard), ...pushSaveId(serverBoard, "peer-" + version), updatedAt: iso(version) }; return serverBoard; },
     // Gói board:update về tới máy mình, theo đúng thứ tự của store: useLiveSync
     // dời mốc trước; đang có PUT bay thì hàng đợi giữ gói lại (deferRemote),
     // không thì rebaseQueued rồi dời nền.
@@ -335,6 +336,14 @@ async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = n
     holdNextReply: () => { let release; holdReply = new Promise((r) => { release = r; }); return () => release(); },
     fireTimers: () => { const f = timers.filter(Boolean); timers.fill(null); f.forEach((fn) => fn()); }
   };
+}
+// Như server thật (routes/boards.js): mỗi mã đi cặp với mốc của board ngay
+// trước lần lưu đó, cắt cùng độ dài; recentSaveFrom là mốc đầu tiên (R5-7 a).
+function pushSaveId(board, saveId) {
+  if (!saveId) return { recentSaveIds: board.recentSaveIds, recentSaveAt: board.recentSaveAt, recentSaveFrom: board.recentSaveFrom };
+  const recentSaveIds = [...(board.recentSaveIds || []), saveId].slice(-20);
+  const recentSaveAt = [...(board.recentSaveAt || []), board.updatedAt].slice(-20);
+  return { recentSaveIds, recentSaveAt, recentSaveFrom: recentSaveAt[0] };
 }
 const boardOf = (nodes, extra = {}) => ({
   nodes, edges: [], groups: [], drawings: [], statuses: [], tags: [], palette: [],
@@ -807,6 +816,303 @@ test("R5-1: hai cú lỗi liên tiếp, chỉ cú TRƯỚC đã được ghi: c�
   assert.equal(nodes.filter((n) => n.title.startsWith("MINE")).length, 1, JSON.stringify(nodes));
   assert.equal(nodes.find((n) => n.id === 2).title, "MINE v2");
   assert.equal(countTitle(h.server(), "PEER"), 1);
+});
+
+// R5-7(a): server chỉ nhớ 20 mã lưu gần nhất. Cú mất phản hồi mà phòng lưu
+// thêm hơn 20 lần trước khi máy này nhận được board kế tiếp (socket rớt,
+// không tải lại board khi nối lại) thì mã của nó đã trôi khỏi danh sách.
+const peerSaves = (h, n) => {
+  let last = null;
+  for (let i = 0; i < n; i += 1) last = h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((x) => (x.id === 1 ? { ...x, x: i + 1 } : x)) }));
+  return last;
+};
+
+// R4-5 (c): bản nháp gác sau lỗi mạng tự gửi lại theo nhịp STALLED_RETRY_MS,
+// không phải đợi board:update hay thao tác mới.
+test("R4-5 (c): lỗi mạng, phòng yên lặng, người dùng không làm gì: bản nháp tự gửi lại và lưu được", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  assert.equal(h.puts.length, 1);
+  assert.equal(h.states[h.states.length - 1], true);
+  assert.deepEqual(h.delays, [STALLED_RETRY_MS[0]], "đã hẹn gửi lại");
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts.length, 2, "tự gửi lại");
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.states[h.states.length - 1], null, "lưu được thì tắt banner");
+});
+
+test("R4-5 (c): lỗi liên tiếp thì giãn nhịp, giữ nhịp cuối; lưu được thì về nhịp đầu", async () => {
+  const h = await realRebaseHarness(r5s());
+  const rounds = STALLED_RETRY_MS.length + 1;
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  for (let i = 1; i < rounds; i += 1) {
+    h.failNext();
+    h.fireTimers();
+    await settle(20);
+  }
+  assert.deepEqual(h.delays, [...STALLED_RETRY_MS, STALLED_RETRY_MS[STALLED_RETRY_MS.length - 1]]);
+  h.fireTimers();
+  await settle(20);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  h.failNext();
+  h.q.saveNow(r5mine(70));
+  await settle(20);
+  assert.equal(h.delays[h.delays.length - 1], STALLED_RETRY_MS[0]);
+});
+
+test("R4-5 (c): lỗi mất phản hồi (server đã ghi) rồi tự gửi lại: không nhân đôi thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(h.server().nodes));
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+for (const status of [400, 403]) {
+  test(`R4-5 (c): PUT bị từ chối ${status} thì không hẹn gửi lại`, async () => {
+    const h = await realRebaseHarness(r5s());
+    h.failStatusNext(status);
+    h.q.saveNow(r5mine());
+    await settle(20);
+    assert.deepEqual(h.delays, []);
+  });
+}
+
+test("R4-5 (c): rời board thì huỷ hẹn gửi lại; quay lại thì hẹn lại", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.q.setAutoRetry(false);
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts.length, 1, "không gửi lại sau khi rời board");
+  h.q.setAutoRetry(true);
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts.length, 2);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+});
+
+test("R4-5 (c): board:update về trước giờ hẹn thì không gửi lại hai lần", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 1 ? { ...n, x: 40 } : n)) })));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(h.puts.length, 2, "chỉ một lần gửi lại");
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.server().nodes.find((n) => n.id === 1).x, 40);
+});
+
+test("R5-7(a): PUT đã ghi, mất phản hồi, phòng lưu thêm 21 lần rồi mới có gói: không nhân đôi thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const last = peerSaves(h, 21);
+  assert.ok(!last.recentSaveIds.includes(h.puts[0].saveId), "mã của cú đã ghi trôi khỏi danh sách");
+  h.deliver(last);
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(h.server().nodes));
+  assert.equal(countTitle(h.display(), "MINE"), 1);
+  assert.equal(h.server().nodes.find((n) => n.id === 1).x, 21, "giữ thay đổi của peer");
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+test("R5-7(a): như trên nhưng người dùng sửa tiếp thẻ vừa tạo: 409 rồi lưu đúng một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  peerSaves(h, 21);
+  h.q.saveNow(r5mine(50));
+  await settle(30);
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.title === "MINE").x, 50, "cú sửa tiếp vẫn được lưu");
+  assert.equal(nodes.find((n) => n.id === 1).x, 21);
+});
+
+test("R5-7(a): ra ngoài danh sách mã, người dùng đã xoá thẻ vừa tạo: thẻ bị xoá trên server, không sống lại", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  peerSaves(h, 21);
+  h.q.saveNow(r5s());
+  await settle(30);
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 0, JSON.stringify(h.server().nodes));
+  assert.equal(h.server().nodes.find((n) => n.id === 1).x, 21);
+});
+
+// Danh sách mã đầy nhưng vẫn phủ mốc của cú lỗi (recentSaveFrom): biết chắc
+// cú đó chưa được ghi, nên thẻ peer y hệt vẫn là thẻ khác — như R5-1.
+test("R5-7(a): PUT chưa tới server, danh sách đã đầy nhưng còn phủ mốc của nó, peer tạo thẻ Y HỆT cùng id: vẫn HAI thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  peerSaves(h, 21);
+  h.deliver(h.server());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 2, title: "MINE", x: 0, y: 90 }], nextNodeId: 3 })));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 2, JSON.stringify(nodes));
+  assert.equal(new Set(nodes.map((n) => n.id)).size, nodes.length, "không trùng id");
+});
+
+// Giới hạn đã chấp nhận: cú lỗi đã trôi ra NGOÀI danh sách thì không phân biệt
+// được "đã ghi" với "chưa ghi", nên thẻ peer y hệt (cùng id, cùng nội dung)
+// được coi là của mình.
+test("R5-7(a) giới hạn: PUT chưa tới server, phòng lưu hơn 20 lần trong đó peer tạo thẻ Y HỆT cùng id: còn một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 2, title: "MINE", x: 0, y: 90 }], nextNodeId: 3 }));
+  h.deliver(peerSaves(h, 21));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(h.server().nodes));
+});
+
+test("R5-7(a): server cũ không có recentSaveFrom, danh sách đầy: coi như ngoài danh sách (không nhân đôi)", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const { recentSaveFrom: _drop, ...last } = peerSaves(h, 21);
+  h.deliver(last);
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(h.server().nodes));
+});
+
+test("R5-7(a): mất mạng lâu, tự gửi lại nhiều lần rồi có mạng: lưu đúng một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  for (let i = 0; i < 25; i += 1) {
+    h.failNext();
+    h.fireTimers();
+    await settle(10);
+  }
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+// R15-1 (Codex, review #15): PUT đầu đã ghi nhưng mất phản hồi, rồi hơn 20
+// lần tự gửi lại đều lỗi TRƯỚC khi tới server. Server vẫn nhớ mã của PUT đầu;
+// client không được quên nó chỉ vì đã thử lại nhiều lần.
+test("R15-1: PUT đã ghi, mất phản hồi, 20+ lần gửi lại đều lỗi trước khi ghi, rồi có mạng: chỉ một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const first = h.puts[0].saveId;
+  for (let i = 0; i < 22; i += 1) {
+    h.failNext();
+    h.fireTimers();
+    await settle(10);
+  }
+  assert.ok(h.server().recentSaveIds.includes(first), "server còn mã của PUT đầu");
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(countTitle(h.puts[h.puts.length - 1].next, "MINE"), 1, "PUT cuối chỉ mang một thẻ");
+  assert.equal(countTitle(h.display(), "MINE"), 1);
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+// R15-3 (Codex, review #15): lần tự gửi lại đi qua `prepare` (IdeaMap: xếp lại
+// cây khoá theo kích thước thẻ vừa đo), nên bản THỰC GỬI có thể khác lần trước
+// dù bản nháp đầu vào là một. Gộp hai lần đó vào một mục là coi mã của lần đầu
+// (đã ghi) xác nhận luôn nội dung của lần sau (chưa ghi).
+test("R15-3: gửi lại sau mất phản hồi mà prepare cho toạ độ khác, lần đó lỗi trước khi ghi: giữ toạ độ mới", async () => {
+  let childY = 110;
+  const prepare = (b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, y: childY } : n)) });
+  const h = await realRebaseHarness(r5s(), { prepare });
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  assert.equal(h.server().nodes.find((n) => n.id === 2).y, 110, "PUT đầu đã ghi y=110");
+  childY = 190;
+  h.failNext();
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts[h.puts.length - 1].next.nodes.find((n) => n.id === 2).y, 190, "lần gửi lại mang y=190");
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 3, title: "PEER", x: 99, y: 0 }], nextNodeId: 4 })));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(nodes.find((n) => n.id === 2).y, 190, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 3).x, 99);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.display().nodes.find((n) => n.id === 2).y, 190, "màn hình cũng y=190");
+});
+
+// R15-2 (Codex, review #15): so nội dung không được phụ thuộc thứ tự thuộc tính.
+test("R15-2: ngoài danh sách mã, peer lưu lại thẻ của mình với thứ tự thuộc tính khác: vẫn một thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { title: n.title, y: n.y, id: n.id, x: n.x } : n)) }));
+  h.deliver(peerSaves(h, 21));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 1).x, 21);
+});
+
+test("R15-2: thứ tự PHẦN TỬ mảng khác thì vẫn là nội dung khác (giữ hai thẻ)", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(boardOf([{ id: 1, title: "S", x: 0, y: 0 }, { id: 2, title: "MINE", x: 0, y: 90, tags: [1, 2] }], { nextNodeId: 3 }));
+  await settle(20);
+  h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, tags: [2, 1] } : n)) }));
+  h.deliver(peerSaves(h, 21));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 2, JSON.stringify(h.server().nodes));
+});
+
+test("R5-7(a): PUT chưa tới server, danh sách mã đã đầy, peer có thẻ KHÁC cùng id: vẫn hai thẻ", async () => {
+  const h = await realRebaseHarness(r5s());
+  peerSaves(h, 21);
+  h.deliver(h.server());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 2, title: "PEER", x: 0, y: 90 }], nextNodeId: 3 })));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(countTitle(h.server(), "MINE"), 1, JSON.stringify(nodes));
+  assert.equal(countTitle(h.server(), "PEER"), 1);
+  assert.equal(new Set(nodes.map((n) => n.id)).size, nodes.length, "không trùng id");
 });
 
 // R5-4 (Claude, kiểm tay vòng 5): board:update làm bản chờ đổi id (trùng id với
@@ -1434,4 +1740,15 @@ test("R12-12 v2: tạo Mine rồi xoá khi PUT tạo thẻ đã ghi nhưng mất
   assert.deepEqual(byId(h.server().nodes), want, "server");
   assert.deepEqual(byId(h.puts[h.puts.length - 1].next.nodes), want, "PUT cuối");
   assert.deepEqual(byId(box.screen.nodes), want, "màn hình");
+});
+
+test("sameContent: bỏ qua thứ tự thuộc tính, giữ thứ tự phần tử mảng (R15-2)", () => {
+  assert.ok(sameContent({ id: 2, x: 0, y: 90, title: "A" }, { title: "A", y: 90, id: 2, x: 0 }));
+  assert.ok(sameContent({ a: { b: [1, { c: 2, d: 3 }] } }, { a: { b: [1, { d: 3, c: 2 }] } }));
+  assert.ok(!sameContent({ tags: [1, 2] }, { tags: [2, 1] }));
+  assert.ok(!sameContent({ x: 0 }, { x: 0, y: 1 }));
+  assert.ok(!sameContent({ x: 0 }, { x: "0" }));
+  assert.ok(!sameContent([1], { 0: 1 }));
+  assert.ok(sameContent({ x: 0, w: undefined }, { x: 0 }), "khoá undefined như JSON: coi là không có");
+  assert.ok(!sameContent(null, {}));
 });

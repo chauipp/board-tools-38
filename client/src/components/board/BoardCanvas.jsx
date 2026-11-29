@@ -6,6 +6,7 @@ import IdeaCard from "../IdeaCard.jsx";
 import EdgeLayer from "../EdgeLayer.jsx";
 import PeerLayer from "../PeerLayer.jsx";
 import { edgeKey } from "../../lib/tree-layout.js";
+import { cardKeyOf } from "../../lib/card-keys.js";
 import InkLayer from "../InkLayer.jsx";
 import LaserLayer from "../LaserLayer.jsx";
 import { cornerPoint, SELECTION_CORNERS } from "../../lib/selection-box.js";
@@ -16,7 +17,7 @@ import { useBoard } from "../../lib/board-context.js";
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, gameDesign, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
+function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, gameDesign, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
@@ -135,7 +136,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, cu
             : liveNode;
           return (
             <IdeaCard
-              key={liveNode.id}
+              key={cardKeyOf(cardKeys, liveNode.id)}
               node={renderNode}
               layoutLocked={layoutOwners.has(edgeKey("node", liveNode.id))}
               layoutSwappable={!liveNode.locked && layoutOwners.has(edgeKey("node", liveNode.id)) && layoutOwners.get(edgeKey("node", liveNode.id)) !== edgeKey("node", liveNode.id)}
