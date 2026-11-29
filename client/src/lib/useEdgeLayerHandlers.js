@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { toggleId } from "./selection.js";
 import { EMPTY_SET } from "./board-constants.js";
 
@@ -9,8 +9,6 @@ import { EMPTY_SET } from "./board-constants.js";
 export function useEdgeLayerHandlers({
   board, setHoveredEdgeId, setColorMenu, setCommentsFor, setEdgeMenu, setDesignEditId, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds
 }) {
-  const depsRef = useRef({});
-
   const onEdgeEnter = useMemo(() => (id) => setHoveredEdgeId(id), []);
 
   const onEdgeLeave = useMemo(() => (id) => setHoveredEdgeId((cur) => (cur === id ? null : cur)), []);
@@ -51,7 +49,6 @@ export function useEdgeLayerHandlers({
   }, [board?.kind]);
 
   return {
-    onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu,
-    bind: (d) => { depsRef.current = d; }
+    onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
   };
 }

@@ -15,8 +15,6 @@ import { CARD_W, EMPTY_ARRAY, EMPTY_MAP } from "./board-constants.js";
 export function useBoardDerived({
   board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds
 }) {
-  const depsRef = useRef({});
-
   // Toạ độ dùng để VẼ: board thật + vị trí tạm của người khác đang kéo. Mọi thứ
   // hiển thị (thẻ, khung, dây, tay cầm dây) phải đọc từ đây, còn handler tương
   // tác vẫn đọc `board` gốc — nếu không, phép tính kéo sẽ lấy vị trí tạm của
@@ -114,7 +112,6 @@ export function useBoardDerived({
   );
 
   return {
-    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload,
-    bind: (d) => { depsRef.current = d; }
+    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
   };
 }

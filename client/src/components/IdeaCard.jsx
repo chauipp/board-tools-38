@@ -3,7 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar, contrastInk } from "../lib/badges.js";
 import { cardLevel } from "../lib/card-levels.js";
 import { parseDesc } from "../lib/mdlite.js";
-import { cardEditFields, editedCardFields } from "../lib/card-edit.js";
+import { editedCardFields } from "../lib/card-edit.js";
+import { useCardEditForm } from "../lib/useCardEditForm.js";
 import { abTestProgress, acceptanceProgress, balanceMetricsForCard, followUpProgress, gameDesignPreview, hasLiveOps, hasPostLaunchReview, normalizeAnalyticsEvents, normalizeDelivery, normalizeLiveOps, normalizePostLaunchReview } from "../lib/game-design.js";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
@@ -42,25 +43,12 @@ function IdeaCard({
   observeCard, gameDesign, balance, blocked, dependencyCycle, onDesign, layoutLocked, layoutSwappable, treeSwapState, h
 }) {
   const { t } = useLingui();
-  const [title, setTitle] = useState(node.title);
-  const [desc, setDesc] = useState(node.desc);
-  const [tagId, setTagId] = useState(node.tagId ?? null);
-  const [statusId, setStatusId] = useState(node.statusId ?? null);
-  // Giá trị lúc mở ô sửa: khi lưu chỉ gửi trường khác với nó (lib/card-edit.js).
-  const [origin, setOrigin] = useState(() => cardEditFields(node));
+  // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
+  const { origin, title, setTitle, desc, setDesc, tagId, setTagId, statusId, setStatusId } = useCardEditForm(node, editing);
   // Giữ phần tử gốc trong state (không phải ref) để effect đo kích thước chạy
   // lại đúng lúc React thay phần tử — chuyển qua/lại chế độ sửa là một cây DOM
   // khác hẳn, ref.current đổi âm thầm còn effect thì không hay biết.
   const [el, setEl] = useState(null);
-
-  useEffect(() => {
-    if (editing) {
-      const start = cardEditFields(node);
-      setOrigin(start);
-      setTitle(start.title); setDesc(start.desc); setTagId(start.tagId); setStatusId(start.statusId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing]);
 
   useEffect(() => {
     if (!el) return undefined;

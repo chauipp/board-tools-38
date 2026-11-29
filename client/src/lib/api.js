@@ -40,7 +40,10 @@ function serverCode(fallback) {
 export async function request(path, { method, body, errors = {}, authExpired = true, credentials } = {}) {
   const init = {};
   if (method) init.method = method;
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    // multipart: trình duyệt tự đặt Content-Type kèm boundary.
+    init.body = body;
+  } else if (body !== undefined) {
     init.headers = { "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
@@ -172,6 +175,31 @@ export async function saveCalculator(state, savedAt = Date.now()) {
       savedAt
     },
     errors: { default: "CALC_SAVE_FAILED" }
+  });
+}
+
+// Tải một tệp (hiện chỉ có PDF) lên board. Trả `{ fileId, name, size }`.
+// Lỗi ném mã của server (`file_too_large`, `storage_full`, `user_quota_full`,
+// `too_many_uploads`…) kèm `used`/`limit` nếu có, để chỗ gọi chọn câu báo;
+// thân hỏng thì `PDF_UPLOAD_FAILED`. Không phát auth:expired — giữ hành vi của
+// lời gọi fetch cũ trong useNodeMedia.
+export async function uploadBoardFile(boardId, file) {
+  const data = new FormData();
+  data.append("file", file);
+  return request(`/api/boards/${encodeURIComponent(boardId)}/files`, {
+    method: "POST",
+    body: data,
+    credentials: "include",
+    authExpired: false,
+    errors: {
+      default: async (res) => {
+        const body = await res.json().catch(() => null) || {};
+        const err = apiError(body.error || "PDF_UPLOAD_FAILED");
+        if (body.used !== undefined) err.used = body.used;
+        if (body.limit !== undefined) err.limit = body.limit;
+        return err;
+      }
+    }
   });
 }
 

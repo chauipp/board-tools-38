@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 
 // Mọi cờ panel và inspector của board (mục lục, minimap, thanh công cụ, Xếp cây,
 // dock thiết kế, các bảng game-design, panel lọc) đọc từ trạng thái làm việc
@@ -7,7 +7,6 @@ import { useCallback, useMemo, useRef } from "react";
 export function useWorkspaceInspectors({
   workspace, workspaceState
 }) {
-  const depsRef = useRef({});
   const workspaceSetters = useMemo(() => {
     const controller = workspace.controller;
     const flag = (key) => (value) => {
@@ -64,7 +63,6 @@ export function useWorkspaceInspectors({
   const setPlaytestsOpen = useMemo(() => workspaceSetters.inspector("playtests"), [workspaceSetters]);
 
   return {
-    balanceOpen, briefOpen, decisionTimelineOpen, designEditId, flowOpen, handoffOpen, impactCardId, impactOpen, insightsOpen, inspector, miniOpen, outlineOpen, panels, playtestsOpen, reportsOpen, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setMiniOpen, setOutlineOpen, setPanels, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, setTreeUI, snapshotsOpen, toolsOpen, treeUI, workspaceSetters,
-    bind: (d) => { depsRef.current = d; }
+    balanceOpen, briefOpen, decisionTimelineOpen, designEditId, flowOpen, handoffOpen, impactCardId, impactOpen, insightsOpen, inspector, miniOpen, outlineOpen, panels, playtestsOpen, reportsOpen, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setMiniOpen, setOutlineOpen, setPanels, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, setTreeUI, snapshotsOpen, toolsOpen, treeUI, workspaceSetters
   };
 }
