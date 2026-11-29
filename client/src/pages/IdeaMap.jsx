@@ -135,9 +135,9 @@ export default function IdeaMap() {
     createPaletteColor, updatePaletteColor, deletePaletteColor, handleColorMouseDown
   } = badges;
   // Ref dùng chung giữa các hook và component của board — lib/useBoardRefs.js.
-  const refs = useBoardRefs({ frameCardSize, selectedIds, editingId, socket });
+  const refs = useBoardRefs({ frameCardSize, selectedIds, socket });
   const {
-    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, editingIdRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef
+    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef
   } = refs;
   const layoutOwners = useMemo(
     () => board ? treeLockOwners(board, frameCardSize) : new Map(),
@@ -268,7 +268,7 @@ export default function IdeaMap() {
 
   // Những thứ store cần mà khai báo sau board (xem lib/useBoardStore.js).
   store.bind({
-    inkLive, treeSizeRef, socketRef, editingIdRef,
+    inkLive, treeSizeRef, socketRef,
     onLoaded: (data) => {
       if (initialCardParam && data.nodes.some((n) => n.id === Number(initialCardParam))) {
         pendingJumpRef.current = Number(initialCardParam);

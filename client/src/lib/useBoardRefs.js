@@ -3,12 +3,12 @@ import { createDragClickGuard, createMultiClick } from "./multi-click.js";
 import { createWheelReader } from "./pointer-input.js";
 
 // Các ref dùng chung của bảng: nút DOM (khung nhìn, canvas, dock, ô tìm), bản
-// sao mới nhất của vài state để handler gắn một lần đọc được (thẻ đang sửa,
-// socket, lựa chọn, kích thước thẻ), và trạng thái cử chỉ không cần render (bấm
+// sao mới nhất của vài state để handler gắn một lần đọc được (socket, lựa
+// chọn, kích thước thẻ), và trạng thái cử chỉ không cần render (bấm
 // nhiều lần, giữ Space, laser, nhảy tới thẻ, đo chữ, đọc bánh xe). Trước nằm
 // trong IdeaMap.jsx.
 export function useBoardRefs({
-  frameCardSize, selectedIds, editingId, socket
+  frameCardSize, selectedIds, socket
 }) {
   const depsRef = useRef({});
 
@@ -17,7 +17,6 @@ export function useBoardRefs({
   const canvasRef = useRef(null);
   const editDockRef = useRef(null);
   const searchInputRef = useRef(null);
-  const editingIdRef = useRef(null);
   // socket.id gửi kèm mỗi lần lưu để server loại chính mình khỏi broadcast
   // board:update; updatedAt của lần lưu/nhận gần nhất để so sánh gói đến
   // sau có mới hơn không (useLiveSync.js: isStaleUpdate).
@@ -50,11 +49,10 @@ export function useBoardRefs({
   if (!cardDragClickGuardRef.current) cardDragClickGuardRef.current = createDragClickGuard();
   if (!wheelReaderRef.current) wheelReaderRef.current = createWheelReader();
   useEffect(() => { selectedIdsRef.current = selectedIds; }, [selectedIds]);
-  useEffect(() => { editingIdRef.current = editingId; }, [editingId]);
   useEffect(() => { socketRef.current = socket; }, [socket]);
 
   return {
-    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, editingIdRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef,
+    treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef,
     bind: (d) => { depsRef.current = d; }
   };
 }

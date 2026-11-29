@@ -20,7 +20,7 @@ import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep,
 // - undo(), redo().
 //
 // Những thứ của IdeaMap mà store cần nhưng được khai báo SAU board (inkLive,
-// treeSizeRef, socketRef, editingIdRef…) được gắn qua `bind()` ở mỗi lượt
+// treeSizeRef, socketRef…) được gắn qua `bind()` ở mỗi lượt
 // render. Chúng chỉ được đọc trong handler/effect/callback, tức là sau khi
 // render xong, nên lúc đó luôn đã có.
 export function useBoardStore(boardId) {
