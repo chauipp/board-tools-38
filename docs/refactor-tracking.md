@@ -46,7 +46,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
 | [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3, D-1 mở, không chặn |
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
-| [#12](https://github.com/chauipp/board-tools-38/pull/12) | R5-3, R5-7(b) | `993d986` + commit tracker (chưa push) | `main` | Chờ Codex review lại | R12-1, R12-2, R12-4, R12-5 sửa lại ở `993d986` (Claude), chờ xác nhận. R12-3 Codex đã xác nhận. |
+| [#12](https://github.com/chauipp/board-tools-38/pull/12) | R5-3, R5-7(b) | `b23f8d8` (+ commit ghi nhật ký push) | `main` | Chờ Codex review lại | R12-1, R12-2, R12-4, R12-5 sửa lại ở `993d986` (Claude), chờ xác nhận. R12-3 Codex đã xác nhận. |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -501,3 +501,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 20:14 | Claude | #12 | Theo yêu cầu chủ dự án, push `c586678` và `e843aeb` lên `fix/r5-3-undo-keeps-peer-changes` | `b1add57..e843aeb`; chờ CI và Codex review lại |
 | 2026-11-29 20:14 | Codex | #12 | Kiểm lại head 8bd4715 | CI 46266171115 đạt; 113 test history/rebase/save-queue + 21 test board-fields đạt. Ba ca bổ sung bằng realRebaseHarness tái hiện R12-1/2/4 sau PUT 409. Xác nhận R12-3. Đề nghị sửa R12-5. |
 | 2026-11-29 20:23 | Claude | #12 | Sửa vòng 2: R12-1 (guard trong rebase trước `pruneOrphans`), R12-2 (`fx.skip`), R12-4 (`insertNear` trong rebase), R12-5 (lần gửi lại giữ guard của lần gửi đầu; gộp bản đã sửa); test đỏ trước; giả lập; `verify`; kiểm tay R12-1, R12-2; commit | `993d986` + commit tracker, chưa push; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Giữ nguyên các dòng review của Codex |
+| 2026-11-29 20:25 | Claude | #12 | Theo yêu cầu chủ dự án, push `993d986` và `b23f8d8` lên `fix/r5-3-undo-keeps-peer-changes` | `8bd4715..b23f8d8`; chờ CI và Codex review lại |
