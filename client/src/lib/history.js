@@ -1,6 +1,21 @@
+import { applyStep, remapBoard, hasRemap } from "./rebase.js";
+
 // Lịch sử hoàn tác / làm lại của bảng, dạng hàm thuần trên
 // `{ past, future, nudgeBase }`. Trước nằm rải trong IdeaMap.jsx (state
 // past/future + nudgeBaseRef); tách ra để test được bằng node:test.
+//
+// MỖI BƯỚC LÀ MỘT CẶP `{ before, after }` (R5-3, Codex vòng 5): bản ngay trước
+// và ngay sau thao tác của MÌNH. Trước đây mỗi bước chỉ là bản chụp cả board,
+// và hoàn tác thay cả board bằng bản đó rồi lưu kèm mốc mới nhất — mọi thứ
+// người khác làm sau bước ấy bị xoá (hai người cùng tạo thẻ 1, mình bị cấp lại
+// id 2, Ctrl+Z gửi `nodes: []`, mất cả thẻ của người kia). Giờ hoàn tác chỉ rút
+// lại đúng phần chênh `after → before` trên bản hiện tại, và giữ những chỗ
+// người khác đã đổi sau đó (lib/rebase.js: applyStep).
+//
+// `after` chưa có khi ghi bước (thao tác có thể còn đang tiếp diễn: kéo, gõ).
+// Nó được CHỐT (seal) bằng bản local đúng lúc có thứ khác chen vào: gói
+// board:update của người khác, kết quả ghép sau 409, bước kế tiếp, hoặc chính
+// lúc bấm hoàn tác. Trước những lúc đó bản local chỉ gồm việc của mình.
 //
 // `nudgeBase`: bản board lúc BẮT ĐẦU một loạt nhích bằng phím mũi tên. Cả loạt
 // chỉ ghi lịch sử MỘT lần, ở cuối loạt — nhích 20 nhịp rồi Ctrl+Z phải về chỗ
@@ -15,54 +30,83 @@ export function emptyHistory() {
   return { past: [], future: [], nudgeBase: null };
 }
 
-function pushPast(past, board) {
-  const nextPast = [...past, board];
+function pushPast(past, step) {
+  const nextPast = [...past, step];
   return nextPast.length > MAX_HISTORY ? nextPast.slice(nextPast.length - MAX_HISTORY) : nextPast;
 }
 
-// Chốt loạt nhích đang dở (nếu có) thành một bước lịch sử.
-export function flushNudge(h) {
+// Chốt loạt nhích đang dở (nếu có) thành một bước lịch sử. `after` truyền vào
+// khi biết bản ngay sau loạt (seal, undo); không thì để chốt sau.
+export function flushNudge(h, after = null) {
   if (h.nudgeBase == null) return h;
-  return { past: pushPast(h.past, h.nudgeBase), future: [], nudgeBase: null };
+  return { past: pushPast(h.past, { before: h.nudgeBase, after }), future: [], nudgeBase: null };
 }
 
-// Ghi một bước: `prevBoard` là bản TRƯỚC thao tác. Loạt nhích đang dở được chốt
-// trước, nên nó thành một bước riêng nằm dưới bước này. Làm gì mới thì không
-// còn gì để làm lại.
+// Ghi một bước: `prevBoard` là bản TRƯỚC thao tác. Bước trước đó (và loạt nhích
+// đang dở) được chốt bằng chính `prevBoard` — đó là bản ngay sau chúng. Làm gì
+// mới thì không còn gì để làm lại.
 export function record(h, prevBoard) {
-  const flushed = flushNudge(h);
-  return { past: pushPast(flushed.past, prevBoard), future: [], nudgeBase: null };
+  const sealed = seal(h, prevBoard);
+  return { past: pushPast(sealed.past, { before: prevBoard, after: null }), future: [], nudgeBase: null };
 }
 
 // Nhịp nhích đầu tiên của một loạt ghi lại bản gốc; các nhịp sau giữ nguyên.
 export function beginNudge(h, current) {
   if (h.nudgeBase != null) return h;
-  return { ...h, nudgeBase: current };
+  return { ...seal(h, current), nudgeBase: current };
 }
 
-// Lùi một bước. `current` là bản đang hiển thị, đi vào đầu `future`. Trả null
-// khi không có gì để lùi, còn lại `{ history, board }` với `board` là bản phải
-// hiện ra. Đang giữa loạt nhích thì lùi về đúng mốc trước loạt.
-export function undo(h, current) {
-  if (h.nudgeBase != null) {
-    return { history: { past: h.past, future: [current, ...h.future], nudgeBase: null }, board: h.nudgeBase };
-  }
-  if (h.past.length === 0) return null;
+// Chốt `after` của bước mới nhất bằng `board` (bản local ngay trước khi có thứ
+// khác chen vào). Loạt nhích đang dở thì chốt luôn thành một bước. Bước đã chốt
+// thì giữ nguyên.
+export function seal(h, board) {
+  if (h.nudgeBase != null) return flushNudge(h, board);
+  const top = h.past[h.past.length - 1];
+  if (!top || top.after != null) return h;
+  return { ...h, past: [...h.past.slice(0, -1), { ...top, after: board }] };
+}
+
+// Thứ mình vừa tạo bị cấp lại id sau khi ghép với bản của người khác: mọi bản
+// trong lịch sử đổi id theo, nếu không hoàn tác "bỏ thẻ 1" sẽ bỏ nhầm thẻ của
+// người kia đang mang id 1.
+export function remapHistory(h, plan) {
+  if (!hasRemap(plan)) return h;
+  const step = (s) => ({ before: remapBoard(s.before, plan), after: s.after && remapBoard(s.after, plan) });
   return {
-    history: { past: h.past.slice(0, -1), future: [current, ...h.future], nudgeBase: null },
-    board: h.past[h.past.length - 1]
+    past: h.past.map(step),
+    future: h.future.map(step),
+    nudgeBase: h.nudgeBase && remapBoard(h.nudgeBase, plan)
   };
 }
 
-// Làm lại một bước. Đang giữa loạt nhích thì CHỈ chốt loạt đó (board: null —
-// màn hình không đổi): loạt nhích là thao tác mới nhất, không còn gì phía
-// trước để làm lại. `past` ở nhánh làm lại không bị cắt trần — giữ đúng hành
-// vi cũ.
-export function redo(h, current) {
-  if (h.nudgeBase != null) return { history: flushNudge(h), board: null };
-  if (h.future.length === 0) return null;
+// Lùi một bước. `current` là bản đang hiển thị. Trả null khi không có gì để
+// lùi (hoặc kết quả không lành lặn), còn lại `{ history, board }` với `board`
+// là bản phải hiện ra và lưu. Đang giữa loạt nhích thì lùi về đúng mốc trước
+// loạt.
+export function undo(h, current) {
+  const sealed = seal(h, current);
+  if (sealed.past.length === 0) return null;
+  const step = sealed.past[sealed.past.length - 1];
+  const board = applyStep(current, step.after, step.before);
+  if (!board) return null;
   return {
-    history: { past: [...h.past, current], future: h.future.slice(1), nudgeBase: null },
-    board: h.future[0]
+    history: { past: sealed.past.slice(0, -1), future: [step, ...sealed.future], nudgeBase: null },
+    board
+  };
+}
+
+// Làm lại một bước: áp lại phần chênh `before → after` lên bản hiện tại. Đang
+// giữa loạt nhích thì CHỈ chốt loạt đó (board: null — màn hình không đổi):
+// loạt nhích là thao tác mới nhất, không còn gì phía trước để làm lại. `past` ở
+// nhánh làm lại không bị cắt trần — giữ đúng hành vi cũ.
+export function redo(h, current) {
+  if (h.nudgeBase != null) return { history: flushNudge(h, current), board: null };
+  if (h.future.length === 0) return null;
+  const step = h.future[0];
+  const board = applyStep(current, step.before, step.after);
+  if (!board) return null;
+  return {
+    history: { past: [...h.past, step], future: h.future.slice(1), nudgeBase: null },
+    board
   };
 }

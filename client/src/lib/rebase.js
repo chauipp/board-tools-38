@@ -426,11 +426,22 @@ export function rebaseBoardDetailed(server, base, next, inherit = null) {
     out[k] = CARD_REF_SCALARS.includes(k) ? remapCardIds(v, plan) : v;
   }
 
-  // Dây mồ côi. Mình xoá một cái thẻ (nên delta có cả cú xoá thẻ LẪN cú xoá
-  // những dây nối vào nó), nhưng cùng lúc người kia vừa nối thêm một dây mới
-  // vào đúng thẻ đó — dây ấy chỉ có trong bản của server nên delta của mình
-  // không đụng tới, và sau khi thẻ biến mất nó treo lơ lửng. Cắt ở đây, đúng
-  // như deleteNode vẫn làm khi xoá một thẻ.
+  pruneOrphans(out);
+  return isSaneBoard(out) ? { board: out, plan } : null;
+}
+
+// Cắt tham chiếu mồ côi trên `out` (sửa tại chỗ).
+//
+// Dây mồ côi. Mình xoá một cái thẻ (nên delta có cả cú xoá thẻ LẪN cú xoá
+// những dây nối vào nó), nhưng cùng lúc người kia vừa nối thêm một dây mới vào
+// đúng thẻ đó — dây ấy chỉ có trong bản của server nên delta của mình không đụng
+// tới, và sau khi thẻ biến mất nó treo lơ lửng. Cắt ở đây, đúng như deleteNode
+// vẫn làm khi xoá một thẻ.
+//
+// Tham chiếu thẻ mồ côi, cùng lý do: mình gắn một thẻ vào bước Player Loop,
+// người kia xoá thẻ đó. Server từ chối cả board nếu `cardIds` trỏ vào thẻ không
+// còn hoặc lặp id.
+function pruneOrphans(out) {
   const nodeIds = new Set(listOf(out, "nodes").map((n) => n.id));
   const groupIds = new Set(listOf(out, "groups").map((g) => g.id));
   out.edges = listOf(out, "edges").filter((e) => {
@@ -438,10 +449,6 @@ export function rebaseBoardDetailed(server, base, next, inherit = null) {
     const to = (e.toKind || "node") === "group" ? groupIds : nodeIds;
     return from.has(e.from) && to.has(e.to);
   });
-
-  // Tham chiếu thẻ mồ côi, cùng lý do như dây mồ côi ở trên: mình gắn một thẻ
-  // vào bước Player Loop, người kia xoá thẻ đó. Server từ chối cả board nếu
-  // `cardIds` trỏ vào thẻ không còn hoặc lặp id, nên cắt ở đây.
   const liveCards = new Set(listOf(out, "nodes").map((n) => String(n.id)));
   const prune = (ids) => {
     const kept = ids.filter((id, i) => liveCards.has(String(id)) && ids.indexOf(id) === i);
@@ -449,8 +456,124 @@ export function rebaseBoardDetailed(server, base, next, inherit = null) {
   };
   out.nodes = mapCardIds(listOf(out, "nodes"), prune);
   for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = mapCardIds(out[k], prune);
+}
 
-  return isSaneBoard(out) ? { board: out, plan } : null;
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const counterOf = (board, counter) => (Number.isFinite(board?.[counter]) ? board[counter] : 1);
+
+// Phần tử hiện tại còn y như `ref` không: mọi trường của `ref` giống hệt, và
+// trường nào chỉ có ở bản hiện tại thì phải rỗng (null/undefined). Ai đó thêm
+// một trường có giá trị (gắn ảnh, viết mô tả…) là đã đụng vào nó.
+function untouched(cur, ref) {
+  for (const k of Object.keys(ref)) if (!hasOwn(cur, k) || !same(cur[k], ref[k])) return false;
+  for (const k of Object.keys(cur)) if (!hasOwn(ref, k) && cur[k] != null) return false;
+  return true;
+}
+
+/**
+ * Áp MỘT bước lịch sử của mình — đi từ `from` tới `to` — lên bản đang có
+ * `current` (R5-3, Codex vòng 5). Hoàn tác là applyStep(current, after, before);
+ * làm lại là applyStep(current, before, after).
+ *
+ * Trước đây hoàn tác thay CẢ board bằng bản chụp cũ rồi lưu kèm mốc mới nhất:
+ * mọi thứ người khác làm sau bước đó đều bị xoá. Luật bây giờ (chủ dự án chốt
+ * 2026-11-29): chỉ đổi những chỗ bản hiện tại còn y như `from`; chỗ nào người
+ * khác đã sửa hoặc xoá sau đó thì giữ bản của họ.
+ * - Thứ có ở `from` mà không có ở `to` (hoàn tác một cú tạo): bỏ đi nếu chưa ai
+ *   đụng vào nó; có người sửa rồi thì giữ.
+ * - Thứ có ở `to` mà không có ở `from` (hoàn tác một cú xoá): thêm lại nếu id
+ *   đó đang trống.
+ * - Thứ có ở cả hai mà khác nhau: theo từng trường cấp một, chỉ trả lại trường
+ *   mà bản hiện tại còn giống `from`. Thứ người khác đã xoá thì không dựng lại.
+ * - Phần cấp bảng (nền, Game Flow…): cùng luật, theo từng trường.
+ * - Bộ đếm id không bao giờ lùi (R5-7b): id đã cấp — kể cả của thứ vừa bị bỏ —
+ *   không được cấp lại.
+ * Trả null khi kết quả không lành lặn (người gọi coi như không hoàn tác được).
+ */
+export function applyStep(current, from, to) {
+  if (!current || !from || !to) return null;
+  const out = { ...current };
+  for (const { key, counter } of COLLECTIONS) {
+    const F = byId(listOf(from, key));
+    const T = byId(listOf(to, key));
+    const list = listOf(current, key).slice();
+    const pos = new Map(list.map((o, i) => [o.id, i]));
+    const drop = new Set();
+    for (const [id, f] of F) {
+      if (T.has(id)) continue;
+      const at = pos.get(id);
+      if (at !== undefined && untouched(list[at], f)) drop.add(id);
+    }
+    for (const [id, t] of T) {
+      if (F.has(id) || pos.has(id)) continue;
+      pos.set(id, list.length);
+      list.push(t);
+    }
+    for (const [id, t] of T) {
+      const f = F.get(id);
+      if (!f || same(f, t)) continue;
+      const at = pos.get(id);
+      if (at === undefined) continue;
+      const cur = list[at];
+      let next = cur;
+      for (const k of new Set([...Object.keys(f), ...Object.keys(t)])) {
+        if (k === "id") continue;
+        const inF = hasOwn(f, k);
+        const inT = hasOwn(t, k);
+        if (inF && inT && same(f[k], t[k])) continue;
+        // Người khác đã đổi trường này sau mình: giữ bản của họ.
+        const stillAsFrom = inF ? hasOwn(cur, k) && same(cur[k], f[k]) : cur[k] == null;
+        if (!stillAsFrom) continue;
+        if (next === cur) next = { ...cur };
+        if (inT) next[k] = t[k];
+        else delete next[k];
+      }
+      list[at] = next;
+    }
+    out[key] = drop.size ? list.filter((o) => !drop.has(o.id)) : list;
+    out[counter] = Math.max(counterOf(current, counter), counterOf(to, counter), maxId(out[key]) + 1);
+  }
+  for (const k of SCALARS) {
+    const f = from[k] ?? null;
+    const t = to[k] ?? null;
+    if (same(f, t) || !same(current[k] ?? null, f)) continue;
+    out[k] = t;
+  }
+  pruneOrphans(out);
+  return isSaneBoard(out) ? out : null;
+}
+
+/**
+ * Đổi id trong một bản board theo bản đồ đổi id `plan` (của rebaseBoardDetailed),
+ * kèm mọi tham chiếu. Dùng cho các bản trong lịch sử hoàn tác (R5-3): chúng chụp
+ * thứ mình vừa tạo dưới id cũ, mà id cũ giờ có thể là thẻ của người khác. Bộ đếm
+ * được nâng để không cấp lại id đích.
+ */
+export function remapBoard(board, plan) {
+  if (!board || !hasRemap(plan)) return board;
+  const out = { ...board };
+  for (const { key, counter } of COLLECTIONS) {
+    // Mọi bộ sưu tập, kể cả bộ không có id nào đổi: dây trỏ tới thẻ, thẻ trỏ
+    // tới trạng thái/nhãn, màu trỏ tới bảng màu.
+    out[key] = listOf(board, key).map((item) => rewriteRefs(key, item, plan));
+    out[counter] = Math.max(counterOf(board, counter), maxTarget(plan[key]) + 1, maxId(out[key]) + 1);
+  }
+  for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = remapCardIds(out[k], plan);
+  return out;
+}
+
+/**
+ * `next` với bộ đếm id không thấp hơn của `current` (R5-7b). Nhập JSON thay cả
+ * board bằng một bản có thể cũ hơn: hạ bộ đếm là lần tạo sau cấp lại id của thứ
+ * đã bị xoá, và máy khác còn cầm id đó sẽ đụng nhầm.
+ */
+export function keepCounters(next, current) {
+  if (!next || !current) return next;
+  const out = { ...next };
+  for (const { key, counter } of COLLECTIONS) {
+    out[counter] = Math.max(counterOf(next, counter), counterOf(current, counter), maxId(listOf(next, key)) + 1);
+  }
+  return out;
 }
 
 // Id mới của một phần tử sau khi ghép (hoặc chính id đó nếu không bị đổi).

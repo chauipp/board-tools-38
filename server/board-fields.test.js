@@ -416,3 +416,21 @@ test("R6-1: PUT phát danh sách mã đọc lại sau khi ghi", async (t) => {
   assert.equal(options?.new, true);
   assert.deepEqual(calls.emits[0].payload.recentSaveIds, ["save-other00000", "save-aaaaaaaaaaaa"]);
 });
+
+// R5-7(b): restore một snapshot cũ không được hạ bộ đếm id dưới bộ đếm hiện
+// có của board — id đã cấp (kể cả của thứ đã xoá) không được cấp lại.
+test("R5-7b: restore giữ bộ đếm cao nhất giữa snapshot và board hiện tại", async (t) => {
+  const { request, calls } = await fixture(t);
+  const saved = Board.findById;
+  t.after(() => { Board.findById = saved; });
+  const doc = { ...fullBoard(), nextNodeId: 40, nextEdgeId: 12, nextStatusId: 9, statuses: [{ id: 1, name: "S" }] };
+  Board.findById = () => fakeQuery({ ...doc, toObject: () => ({ ...doc }) });
+  const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
+  assert.equal(res.status, 200);
+  assert.equal(calls.updates[0].nextNodeId, 40);
+  assert.equal(calls.updates[0].nextEdgeId, 12);
+  assert.equal(calls.updates[0].nextStatusId, 9);
+  assert.equal(calls.emits[0].payload.nextNodeId, 40);
+  assert.equal(res.body.board.nextNodeId, 40);
+  assert.deepEqual(res.body.board.nodes, fullBoard().nodes, "nội dung vẫn là của snapshot");
+});
