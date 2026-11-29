@@ -5,9 +5,10 @@ import { exportPackage } from "./game-design.js";
 // dựng nó — trước đây hai nút chép cùng một biểu thức.
 //
 // `recentSaveIds` là sổ sách của server (mã các lần lưu gần nhất, R5-1), không
-// phải nội dung: nhập lại thì nó vô nghĩa, nên không xuất (R5-6).
+// phải nội dung: nhập lại thì nó vô nghĩa, nên không xuất (R5-6). `recentSaveFrom`
+// (R5-7 a) cũng vậy.
 export function boardExport(board, view, boardName) {
-  const { recentSaveIds: _serverOnly, ...content } = board;
+  const { recentSaveIds: _serverOnly, recentSaveFrom: _serverOnlyFrom, ...content } = board;
   return content.kind === "game-design"
     ? exportPackage({ ...content, view, name: boardName })
     : { ...content, view };

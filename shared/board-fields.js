@@ -37,6 +37,7 @@ export function boardPayload(obj) {
     ...pickBoardContent(obj),
     nextStatusId: safeNextStatusId(obj),
     recentSaveIds: recentSaveIdsOf(obj),
+    recentSaveFrom: recentSaveFromOf(obj),
     updatedAt: obj.updatedAt
   };
 }
@@ -48,6 +49,18 @@ const SAVE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 export function recentSaveIdsOf(obj) {
   return Array.isArray(obj?.recentSaveIds) ? obj.recentSaveIds : [];
+}
+
+// Danh sách mã phủ mọi lần lưu ghi lên một board có mốc từ đây trở đi (R5-7 a):
+// mốc của board ngay trước lần lưu cũ nhất còn trong danh sách (`recentSaveAt`).
+// Cú PUT gửi kèm mốc `m` chỉ có thể được ghi ngay sau trạng thái `m`, nên
+// m >= recentSaveFrom mà mã của nó không có trong danh sách thì nó chưa được
+// ghi. null: board chưa ghi mốc nào (cũ hơn trường này), client không biết.
+export function recentSaveFromOf(obj) {
+  const at = Array.isArray(obj?.recentSaveAt) ? obj.recentSaveAt : [];
+  if (!at.length) return null;
+  const first = new Date(at[0]);
+  return Number.isFinite(first.getTime()) ? first.toISOString() : null;
 }
 
 // Mã client gửi kèm PUT, hoặc null nếu không có / sai dạng.

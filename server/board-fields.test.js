@@ -23,14 +23,15 @@ const CONTENT_KEYS = [
 // `recentSaveIds` (R5-1): mã của các lần lưu gần nhất, để client biết một cú
 // PUT mất phản hồi thực ra đã được ghi hay chưa. Không phải nội dung: client
 // không ghi được nó, và restore không trả nó.
-const GET_KEYS = ["id", "name", "role", ...CONTENT_KEYS, "recentSaveIds", "updatedAt", "view"];
-const CONFLICT_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
+// `recentSaveFrom` (R5-7 a): mốc mà danh sách mã còn phủ từ đó.
+const GET_KEYS = ["id", "name", "role", ...CONTENT_KEYS, "recentSaveIds", "recentSaveFrom", "updatedAt", "view"];
+const CONFLICT_KEYS = [...CONTENT_KEYS, "recentSaveIds", "recentSaveFrom", "updatedAt"];
 const PUT_UPDATE_KEYS = [...CONTENT_KEYS, "view", "updatedAt"];
-const PUT_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
+const PUT_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "recentSaveFrom", "updatedAt"];
 // Restore GHI đúng nội dung (không đụng mã lưu), nhưng gói phát và phản hồi
 // phải mang mã lưu đọc lại SAU khi ghi (R6-1).
 const RESTORE_KEYS = [...CONTENT_KEYS, "updatedAt"];
-const RESTORE_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
+const RESTORE_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "recentSaveFrom", "updatedAt"];
 
 const ID = "abcdefabcdefabcdefabcdef";
 const OWNER = "owner@example.test";
@@ -472,4 +473,33 @@ test("R12-3: PUT chen giữa lúc đọc và lúc ghi restore — bộ đếm kh
   assert.equal(calls.emits[0].payload.nextNodeId, 17, "gói phát đi mang bộ đếm sau khi ghi");
   assert.equal(res.body.board.nextNodeId, 17, "phản hồi mang bộ đếm sau khi ghi");
   assert.deepEqual(calls.emits[0].payload.recentSaveIds, ["save-peerput00000"]);
+});
+
+// R5-7 (a): mỗi mã đi cặp với mốc của board ngay trước lần lưu đó; mốc đầu tiên
+// (recentSaveFrom) cho client biết danh sách còn phủ những lần lưu nào.
+test("R5-7(a): recentSaveFrom là mốc ngay trước lần lưu cũ nhất còn trong danh sách; GET, 409 và gói phát đều mang nó", async (t) => {
+  const { request, calls, stored } = await statefulFixture(t);
+  const stamps = [new Date(stored().updatedAt).toISOString()];
+  for (let i = 0; i < 22; i++) {
+    const res = await request("PUT", `/api/boards/${ID}`, { nodes: [], baseUpdatedAt: stamps[i], saveId: `save-${String(i).padStart(12, "0")}` });
+    assert.equal(res.status, 200);
+    stamps.push(res.body.updatedAt);
+  }
+  assert.equal(stored().recentSaveAt.length, 20);
+  assert.equal(stored().recentSaveIds[0], "save-000000000002");
+  // Lần lưu số 2 được ghi lên trạng thái stamps[2].
+  assert.equal(calls.emits[calls.emits.length - 1].payload.recentSaveFrom, stamps[2]);
+  const got = await request("GET", `/api/boards/${ID}`);
+  assert.equal(got.body.recentSaveFrom, stamps[2]);
+  const conflict = await request("PUT", `/api/boards/${ID}`, { nodes: [], baseUpdatedAt: stamps[0], saveId: "save-zzzzzzzzzzzz" });
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.body.board.recentSaveFrom, stamps[2]);
+});
+
+test("R5-7(a): board chưa có recentSaveAt → recentSaveFrom null; PUT không mã thì không thêm mốc", async (t) => {
+  const { request, stored } = await statefulFixture(t);
+  const got = await request("GET", `/api/boards/${ID}`);
+  assert.equal(got.body.recentSaveFrom, null);
+  await request("PUT", `/api/boards/${ID}`, { nodes: [] });
+  assert.equal(stored().recentSaveAt, undefined);
 });

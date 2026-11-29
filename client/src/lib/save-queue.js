@@ -109,6 +109,9 @@ export function createSaveQueue({
   // tab là mất. `retryRound` đếm số lần đã hẹn, về 0 khi lưu được.
   let retryTimer = null;
   let retryRound = 0;
+  // Tắt khi rời board (setAutoRetry, góp ý review #15): hàng đợi của board cũ
+  // không được tự thử lại mãi tới khi đóng tab.
+  let autoRetry = true;
   // Thế hệ của hàng đợi (R5-2, Codex vòng 5). discardQueued — board bị THAY
   // HẲN, ví dụ khôi phục snapshot — mở thế hệ mới. Cú PUT đã rời máy trước đó
   // vẫn sẽ về, nhưng nó lưu nội dung TRƯỚC khi thay: phản hồi của nó, dù thành
@@ -353,7 +356,10 @@ export function createSaveQueue({
     const applied = hit ? unknown.slice(0, unknown.indexOf(hit) + 1) : [];
     const lost = unknown;
     unknown = [];
-    if (!hit) return ids.length >= MAX_RECENT_SAVE_IDS ? assumeApplied(server, lost) : null;
+    if (!hit) {
+      const outside = lost.filter((u) => !windowCovers(server, ids, u.stamp));
+      return outside.length ? assumeApplied(server, outside) : null;
+    }
     // Nội dung cú đó đã lên server: id trong đó là đã công bố (`seen`), không
     // phải id lịch sử bị người khác lấy (takenScan).
     markSeen(hit.board);
@@ -370,16 +376,28 @@ export function createSaveQueue({
     return hit;
   }
 
-  // Danh sách mã đã đầy mà không có mã của cú nào (R5-7(a)): server chỉ nhớ
-  // MAX_RECENT_SAVE_IDS mã, nên cú lỗi có thể đã được ghi rồi bị đẩy ra khỏi
+  // Danh sách mã của `server` có còn phủ chỗ cú PUT gửi kèm mốc `stamp` có thể
+  // được ghi hay không (R5-7 a). Server ghi có điều kiện: cú đó chỉ có thể nằm
+  // ngay sau trạng thái `stamp`. Danh sách chưa đầy thì chưa mất mã nào; đầy
+  // thì nó phủ các lần lưu ghi lên mốc từ `recentSaveFrom` trở đi. Server cũ
+  // (không có recentSaveFrom) hoặc cú không mốc: không biết, coi là không phủ.
+  function windowCovers(server, ids, stamp) {
+    if (ids.length < MAX_RECENT_SAVE_IDS) return true;
+    const from = Date.parse(server?.recentSaveFrom), at = Date.parse(stamp);
+    return Number.isFinite(from) && Number.isFinite(at) && at >= from;
+  }
+
+  // Cú lỗi nằm NGOÀI phần danh sách mã còn phủ (R5-7 a): server chỉ nhớ
+  // MAX_RECENT_SAVE_IDS mã, nên cú đó có thể đã được ghi rồi bị đẩy ra khỏi
   // danh sách khi phòng lưu tiếp lúc máy này không nhận được gói (socket rớt).
   // Không biết chắc, nên chỉ nhận phần chắc nhất: thứ các cú đó TẠO mà server
   // đang có y hệt (cùng id, cùng nội dung) coi là đã lên server — nó được thêm
   // vào nền của mọi bản chờ, để phép ghép không tạo nó lần nữa dưới id mới.
   // Thứ server có cùng id mà khác nội dung thì vẫn là của người khác, giữ cả
-  // hai như cũ. Giới hạn: cú đó thật ra chưa tới server mà peer tạo đúng thứ y
-  // hệt dưới đúng id ấy thì hai thứ thành một. Trả về cú mới nhất với nền đã
-  // vá (như noteApplied), hoặc null nếu không có gì như thế.
+  // hai như cũ. Giới hạn: cú đó thật ra chưa tới server, và trong lúc máy này
+  // không nhận được gói phòng đã lưu hơn MAX_RECENT_SAVE_IDS lần, trong đó có
+  // một peer tạo thứ y hệt dưới đúng id ấy — khi đó hai thứ thành một. Trả về
+  // cú mới nhất với nền đã vá (như noteApplied), hoặc null nếu không có gì.
   function assumeApplied(server, lost) {
     const adds = {};
     for (const u of lost) {
@@ -629,7 +647,13 @@ export function createSaveQueue({
       const remote = heldRemote;
       heldRemote = null;
       const kind = failureKind(e);
-      if (kind === "unknown") unknown.push({ saveId, board: next, base, sentGuards });
+      if (kind === "unknown") {
+        // `stamp`: mốc gửi kèm — cú này chỉ có thể được ghi ngay sau trạng
+        // thái đó (R5-7 a, xem windowCovers). Giữ tối đa MAX_RECENT_SAVE_IDS
+        // mục: mất mạng lâu thì mỗi lần tự gửi lại thêm một mục, và mục cũ hơn
+        // thế đằng nào cũng đã trôi khỏi danh sách mã của server.
+        unknown = [...unknown, { saveId, board: next, base, sentGuards, stamp: baseUpdatedAt }].slice(-MAX_RECENT_SAVE_IDS);
+      }
       const applied = remote ? noteApplied(remote) : null;
       // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
       // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.
@@ -719,7 +743,7 @@ export function createSaveQueue({
   // server vẫn hỏng, còn hết lượt nghĩa là phòng đang lưu liên tục và
   // board:update kế tiếp sẽ tới.
   function armRetry() {
-    if (!stalled || stalled.retry !== true) return;
+    if (!autoRetry || !stalled || stalled.retry !== true) return;
     // Hẹn cũ (nếu còn) là cho một bản nháp trước: thay bằng hẹn cho bản này.
     if (retryTimer) clearTimer(retryTimer);
     const entry = stalled;
@@ -768,7 +792,16 @@ export function createSaveQueue({
     cancelTimer();
   }
 
-  return { saveNow, saveDebounced, cancelTimer, rebaseQueued, deferRemote, discardQueued };
+  // Bật/tắt việc tự gửi lại bản nháp gác (R4-5 c). Tắt thì huỷ luôn hẹn đang
+  // chờ; bật lại thì hẹn lại nếu còn bản nháp. Không đụng cú lưu hẹn giờ
+  // thường (saveDebounced): thao tác cuối trước khi rời board vẫn được gửi.
+  function setAutoRetry(on) {
+    autoRetry = !!on;
+    if (!autoRetry && retryTimer) { clearTimer(retryTimer); retryTimer = null; }
+    if (autoRetry && !retryTimer) armRetry();
+  }
+
+  return { saveNow, saveDebounced, cancelTimer, rebaseQueued, deferRemote, discardQueued, setAutoRetry };
 }
 
 // Lỗi lưu (không phải 409) thuộc loại nào (R5-1):

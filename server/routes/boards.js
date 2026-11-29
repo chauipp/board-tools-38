@@ -6,7 +6,7 @@ import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
 import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, gameDesignTemplate, nextStatusIdFor } from "../board-templates.js";
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
-import { boardPayload, pickBoardContent, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
+import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
 
@@ -94,7 +94,7 @@ router.get("/:id", asyncRoute(async (req, res) => {
 }, "Không đọc được dữ liệu board."));
 
 router.put("/:id", asyncRoute(async (req, res) => {
-  const found = await loadBoardWithRole(req, res, "editor", `${AUTH_FIELDS_VERSIONED} recentSaveIds`);
+  const found = await loadBoardWithRole(req, res, "editor", `${AUTH_FIELDS_VERSIONED} recentSaveIds recentSaveAt`);
   if (!found) return;
 
   // Cú này đã được ghi rồi (R5-1, Codex vòng 5): client gửi lại đúng cú PUT
@@ -151,17 +151,26 @@ router.put("/:id", asyncRoute(async (req, res) => {
   // thì người đang cầm mốc đó ghi đè được lần lưu thứ hai mà không ai hay.
   const updatedAt = nextUpdatedAt(current);
   const recentSaveIds = saveId ? [...known, saveId].slice(-MAX_RECENT_SAVE_IDS) : known;
+  // Mốc ngay trước lần lưu này, đi cặp với mã của nó (R5-7 a).
+  const savedAfter = current ? new Date(current) : new Date(0);
+  const knownAt = Array.isArray(found.board.recentSaveAt) ? found.board.recentSaveAt : [];
+  const recentSaveAt = saveId ? [...knownAt, savedAfter].slice(-MAX_RECENT_SAVE_IDS) : knownAt;
   const written = await Board.findOneAndUpdate(
     conditional ? { _id: found.board._id, updatedAt: current } : { _id: found.board._id },
     {
       ...gameDesign, ...content, view, updatedAt,
       // Ghi mã trong CÙNG lệnh với nội dung: board có nội dung của cú này thì
       // cũng có mã của nó, không có khe nào ở giữa.
-      ...(saveId ? { $push: { recentSaveIds: { $each: [saveId], $slice: -MAX_RECENT_SAVE_IDS } } } : {})
+      ...(saveId ? {
+        $push: {
+          recentSaveIds: { $each: [saveId], $slice: -MAX_RECENT_SAVE_IDS },
+          recentSaveAt: { $each: [savedAfter], $slice: -MAX_RECENT_SAVE_IDS }
+        }
+      } : {})
     },
     // Đọc lại danh sách mã SAU khi ghi (R6-1): gói phát đi phản ánh đúng DB, kể
     // cả mã của cú PUT không mốc nào chen vào giữa lúc đọc và lúc ghi.
-    { new: true, projection: { _id: 1, recentSaveIds: 1 } }
+    { new: true, projection: { _id: 1, recentSaveIds: 1, recentSaveAt: 1 } }
   );
   if (!written && conditional) {
     const fresh = await Board.findById(req.params.id);
@@ -178,6 +187,7 @@ router.put("/:id", asyncRoute(async (req, res) => {
     ...gameDesign, ...content,
     // Board cũ (chưa có field) hoặc model giả trong test: dùng danh sách đã tính.
     recentSaveIds: Array.isArray(written?.recentSaveIds) ? written.recentSaveIds : recentSaveIds,
+    recentSaveFrom: recentSaveFromOf(Array.isArray(written?.recentSaveAt) ? written : { recentSaveAt }),
     updatedAt: updatedAt.toISOString()
   };
   await broadcastBoardUpdate(req, found.board._id, payload, clientId);
