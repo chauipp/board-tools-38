@@ -129,17 +129,23 @@ export function useNodeMedia({
       window.alert(msg);
       return;
     }
-    const current = boardRef.current;
-    if (!current) return;
-    const id = current.nextNodeId;
-    const node = {
-      id, title: pdf.name, desc: "", tagId: null, statusId: null,
-      x: pos.x, y: pos.y, w: 420, pdfH: 500,
-      pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
-    };
-    const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
-    store.commit(next, { from: current });
-    setSelectedIds(new Set([id]));
+    // Giữ như trước khi chuyển sang api.js: lỗi lúc dựng thẻ sau khi tải xong
+    // cũng báo bằng alert, không thành promise bị từ chối mà không ai bắt.
+    try {
+      const current = boardRef.current;
+      if (!current) return;
+      const id = current.nextNodeId;
+      const node = {
+        id, title: pdf.name, desc: "", tagId: null, statusId: null,
+        x: pos.x, y: pos.y, w: 420, pdfH: 500,
+        pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
+      };
+      const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
+      store.commit(next, { from: current });
+      setSelectedIds(new Set([id]));
+    } catch {
+      window.alert(t`Không thể tải PDF lên.`);
+    }
   }
 
   // Kéo góc ảnh đổi bề rộng thẻ (node.w); chiều cao ảnh theo tỉ lệ. Cùng

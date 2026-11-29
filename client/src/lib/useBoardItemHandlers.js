@@ -6,7 +6,6 @@ import { useStableHandlers } from "./useStableHandlers.js";
 export function useBoardItemHandlers({
   cardDragClickGuardRef, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite
 }) {
-
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
   // lib/useStableHandlers.js): mỗi khoá gọi xuyên tới bản mới nhất của hàm.
   const cardHandlers = useStableHandlers({

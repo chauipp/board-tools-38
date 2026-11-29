@@ -10,7 +10,6 @@ import { createWheelReader } from "./pointer-input.js";
 export function useBoardRefs({
   frameCardSize, selectedIds, socket
 }) {
-
   const treeSizeRef = useRef(frameCardSize);
   const viewportRef = useRef(null);
   const canvasRef = useRef(null);

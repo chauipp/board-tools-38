@@ -9,7 +9,6 @@ import { loadWheelMode, saveWheelMode } from "./pointer-input.js";
 // nhập/xuất, nhập nhanh, kích thước khung nhìn. Không có logic nào ở đây — chỉ
 // là chỗ chứa. Trước nằm trong IdeaMap.jsx.
 export function useBoardUiState() {
-
   const [editingId, setEditingId] = useState(null);
   const [ioOpen, setIoOpen] = useState(false);
   const [ioMode, setIoMode] = useState("export");

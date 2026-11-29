@@ -9,7 +9,6 @@ import { EMPTY_SET } from "./board-constants.js";
 export function useEdgeLayerHandlers({
   board, setHoveredEdgeId, setColorMenu, setCommentsFor, setEdgeMenu, setDesignEditId, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds
 }) {
-
   const onEdgeEnter = useMemo(() => (id) => setHoveredEdgeId(id), []);
 
   const onEdgeLeave = useMemo(() => (id) => setHoveredEdgeId((cur) => (cur === id ? null : cur)), []);
