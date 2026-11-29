@@ -48,6 +48,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
 | [#11](https://github.com/chauipp/board-tools-38/pull/11) | D-1: hợp nhất tài liệu theo dõi | `d6201a6` | `main` | Đã merge `71d96d5` | — |
 | [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | Đã merge `48b4f6c` | Hai test R12-12 v2 đạt; CI PR và main đạt. |
+| [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12 | `e314e65` + commit ghi số PR | `main` | Mở, chờ CI và chủ dự án merge | — |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -541,3 +542,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 22:08 | Codex | #4–#12 | Đối chiếu sau merge, cập nhật mục 1–4 và 7 | Chuyển 16 phát hiện sang 4.2 kèm SHA và bằng chứng; giữ R5-7(a), R4-5(a–c) và các P3 ở 4.1. Main ở 48b4f6c; r3-trial còn 10 file sửa tay. |
 | 2026-11-29 22:10 | Claude | #4–#12 | Đối chiếu bản dọn tracker của Codex (22:08) | Đúng: 4.1 còn 10 mục P3 (R5-7(a), R4-5 a–c, M-2, M-3, M-4, P-1, P-2, P-3, L-1, L-2); 4.2 có thêm 16 mục (R12-1..R12-12, R5-3, R5-5, R5-7(b), D-1), không mất dòng đóng cũ nào; mục 2, 3, 7 khớp `main` `48b4f6c`. `git diff --check` đạt. Chưa commit |
 | 2026-11-29 22:11 | Claude | tài liệu | Commit bản dọn tracker sau #12 (của Codex 22:08 và dòng đối chiếu của Claude) lên nhánh `docs/tracker-after-pr12`; push; mở PR tài liệu | Chỉ `docs/refactor-tracking.md`. `git diff --check` đạt. Merge do chủ dự án bấm |
+| 2026-11-29 22:12 | Claude | #13 | Mở PR tài liệu [#13](https://github.com/chauipp/board-tools-38/pull/13) từ `docs/tracker-after-pr12` (`e314e65`); ghi #13 vào bảng mục 1 | Chỉ `docs/refactor-tracking.md`, không đổi code. Chờ CI; merge do chủ dự án bấm |
