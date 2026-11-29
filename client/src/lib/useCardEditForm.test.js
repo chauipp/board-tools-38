@@ -27,8 +27,10 @@ after(() => {
 
 function setup() {
   const frames = [];
+  let current = null;
   function Probe({ node, editing }) {
     const form = useCardEditForm(node, editing);
+    current = form;
     React.useLayoutEffect(() => {
       frames.push({ editing, title: form.title, desc: form.desc, statusId: form.statusId, origin: form.origin });
     });
@@ -36,7 +38,9 @@ function setup() {
   }
   const root = createRoot(document.getElementById("root"));
   const render = (node, editing) => act(() => root.render(React.createElement(Probe, { node, editing })));
-  return { frames, render, unmount: () => act(() => root.unmount()) };
+  // Gõ vào ô tên như người dùng (onChange gọi setTitle).
+  const type = (text) => act(() => current.setTitle(text));
+  return { frames, render, type, unmount: () => act(() => root.unmount()) };
 }
 
 test("mở ô sửa sau khi thẻ đổi tên: khung hình đầu đã có tên mới", async () => {
@@ -69,10 +73,15 @@ test("thẻ gắn kết ở chế độ sửa: desc thiếu thành chuỗi rỗn
 });
 
 test("đang sửa thì thẻ đổi ở nơi khác không ghi đè chữ đang gõ", async () => {
-  const { frames, render, unmount } = setup();
+  const { frames, render, type, unmount } = setup();
   await render({ id: 3, title: "A", desc: "" }, true);
+  // Gõ bản nháp TRƯỚC khi nhận tên mới: nếu form nạp lại theo thẻ thì ô sẽ
+  // về "B…" hoặc "A", không còn là "Nháp".
+  await type("Nháp");
+  assert.equal(frames.at(-1).title, "Nháp");
   await render({ id: 3, title: "B (người kia)", desc: "" }, true);
-  assert.equal(frames.at(-1).title, "A");
+  assert.equal(frames.at(-1).title, "Nháp");
+  // origin vẫn là giá trị lúc mở ô, để lưu chỉ gửi trường mình đổi.
   assert.equal(frames.at(-1).origin.title, "A");
   await unmount();
 });
