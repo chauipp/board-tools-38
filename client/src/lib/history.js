@@ -1,4 +1,4 @@
-import { applyStep, remapBoard, hasRemap } from "./rebase.js";
+import { applyStep, remapBoard, hasRemap, COLLECTIONS } from "./rebase.js";
 
 // Lịch sử hoàn tác / làm lại của bảng, dạng hàm thuần trên
 // `{ past, future, nudgeBase }`. Trước nằm rải trong IdeaMap.jsx (state
@@ -127,6 +127,19 @@ function effective(step) {
     }
   }
   return { before, after };
+}
+
+// Mọi id có trong lịch sử, theo bộ sưu tập (lib/save-queue.js: localIds).
+export function historyIds(h) {
+  const out = {};
+  for (const { key } of COLLECTIONS) out[key] = new Set();
+  const add = (board) => {
+    if (!board) return;
+    for (const { key } of COLLECTIONS) for (const o of board[key] || []) if (o && Number.isFinite(o.id)) out[key].add(o.id);
+  };
+  for (const s of [...h.past, ...h.future]) { add(s.before); add(s.after); }
+  add(h.nudgeBase);
+  return out;
 }
 
 // Lùi một bước. `current` là bản đang hiển thị. Trả null khi không có gì để

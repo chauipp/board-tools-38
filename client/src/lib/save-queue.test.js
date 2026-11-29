@@ -265,7 +265,7 @@ test("với rebaseBoard thật: thẻ từ xa và cú nhích đang chờ đều 
 // (hoặc không mốc) → ghi đè và cấp mốc mới. Timer do test điều khiển.
 // Mốc dạng thời gian ISO như server thật (updatedAt), tăng dần theo phiên bản.
 const iso = (v) => new Date(Date.UTC(2026, 0, 1, 0, 0, v)).toISOString();
-async function realRebaseHarness(initial, { failRebaseOnce = false } = {}) {
+async function realRebaseHarness(initial, { failRebaseOnce = false, localIds = null, onLocalIdsTaken = null, onAdopt = null } = {}) {
   const { rebaseBoardDetailed } = await import("./rebase.js");
   let failRebase = failRebaseOnce;
   let beforePut = null; // người khác chen vào ngay trước mỗi PUT của mình
@@ -305,12 +305,13 @@ async function realRebaseHarness(initial, { failRebaseOnce = false } = {}) {
       if (failRebase) { failRebase = false; return null; }
       return rebaseBoardDetailed(...args);
     },
-    adopt: (m) => { adopted.push(m); display = m; },
+    adopt: (m, plan) => { adopted.push(m); display = m; onAdopt?.(m, plan); },
     getBase: () => base, setBase: (b) => { base = b; },
     getStamp: () => stamp, setStamp: (s) => { stamp = s; },
     setTimer: (fn) => { timers.push(fn); return timers.length; },
     clearTimer: (id) => { timers[id - 1] = null; },
-    onState: (st) => states.push(st.error)
+    onState: (st) => states.push(st.error),
+    localIds, onLocalIdsTaken
   });
   return {
     q, puts, adopted, timers, states,
@@ -1202,4 +1203,126 @@ test("R12-8 (họ hàng): PUT Undo mất phản hồi nhưng server đã ghi —
   await settle(20);
   assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x, n.y]), [["B", 0, 0], ["Hai", 50, 5]]);
   assert.deepEqual(Object.keys(u.fx.fields || {}), [], "bước Undo không bị ghi nhầm là không áp được");
+});
+
+// ── Review #12 vòng 5 (Codex, aa7d3cf) ──────────────────────────────────────
+test("R12-9: Undo khi PUT của thao tác gốc còn chờ, peer chỉ dời thẻ 2 — Redo hiện và lưu B, thẻ 2 giữ x=99", async () => {
+  const H = await import("./history.js");
+  const n1 = (title) => ({ id: 1, title, x: 0, y: 0 });
+  const n2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const a = boardOf([n1("A"), n2], { nextNodeId: 3 });
+  const b = boardOf([n1("B"), n2], { nextNodeId: 3 });
+  const h = await realRebaseHarness(a);
+  let hist = H.seal(H.record(H.emptyHistory(), a), b);
+  const release = h.holdNext();
+  h.q.saveNow(b);
+  await settle(5);
+  const u = H.undo(hist, b);
+  hist = u.history;
+  h.q.saveNow(u.board, { guard: { from: b, to: u.board, fx: u.fx } });
+  h.remoteSave((s) => ({ ...s, nodes: s.nodes.map((n) => (n.id === 2 ? { ...n, x: 99 } : n)) }));
+  release();
+  await settle(40);
+  assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]), [["A", 0], ["Hai", 99]]);
+  const cur = h.display();
+  const r = H.redo(hist, cur);
+  assert.equal(r.board.nodes[0].title, "B", "Redo hiện B");
+  h.q.saveNow(r.board, { guard: { from: cur, to: r.board, fx: r.fx } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.title, n.x]), [["B", 0], ["Hai", 99]]);
+});
+
+test("R12-9 (họ hàng): tạo thẻ khi PUT còn chờ rồi Undo, peer lưu việc khác — Redo dựng lại thẻ", async () => {
+  const H = await import("./history.js");
+  const n2 = { id: 2, title: "Hai", x: 0, y: 0 };
+  const start = boardOf([n2], { nextNodeId: 3 });
+  const mine = boardOf([n2, { id: 3, title: "Mới", x: 0, y: 0 }], { nextNodeId: 4 });
+  const h = await realRebaseHarness(start);
+  let hist = H.seal(H.record(H.emptyHistory(), start), mine);
+  const release = h.holdNext();
+  h.q.saveNow(mine);
+  await settle(5);
+  const u = H.undo(hist, mine);
+  hist = u.history;
+  h.q.saveNow(u.board, { guard: { from: mine, to: u.board, fx: u.fx } });
+  h.remoteSave((s) => ({ ...s, nodes: s.nodes.map((n) => ({ ...n, x: 99 })) }));
+  release();
+  await settle(40);
+  assert.deepEqual(h.server().nodes.map((n) => n.id), [2]);
+  const cur = h.display();
+  const r = H.redo(hist, cur);
+  h.q.saveNow(r.board, { guard: { from: cur, to: r.board, fx: r.fx } });
+  await settle(20);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.x]).sort(), [[2, 99], [3, 0]]);
+});
+
+// ── R12-10 (Claude, giả lập có phép kiểm ngữ nghĩa) ─────────────────────────
+// Lịch sử thật nối vào hàng đợi như store làm: adopt chốt lịch sử, thay màn
+// hình, dời id theo plan; id trong lịch sử bị lấy thì dời (localIds).
+async function historyHarness(initial) {
+  const H = await import("./history.js");
+  const box = { h: H.emptyHistory(), screen: initial };
+  const h = await realRebaseHarness(initial, {
+    localIds: () => H.historyIds(box.h),
+    onLocalIdsTaken: (plan) => { box.h = H.remapHistory(box.h, plan); },
+    onAdopt: (m, plan) => { box.h = H.seal(box.h, box.screen); box.screen = m; if (plan) box.h = H.remapHistory(box.h, plan); }
+  });
+  const act = {
+    commit(next) { box.h = H.record(box.h, box.screen); box.screen = next; h.q.saveNow(next); },
+    undo() {
+      const u = H.undo(box.h, box.screen);
+      if (!u) return false;
+      const cur = box.screen; box.h = u.history; box.screen = u.board;
+      h.q.saveNow(u.board, { guard: { from: cur, to: u.board, fx: u.fx } });
+      return true;
+    }
+  };
+  return { h, box, act };
+}
+
+const card = (id, title, x = 0) => ({ id, title, x, y: 0 });
+
+test("R12-10: thẻ mình vừa bị cấp lại id ở cú PUT đang bay — Undo sau đó dựng lại đúng thẻ của mình, không đụng thẻ người kia", async () => {
+  const { h, box, act } = await historyHarness(boardOf([], { nextNodeId: 1 }));
+  const release = h.holdNext();
+  act.commit(boardOf([card(1, "Mine")], { nextNodeId: 2 }));          // PUT bay, bị giữ
+  await settle(5);
+  act.commit(boardOf([], { nextNodeId: 2 }));                          // xoá (xếp hàng)
+  h.remoteSave((b) => ({ ...b, nodes: [card(1, "Peer", 50)], nextNodeId: 2 }));
+  release();
+  await settle(40);
+  // Cú tạo thẻ gửi lại với id mới, cú xoá xoá đúng thẻ đó; thẻ 1 của người kia còn.
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title, n.x]), [[1, "Peer", 50]]);
+  assert.ok(act.undo(), "còn bước để Undo");                           // Undo việc xoá
+  await settle(20);
+  const nodes = h.server().nodes.map((n) => [n.id, n.title, n.x]).sort();
+  assert.deepEqual(nodes.map((n) => n.slice(1)).sort(), [["Mine", 0], ["Peer", 50]], "dựng lại thẻ của mình: " + JSON.stringify(nodes));
+  assert.deepEqual(h.server().nodes.find((n) => n.title === "Peer").id, 1);
+  assert.deepEqual(box.screen.nodes.map((n) => n.title).sort(), ["Mine", "Peer"]);
+});
+
+test("R12-10: thẻ tạo rồi dời rồi xoá trước khi kịp lưu, người kia được cấp đúng id đó — Undo không dời/xoá thẻ người kia", async () => {
+  const start = boardOf([card(1, "Có sẵn")], { nextNodeId: 2 });
+  const { h, box, act } = await historyHarness(start);
+  const release = h.holdNext();
+  act.commit(boardOf([card(1, "Có sẵn", 5)], { nextNodeId: 2 }));       // PUT bay, bị giữ
+  await settle(5);
+  act.commit(boardOf([card(1, "Có sẵn", 5), card(2, "X")], { nextNodeId: 3 }));
+  act.commit(boardOf([card(1, "Có sẵn", 5), card(2, "X", 30)], { nextNodeId: 3 }));
+  act.commit(boardOf([card(1, "Có sẵn", 5)], { nextNodeId: 3 }));       // xoá X — X chưa từng lên server
+  h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, card(2, "Peer", 70)], nextNodeId: 3 }));
+  release();
+  await settle(40);
+  assert.deepEqual(h.server().nodes.map((n) => [n.id, n.title, n.x]), [[1, "Có sẵn", 5], [2, "Peer", 70]]);
+  act.undo();                                                          // Undo xoá X
+  await settle(20);
+  act.undo();                                                          // Undo dời X
+  await settle(20);
+  const peer = h.server().nodes.filter((n) => n.title === "Peer");
+  assert.deepEqual(peer.map((n) => [n.id, n.x]), [[2, 70]], "thẻ người kia nguyên vẹn: " + JSON.stringify(h.server().nodes));
+  const x = h.server().nodes.filter((n) => n.title === "X");
+  assert.equal(x.length, 1, "X được dựng lại đúng một bản");
+  assert.notEqual(x[0].id, 2);
+  assert.equal(x[0].x, 0, "Undo dời X rơi vào X");
+  assert.deepEqual(box.screen.nodes.map((n) => n.title).sort(), ["Có sẵn", "Peer", "X"]);
 });

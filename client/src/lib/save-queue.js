@@ -1,4 +1,4 @@
-import { combinePlans, reservePlan } from "./rebase.js";
+import { COLLECTIONS, combinePlans, reservePlan } from "./rebase.js";
 
 // Hàng đợi lưu board: một cú PUT bay tại một thời điểm, 409 thì ghép lại
 // (rebase) rồi thử tiếp, ghép hỏng thì gác bản nháp lại chứ không ghi đè. Trước nằm trong IdeaMap.jsx
@@ -74,7 +74,12 @@ export function createSaveQueue({
   maxTries = MAX_REBASE_TRIES,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
-  makeSaveId = defaultSaveId
+  makeSaveId = defaultSaveId,
+  // Id đang nằm trong lịch sử hoàn tác: () => ({ [bộ sưu tập]: Set<id> }).
+  // `onLocalIdsTaken(plan)` nhận bản đồ dời những id trong số đó mà server vừa
+  // cấp cho thứ khác (xem takenScan). Không truyền thì bỏ qua.
+  localIds = null,
+  onLocalIdsTaken = null
 }) {
   let saving = false;
   let pending = null;     // { board, base } | null
@@ -117,6 +122,19 @@ export function createSaveQueue({
   // rebaseBoardDetailed). Bỏ khi một cú PUT gửi SAU
   // bước đó thành công — server đã có nó, và bản nền dời sang đó.
   let guards = [];
+  // Mọi id từng có trong một bản nền (bản server, hoặc bản mình đã lưu thành
+  // công) — tức là đã từng lên server. Chỉ tăng. Guard đọc nó để biết thứ được
+  // Undo dựng lại có phải là thứ đã công bố hay không (lib/rebase.js: guardAdds).
+  const seen = {};
+  for (const { key } of COLLECTIONS) seen[key] = new Set();
+  function markSeen(board) {
+    if (!board) return;
+    for (const { key } of COLLECTIONS) for (const id of idSet(board, key)) seen[key].add(id);
+  }
+  function adoptBase(board) {
+    markSeen(board);
+    setBase(board);
+  }
 
   // `inherit`: bản đồ đổi id của bản cũ hơn trên cùng `server` (lib/rebase.js).
   function doRebase(server, base, next, inherit = null) {
@@ -147,6 +165,71 @@ export function createSaveQueue({
     }
   }
 
+  // Id của thứ mình tạo rồi xoá TRƯỚC KHI nó kịp lên server (R12-10): thứ đó
+  // không nằm trong bản chờ nào, nên không phép ghép nào đổi id cho nó, nhưng
+  // lịch sử hoàn tác vẫn nhớ nó dưới id cũ. Server có thể cấp đúng id đó cho
+  // thẻ của người khác; khi ấy Undo "dựng lại / dời / đổi tên thẻ X" rơi vào
+  // thẻ của người kia. Mỗi lần nhận một bản server mới làm nền, tìm những id
+  // như thế: có trong lịch sử, server vừa có, bản nền trước chưa có, và không
+  // thuộc bản chờ nào của mình (thứ trong bản chờ đã được phép ghép lo). Gọi
+  // TRƯỚC khi ghép (cần bản chờ và nền cũ); takenFinish chọn id mới SAU khi
+  // ghép (cần các id đích của phép ghép để không trùng).
+  function takenScan(server, extraBoards = []) {
+    if (!localIds || !server) return null;
+    const ids = localIds();
+    if (!ids) return null;
+    const prev = getBase();
+    markSeen(prev);
+    const boards = [...extraBoards, stalled?.board, pending?.board, timerEntry?.board, ...unknown.map((u) => u.board)].filter(Boolean);
+    // Ứng viên: id chỉ còn trong lịch sử — chưa từng lên server (`seen`), không
+    // ở bản nền, không thuộc bản chờ nào (thứ trong bản chờ đã có phép ghép lo).
+    const cands = {};
+    for (const { key } of COLLECTIONS) {
+      const mine = ids[key];
+      if (!mine || !mine.size) continue;
+      const inBase = idSet(prev, key);
+      const inQueue = new Set();
+      for (const b of boards) for (const id of idSet(b, key)) inQueue.add(id);
+      const xs = [...mine].filter((x) => !inBase.has(x) && !inQueue.has(x) && !seen[key].has(x));
+      if (xs.length) cands[key] = xs;
+    }
+    return Object.keys(cands).length ? { cands, ids, server, boards } : null;
+  }
+
+  // Trong các ứng viên, id nào vừa bị lấy — server có nó (người kia được cấp),
+  // hoặc phép ghép của chính mình vừa cấp nó cho thứ khác (id đích trong
+  // `plans`) — thì cấp id mới, báo cho lịch sử (onLocalIdsTaken), và nâng bộ
+  // đếm của bản sắp hiện lên `shown` để lần tạo sau không cấp lại id mới đó.
+  // Gọi TRƯỚC khi lịch sử nhận bản đồ của phép ghép (adopt/onPlan): dời id cũ
+  // ra chỗ khác trước, rồi mới đổi thứ khác sang id đó. Trả về bản đã nâng.
+  function takenFinish(scan, shown, plans = []) {
+    if (!scan) return shown;
+    const plan = {};
+    const out = shown ? { ...shown } : shown;
+    for (const { key, counter } of COLLECTIONS) {
+      const xs = scan.cands[key];
+      if (!xs) continue;
+      const onServer = idSet(scan.server, key);
+      const targets = new Set();
+      for (const p of plans) if (p?.[key]) for (const [from, to] of p[key]) if (from !== to) targets.add(to);
+      const hit = xs.filter((x) => onServer.has(x) || targets.has(x));
+      if (!hit.length) continue;
+      let free = Math.max(
+        nextFree(scan.server, key, counter),
+        nextFree(shown, key, counter),
+        ...scan.boards.map((b) => nextFree(b, key, counter)),
+        Math.max(0, ...scan.ids[key]) + 1,
+        ...plans.map((p) => (p?.[key] ? Math.max(0, ...p[key].values()) + 1 : 1))
+      );
+      const m = new Map();
+      for (const x of hit) m.set(x, free++);
+      plan[key] = m;
+      if (out) out[counter] = Math.max(Number.isFinite(out[counter]) ? out[counter] : 1, free);
+    }
+    if (Object.keys(plan).length) onLocalIdsTaken?.(plan);
+    return out;
+  }
+
   // Ghép lần lượt các bản chờ, CŨ trước MỚI sau, lên cùng `server`; mỗi bản
   // thừa hưởng bản đồ đổi id của mọi bản trước nó, bắt đầu từ `inherit` (bản đồ
   // của cú đang bay, nếu có). Mỗi bản chờ được dựng trên màn hình, mà màn hình
@@ -162,7 +245,12 @@ export function createSaveQueue({
       onto(entry, r);
       if (!r) continue;
       acc = combinePlans(acc, r.plan);
-      latest = r;
+      // Bản đồ trả ra là bản GỘP của cả chuỗi (kể cả `inherit` — cú đang bay):
+      // màn hình hiện bản mới nhất, nhưng mọi thứ còn cầm id cũ (lịch sử hoàn
+      // tác, thẻ đang sửa) phải dời theo MỌI lần đổi id, không chỉ của bản đó.
+      // Thiếu thì thẻ mình tạo bị cấp lại id ở cú đang bay mà lịch sử vẫn nhớ id
+      // cũ — giờ là thẻ người kia — và Undo dựng lại sai chỗ (R12-10).
+      latest = { ...r, plan: acc };
     }
     return latest;
   }
@@ -226,6 +314,10 @@ export function createSaveQueue({
   // người kia có thể cấp lại id cho thứ mình vừa tạo, và mọi thứ còn cầm id cũ
   // (thẻ đang sửa, vùng chọn) phải dời theo — như adopt ở nhánh 409.
   function rebaseQueued(server, onPlan) {
+    const scan = takenScan(server);
+    // Người gọi tự dời nền sang `server`; ghi nhận id của nó ở đây.
+    markSeen(getBase());
+    markSeen(server);
     noteApplied(server);
     const wasStalled = stalled;
     const latest = requeueOnto(server);
@@ -241,6 +333,7 @@ export function createSaveQueue({
       }
     }
     if (latest && onPlan) onPlan(latest.plan);
+    if (scan) return takenFinish(scan, latest ? latest.board : server, [latest?.plan]);
     return latest ? latest.board : null;
   }
 
@@ -257,9 +350,9 @@ export function createSaveQueue({
 
   // Đưa lên màn hình bản chờ mới nhất, hoặc chính bản server nếu không còn gì
   // chờ. `merge` giữ thẻ đang gõ dở.
-  function show(latest, server) {
-    if (latest) adopt(merge(latest.board, latest.plan), latest.plan);
-    else adopt(merge(server, null), null);
+  function show(latest, server, scan = null) {
+    if (latest) adopt(takenFinish(scan, merge(latest.board, latest.plan), [latest.plan]), latest.plan);
+    else adopt(takenFinish(scan, merge(server, null)), null);
   }
 
   // PUT `flight` vừa thành công và gói giữ lại `remote` mới hơn nó: gói đó là
@@ -267,18 +360,20 @@ export function createSaveQueue({
   // `flight` (chúng mới hơn nó), nên delta của chúng tính từ `flight`, không từ
   // nền cũ — tính từ nền cũ là đắp lại cả thẻ `flight` vừa tạo, ra thẻ trùng.
   function adoptHeldAfterSave(remote, flight) {
+    const scan = takenScan(remote, [flight]);
     const latest = rebaseChain([pending, timerEntry], remote, () => flight, (entry, r) => {
       if (r) entry.board = r.board;
       entry.base = remote;
     });
-    setBase(remote);
-    show(latest, remote);
+    adoptBase(remote);
+    show(latest, remote, scan);
   }
 
   // PUT hỏng (lỗi mạng, không phải 409): server vẫn giữ `remote`, chưa có gì
   // của mình. Đắp toàn bộ phần chưa lưu — tính từ nền cũ — lên `remote`, để bản
   // chờ gửi sau không xoá thay đổi của người kia.
   function adoptHeldAfterFailure(remote, flight, flightBase, retry) {
+    const scan = takenScan(remote, [flight]);
     let latest = requeueOnto(remote);
     if (!latest) {
       // Không còn gì chờ: phần của cú hỏng vẫn phải còn trên màn hình, và được
@@ -287,8 +382,8 @@ export function createSaveQueue({
       latest = doRebase(remote, flightBase, flight);
       stalled = latest ? { board: latest.board, base: remote, retry } : { board: flight, base: flightBase, retry };
     }
-    setBase(remote);
-    show(latest, remote);
+    adoptBase(remote);
+    show(latest, remote, scan);
   }
 
   // Cú lưu hiện tại (kể cả các vòng ghép lại của riêng nó) vừa xong — cho nó
@@ -309,7 +404,14 @@ export function createSaveQueue({
   // chờ gửi đi như thể bước đó áp được vô điều kiện — Undo thứ 21 xoá cả thẻ
   // người kia vừa sửa. Danh sách tự rút lại mỗi khi một PUT chứa chúng thành công.
   function saveNow(next, opts) {
-    if (opts?.guard) guards = [...guards, opts.guard];
+    // Bản nền ban đầu (lúc tải board) do người gọi đặt thẳng: ghi nhận nó ở
+    // đây, trước mọi thao tác có thể cần biết id nào đã từng lên server.
+    markSeen(getBase());
+    // `base`: bản nền lúc bấm, để phân biệt việc của người kia với việc của
+    // chính mình chưa lên server (lib/rebase.js: guardChanges, R12-9).
+    if (opts?.guard) {
+      guards = [...guards, { ...opts.guard, base: getBase(), seen }];
+    }
     cancelTimer();
     enqueue(next, getBase());
   }
@@ -363,7 +465,7 @@ export function createSaveQueue({
         adoptHeldAfterSave(remote, next);
       } else if (!isOlderStamp(res.updatedAt, getStamp())) {
         setStamp(res.updatedAt);
-        setBase(next);
+        adoptBase(next);
         // Bản chờ mới hơn cú vừa lưu, và server giờ giữ đúng cú đó: nền của
         // chúng là `next`. Để nền cũ thì gói board:update kế tiếp sẽ đắp lại cả
         // phần đã lưu (thẻ vừa tạo bị nhân đôi — cùng họ lỗi R3-1).
@@ -411,6 +513,7 @@ export function createSaveQueue({
         const remote = heldRemote;
         heldRemote = null;
         const server = remote && e.board && isOlderStamp(e.board.updatedAt, remote.updatedAt) ? remote : e.board;
+        const scan = server ? takenScan(server, [next]) : null;
         // Một cú lỗi trước đó (cùng nền) thực ra đã được ghi — chính nó làm
         // mốc đổi và cú này 409: delta tính từ cú đó, không từ nền cũ (R5-1).
         const applied = server ? noteApplied(server) : null;
@@ -427,9 +530,9 @@ export function createSaveQueue({
             const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
             stalled = { board: rebased.board, base: server };
             setStamp(server.updatedAt);
-            setBase(server);
-            if (latest) adopt(merge(latest.board, latest.plan), latest.plan);
-            else adopt(merge(rebased.board, rebased.plan), rebased.plan);
+            adoptBase(server);
+            if (latest) adopt(takenFinish(scan, merge(latest.board, latest.plan), [rebased.plan, latest.plan]), latest.plan);
+            else adopt(takenFinish(scan, merge(rebased.board, rebased.plan), [rebased.plan]), rebased.plan);
           } else {
             // Ghép hỏng: giữ nguyên bản nháp trên nền cũ. Mốc lùi về đúng mốc
             // của nền đó (gói giữ lại, nếu có, đã bị bỏ), để cú PUT sau 409 và
@@ -448,11 +551,11 @@ export function createSaveQueue({
         // với cùng bản đồ đổi id mà cú sắp gửi lại dùng (R4-1).
         const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
         setStamp(server.updatedAt);
-        setBase(server);
+        adoptBase(server);
         // Màn hình hiện bản MỚI NHẤT: bản ghép cộng những gì người dùng làm
         // trong lúc chờ, chứ không lùi về bản ghép của riêng cú đang bay.
-        if (latest) adopt(merge(latest.board, latest.plan), latest.plan);
-        else adopt(merged, rebased.plan);
+        if (latest) adopt(takenFinish(scan, merge(latest.board, latest.plan), [rebased.plan, latest.plan]), latest.plan);
+        else adopt(takenFinish(scan, merged, [rebased.plan]), rebased.plan);
         send(prepare(merged), tries + 1, sentGuards);
       });
   }
@@ -465,6 +568,7 @@ export function createSaveQueue({
   }
 
   function saveDebounced(next, ms = 500) {
+    markSeen(getBase());
     if (timer) clearTimer(timer);
     timerEntry = { board: next, base: getBase() };
     timer = setTimer(fireTimer, ms);
@@ -496,6 +600,20 @@ export function createSaveQueue({
 // - "retry": chắc chắn chưa ghi nhưng nên thử lại — 429.
 // - "rejected": server từ chối hẳn — 400, 403, 404, 413… Gửi lại y như cũ chỉ bị
 //   từ chối tiếp: giữ bản nháp, báo lỗi, đợi người dùng.
+function idSet(board, key) {
+  const list = board && Array.isArray(board[key]) ? board[key] : [];
+  const out = new Set();
+  for (const o of list) if (o && Number.isFinite(o.id)) out.add(o.id);
+  return out;
+}
+
+// Id nhỏ nhất chắc chắn chưa ai dùng theo `board`: trên bộ đếm và trên mọi id.
+function nextFree(board, key, counter) {
+  if (!board) return 1;
+  const c = Number.isFinite(board[counter]) ? board[counter] : 1;
+  return Math.max(c, Math.max(0, ...idSet(board, key)) + 1);
+}
+
 export function failureKind(e) {
   if (e?.code === "READ_ONLY") return "rejected";
   const status = e?.status;

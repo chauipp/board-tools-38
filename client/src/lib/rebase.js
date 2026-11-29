@@ -436,17 +436,13 @@ export function rebaseBoardDetailed(server, base, next, inherit = null, guards =
     let guarded = { ...out };
     let guardedPlan = plan;
     const notes = [];
-    // Các bước được xét THEO THỨ TỰ, mỗi bước trên bản server cộng kết quả các
-    // bước trước nó của chính mình (R12-8): Undo hai lần A → B → C về A thì
-    // bước thứ hai (B → A) phải so với B — bản mà bước thứ nhất vừa đưa về —
-    // chứ không với C trên server, kẻo nó bị coi là "người kia đã đổi".
-    // Phần dựng lại thì vẫn so với server thật: nó hỏi server ĐÃ có id đó chưa.
-    let view = server;
-    for (const g of guards) {
-      guardChanges(guarded, view, g, notes);
+    // Mỗi bước so với bản server thật; guardChanges phân biệt việc của người
+    // kia với việc của chính mình chưa lên server nhờ bản nền lúc bấm và các
+    // bước đứng trước nó (R12-8, R12-9).
+    guards.forEach((g, i) => {
+      guardChanges(guarded, server, g, notes, guards.slice(0, i));
       ({ board: guarded, plan: guardedPlan } = guardAdds(guarded, guardedPlan, server, g, notes));
-      view = applyStep(view, g.from, g.to) || view;
-    }
+    });
     pruneOrphans(guarded);
     if (isSaneBoard(guarded)) return { board: guarded, plan: guardedPlan, notes };
   }
@@ -609,21 +605,39 @@ function insertNear(list, item, ref) {
 }
 
 // Phần bỏ đi và phần đổi trường của bước. Sửa `out` tại chỗ.
-function guardChanges(out, server, guard, notes) {
-  const { from, to } = guard;
+//
+// "Người kia đã đổi" một chỗ nghĩa là giá trị trên server khác MỌI giá trị mà
+// chính mình từng có ở chỗ đó trước bước này: `from`, `guard.base` (bản nền lúc
+// bấm), và các trạng thái của những bước hoàn tác/làm lại trước nó (`prior`:
+// from, to, base của từng bước). Server có thể đang giữ bất kỳ giá trị nào
+// trong số đó tuỳ cú lưu nào của mình đã vào:
+// - R12-9: PUT đổi tên A → B còn đang bay khi bấm Undo về A — server vẫn A,
+//   bằng bản nền;
+// - R12-8: Undo hai lần C → B → A trước 409 — server vẫn C, bằng `from` của
+//   bước trước;
+// - cú PUT dời thẻ (x=9) của mình vào SAU khi đã bấm Undo việc dời rồi Undo
+//   việc tạo thẻ — server x=9, bằng `from` của bước Undo việc dời.
+// Không có `base`/`prior` (người gọi cũ) thì chỉ so với `from`.
+function guardChanges(out, server, guard, notes, prior = []) {
+  const { from, to, base } = guard;
+  const own = [base, ...prior.flatMap((p) => [p.from, p.to, p.base])].filter(Boolean);
   for (const { key } of COLLECTIONS) {
     const F = byId(listOf(from, key));
     const T = byId(listOf(to, key));
     const S = byId(listOf(server, key));
+    const G = base ? byId(listOf(base, key)) : null;
+    const O = own.map((b) => byId(listOf(b, key)));
+    const ownItems = (id) => O.map((m) => m.get(id)).filter(Boolean);
     let list = listOf(out, key);
     let copied = false;
     const edit = () => { if (!copied) { list = list.slice(); copied = true; } return list; };
     for (const [id, f] of F) {
       if (T.has(id)) continue;
       const s = S.get(id);
-      // Server không còn nó (người kia đã xoá): bước này không bỏ được gì.
-      if (!s) { notes.push({ guard, key, id }); continue; }
-      if (untouched(s, f) || list.some((o) => o.id === id)) continue;
+      // Server không còn nó: người kia đã xoá (bước này không bỏ được gì), hoặc
+      // nó là thứ mình tạo mà chưa lên server (bản nền cũng không có).
+      if (!s) { if (!G || G.has(id)) notes.push({ guard, key, id }); continue; }
+      if (untouched(s, f) || ownItems(id).some((o) => untouched(s, o)) || list.some((o) => o.id === id)) continue;
       // Người kia đã đổi nó sau mình: giữ bản server, đúng chỗ trên server.
       insertNear(edit(), s, listOf(server, key));
       notes.push({ guard, key, id });
@@ -635,17 +649,18 @@ function guardChanges(out, server, guard, notes) {
       const i = list.findIndex((o) => o.id === id);
       if (i < 0) continue;
       const cur = list[i];
+      const mine = [f, ...ownItems(id)];
       let next = cur;
       for (const k of new Set([...Object.keys(f), ...Object.keys(t)])) {
         if (k === "id") continue;
         const inF = hasOwn(f, k);
         const inT = hasOwn(t, k);
         if (inF && inT && same(f[k], t[k])) continue;
-        const serverAsFrom = inF ? hasOwn(s, k) && same(s[k], f[k]) : s[k] == null;
+        const asMine = mine.some((o) => (hasOwn(o, k) ? hasOwn(s, k) && same(s[k], o[k]) : s[k] == null));
         // Chỉ khi bản gửi đi còn đúng giá trị bước này đặt: thao tác mới hơn
         // của chính mình thì giữ.
         const stillAsTo = inT ? hasOwn(cur, k) && same(cur[k], t[k]) : cur[k] == null;
-        if (serverAsFrom) continue;
+        if (asMine) continue;
         // Người kia đã đổi trường này: bước không áp được nó (R12-7) — chiều
         // ngược lại cũng không được đụng tới nó.
         notes.push({ guard, key, id, field: k });
@@ -662,7 +677,7 @@ function guardChanges(out, server, guard, notes) {
     const f = from[k] ?? null;
     const t = to[k] ?? null;
     const s = server[k] ?? null;
-    if (same(f, t) || same(s, f)) continue;
+    if (same(f, t) || same(s, f) || own.some((b) => same(s, b[k] ?? null))) continue;
     notes.push({ guard, key: null, id: null, field: k });
     if (!same(out[k] ?? null, t)) continue;
     out[k] = server[k];
@@ -695,6 +710,11 @@ function guardAdds(out, plan, server, guard, notes) {
       if (F.has(t.id)) continue;
       const nid = moved.get(t.id);
       if (nid === undefined || nid === t.id) continue;
+      // Chỉ thứ ĐÃ TỪNG lên server mới chắc là "chính nó": id chưa từng lên
+      // server (thứ mình tạo, cú lưu chưa kịp vào) thì server có thể đã cấp nó
+      // cho thứ khác — khi đó để phép ghép cấp id mới như mọi thứ mới (R12-10).
+      // `guard.seen` (lib/save-queue.js) là mọi id từng có trong một bản nền.
+      if (guard.seen && !guard.seen[key]?.has(t.id)) continue;
       if (S.has(t.id)) {
         const copy = here.get(nid);
         if (copy && here.has(t.id) && !untouched({ ...copy, id: t.id }, t)) {

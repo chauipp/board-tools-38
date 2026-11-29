@@ -5,7 +5,7 @@ import { arrangeLockedTrees } from "./locked-tree.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
 import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
-import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge, seal as sealStep, remapHistory } from "./history.js";
+import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge, seal as sealStep, remapHistory, historyIds } from "./history.js";
 
 // Một cửa ghi board cho IdeaMap: tải board, giữ `board` + `boardRef` khớp nhau,
 // hàng đợi lưu (save-queue.js), lịch sử hoàn tác (history.js), áp board:update
@@ -99,7 +99,11 @@ export function useBoardStore(boardId) {
       setBase: (b) => { serverBaseRef.current = b; },
       getStamp: () => lastUpdatedAtRef.current,
       setStamp: (t) => { lastUpdatedAtRef.current = t; },
-      onState: ({ error }) => setSaveError(error)
+      onState: ({ error }) => setSaveError(error),
+      // Lịch sử nhớ thứ mình tạo rồi xoá trước khi kịp lưu, và server cấp id đó
+      // cho thứ khác: dời id trong lịch sử (R12-10, lib/save-queue.js: takenScan).
+      localIds: () => historyIds(historyRef.current),
+      onLocalIdsTaken: (plan) => setHistory(remapHistory(historyRef.current, plan))
     });
   }
   // Đọc roleRef chứ không đọc `role`: saveNow là chốt chặn cuối, nó phải đúng kể
