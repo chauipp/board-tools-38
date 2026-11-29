@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar, contrastInk } from "../lib/badges.js";
 import { cardLevel } from "../lib/card-levels.js";
 import { parseDesc } from "../lib/mdlite.js";
+import { cardEditFields, editedCardFields } from "../lib/card-edit.js";
 import { abTestProgress, acceptanceProgress, balanceMetricsForCard, followUpProgress, gameDesignPreview, hasLiveOps, hasPostLaunchReview, normalizeAnalyticsEvents, normalizeDelivery, normalizeLiveOps, normalizePostLaunchReview } from "../lib/game-design.js";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
@@ -45,6 +46,8 @@ function IdeaCard({
   const [desc, setDesc] = useState(node.desc);
   const [tagId, setTagId] = useState(node.tagId ?? null);
   const [statusId, setStatusId] = useState(node.statusId ?? null);
+  // Giá trị lúc mở ô sửa: khi lưu chỉ gửi trường khác với nó (lib/card-edit.js).
+  const [origin, setOrigin] = useState(() => cardEditFields(node));
   // Giữ phần tử gốc trong state (không phải ref) để effect đo kích thước chạy
   // lại đúng lúc React thay phần tử — chuyển qua/lại chế độ sửa là một cây DOM
   // khác hẳn, ref.current đổi âm thầm còn effect thì không hay biết.
@@ -52,7 +55,9 @@ function IdeaCard({
 
   useEffect(() => {
     if (editing) {
-      setTitle(node.title); setDesc(node.desc); setTagId(node.tagId ?? null); setStatusId(node.statusId ?? null);
+      const start = cardEditFields(node);
+      setOrigin(start);
+      setTitle(start.title); setDesc(start.desc); setTagId(start.tagId); setStatusId(start.statusId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
@@ -91,15 +96,17 @@ function IdeaCard({
   const balanceCount = gameDesign ? balanceMetricsForCard(balance, node.id).length : 0;
   classNames.push(`lv-${level}`);
 
+  const edited = () => editedCardFields(origin, { title, desc, tagId, statusId }, t`Ý tưởng mới`);
+
   function handleEditKeyDown(e) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      h.saveAndNext(node.id, { title: title.trim() || t`Ý tưởng mới`, desc: desc.trim(), tagId, statusId });
+      h.saveAndNext(node.id, edited());
     } else if (e.key === "Enter" && e.currentTarget.tagName === "INPUT") {
       // Enter thường chỉ lưu ở ô tiêu đề (input 1 dòng) — textarea mô tả
       // vẫn cần Enter để xuống dòng.
       e.preventDefault();
-      h.save(node.id, { title: title.trim() || t`Ý tưởng mới`, desc: desc.trim(), tagId, statusId });
+      h.save(node.id, edited());
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -131,7 +138,7 @@ function IdeaCard({
             </select>
           </div>
           <div className="edit-actions">
-            <button className="save-btn" onClick={() => h.save(node.id, { title: title.trim() || t`Ý tưởng mới`, desc: desc.trim(), tagId, statusId })}><Trans>Lưu</Trans></button>
+            <button className="save-btn" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
             <button className="cancel-btn" onClick={h.cancelEdit}><Trans>Hủy</Trans></button>
             {node.image && <button className="cancel-btn" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button>}
           </div>

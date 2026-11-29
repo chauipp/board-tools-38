@@ -31,21 +31,20 @@ export function isStaleUpdate(localUpdatedAt, incomingUpdatedAt) {
   return new Date(incomingUpdatedAt).getTime() <= new Date(localUpdatedAt).getTime();
 }
 
-// Trộn board:update từ người khác vào board hiện tại:
-// - Giữ nguyên đúng 1 thẻ đang được sửa tại chỗ (editingId) — tránh xoá mất chữ
-//   đang gõ dở của chính người xem.
-// - Không nhận view (camera) của gói đến — camera là riêng từng người, không
-//   đồng bộ, và nằm ngoài board (lib/useCamera.js).
-export function mergeRemoteBoard(local, incoming, editingId) {
+// Trộn board:update từ người khác vào board hiện tại. Không nhận view (camera)
+// của gói đến — camera là riêng từng người, không đồng bộ, và nằm ngoài board
+// (lib/useCamera.js).
+//
+// Thẻ đang mở ô sửa cũng nhận bản mới như mọi thẻ khác (M-1 + R3-3). Chữ đang
+// gõ dở không nằm trong board mà trong state của IdeaCard, nên không mất. Trước
+// đây thẻ đó được ghim lại bản local — cả thẻ, rồi bốn trường của form — và
+// chính bản ghim ấy nằm trong board: người kia nhích thẻ hay đổi trạng thái
+// trong lúc mình sửa tên thì lần lưu kế tiếp (kể cả bấm Huỷ rồi làm việc khác)
+// ghi giá trị cũ đè lên của họ. Form giờ chỉ gửi trường người dùng thật sự đổi
+// (lib/card-edit.js).
+export function mergeRemoteBoard(local, incoming) {
   const { view: _remoteView, ...content } = incoming;
-  const merged = { ...local, ...content };
-  if (editingId != null) {
-    const localNode = local.nodes.find((n) => n.id === editingId);
-    if (localNode) {
-      merged.nodes = merged.nodes.map((n) => (n.id === editingId ? localNode : n));
-    }
-  }
-  return merged;
+  return { ...local, ...content };
 }
 
 // Chỉ gửi vị trí/kích thước — KHÔNG BAO GIỜ gửi ảnh/tiêu đề/mô tả. Ảnh nhúng
@@ -159,7 +158,7 @@ function sameGeom(a, b) {
 // hết TTL lại về đúng chỗ. Đó chính là vòng vọng làm thẻ "giật đi giật lại giữa
 // hai vị trí". Chỉ người ĐANG THẬT SỰ kéo mới được phát; người nhận không bao
 // giờ phát lại, nên vòng lặp không thể hình thành.
-export function useLiveSync(socket, boardRef, editingIdRef, lastUpdatedAtRef, applyRemoteBoard) {
+export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard) {
   const [geomOverlay, setGeomOverlay] = useState(EMPTY_MAP);
   const [textOverlay, setTextOverlay] = useState(EMPTY_MAP);
   const socketRef = useRef(socket);
@@ -251,7 +250,7 @@ export function useLiveSync(socket, boardRef, editingIdRef, lastUpdatedAtRef, ap
       if (!local) return;
       if (isStaleUpdate(lastUpdatedAtRef.current, incoming.updatedAt)) return;
       lastUpdatedAtRef.current = incoming.updatedAt;
-      const merged = mergeRemoteBoard(local, incoming, editingIdRef.current);
+      const merged = mergeRemoteBoard(local, incoming);
       applyRemoteBoard(merged);
       setGeomOverlay((prev) => reconcileGeomOverlay(prev, merged));
     }
@@ -267,7 +266,7 @@ export function useLiveSync(socket, boardRef, editingIdRef, lastUpdatedAtRef, ap
       setGeomOverlay(EMPTY_MAP);
       setTextOverlay(EMPTY_MAP);
     };
-  }, [socket, boardRef, editingIdRef, lastUpdatedAtRef, applyRemoteBoard, isLocallyDragged]);
+  }, [socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, isLocallyDragged]);
 
   // Một interval duy nhất, và chỉ chạy khi thật sự có gì để dọn.
   const hasOverlay = geomOverlay.size > 0 || textOverlay.size > 0;

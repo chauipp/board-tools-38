@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
-import { createRelatedGameDesignCard, duplicateGameDesignCard, exportPackage, exportVersion, normalizeGameDesignBrief, normalizeGameDesignFlow, normalizeGameDesignBalance, createGameDesignNode, dependencyAnalysis, gameDesignMarkdown } from "./game-design.js";
+import { createRelatedGameDesignCard, duplicateGameDesignCard, exportVersion, normalizeGameDesignBrief, normalizeGameDesignFlow, normalizeGameDesignBalance, createGameDesignNode, dependencyAnalysis, gameDesignMarkdown } from "./game-design.js";
 import { outlineToMarkdown } from "./outline.js";
+import { boardExport } from "./board-export.js";
 import { CARD_W } from "./board-constants.js";
 import { useLingui } from "@lingui/react/macro";
 
@@ -84,7 +85,7 @@ export function useGameDesignBoard({
   }
 
   function exportVersionedJson() {
-    const payload = board.kind === "game-design" ? exportPackage({ ...board, view, name: boardName }) : { ...board, view };
+    const payload = boardExport(board, view, boardName);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
     a.href = url; a.download = `${board.kind === "game-design" ? "game-design" : "idea-map"}-${exportVersion(board).replace(/[^a-zA-Z0-9]/g, "-")}.json`; a.click(); URL.revokeObjectURL(url);

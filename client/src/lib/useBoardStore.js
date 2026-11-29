@@ -3,7 +3,7 @@ import { createBoardSnapshot, getBoard, restoreBoardSnapshot, saveBoard } from "
 import { normalizeGameDesignBoard } from "./normalize-board.js";
 import { arrangeLockedTrees } from "./locked-tree.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
-import { rebaseBoardDetailed, hasRemap, remapId } from "./rebase.js";
+import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
 import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge } from "./history.js";
 
@@ -117,19 +117,14 @@ export function useBoardStore(boardId) {
       }
       return next;
     },
-    save: (next, baseUpdatedAt) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt),
-    // Giữ nguyên camera của mình và giữ nguyên đúng cái thẻ đang gõ dở —
-    // cùng luật với lúc áp một board:update, nên không có hai cách trộn
-    // khác nhau để lệch nhau.
-    merge: (rebased, plan) => {
+    save: (next, baseUpdatedAt, saveId) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt, saveId),
+    // Giữ nguyên camera của mình — cùng luật với lúc áp một board:update, nên
+    // không có hai cách trộn khác nhau để lệch nhau. Thẻ đang gõ dở không cần
+    // giữ riêng: chữ nằm trong state của IdeaCard (xem mergeRemoteBoard).
+    merge: (rebased) => {
       const local = boardRef.current;
       if (!local) return normalizeGameDesignBoard(rebased);
-      // Thẻ đang gõ dở vừa bị ĐỔI ID (mình và người kia cùng tạo thẻ số N): bản
-      // đã ghép mang nó dưới id mới rồi. Chép "thẻ local" đè lên id CŨ lúc này
-      // là đè lên thẻ của người kia (review PR #7, vòng 2).
-      const editingId = deps().editingIdRef.current;
-      const keepLocal = editingId != null && remapId(plan, "nodes", editingId) === editingId;
-      return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased, keepLocal ? editingId : null));
+      return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased));
     },
     adopt: (merged, plan) => {
       setBoard(merged);
@@ -238,12 +233,16 @@ export function useBoardStore(boardId) {
   // tục vẽ một bản tạm đè lên dữ liệu thật vừa nhận — nét nhấp nháy.
   const applyRemoteBoard = useCallback((next) => {
     const normalized = normalizeGameDesignBoard(next);
+    // Đang có PUT bay: chưa biết bản này đã gồm cú đó chưa, nên hàng đợi giữ nó
+    // lại và tự đưa lên màn hình khi PUT có kết quả (R3-1, Codex vòng 3).
+    if (saveQueueRef.current.deferRemote(normalized)) return;
     // Những gì mình đã làm mà CHƯA lưu (cú nhích đang hẹn giờ, cú lưu đang xếp
     // hàng) được đắp lại lên bản vừa nhận — cả trong hàng đợi lẫn trên màn hình.
     // Thiếu bước này thì bản chờ là một board cũ được gửi kèm mốc mới: server
     // chấp nhận và thay đổi của người kia bị xoá (review PR #7, vòng 2 — ca hai
     // người nhích hai thẻ gần như đồng thời).
-    const queued = saveQueueRef.current.rebaseQueued(normalized);
+    let plan = null;
+    const queued = saveQueueRef.current.rebaseQueued(normalized, (p) => { plan = p; });
     const shown = queued ? normalizeGameDesignBoard(queued) : normalized;
     setBoard(shown);
     boardRef.current = shown;
@@ -252,6 +251,9 @@ export function useBoardStore(boardId) {
     // lại cả những thay đổi đã được lưu từ lâu.
     serverBaseRef.current = normalized;
     deps().inkLive.reconcile(shown);
+    // Bản chờ của mình vừa bị cấp lại id (trùng với thứ người kia tạo): dời thẻ
+    // đang sửa và vùng chọn theo (R5-4) — cùng việc adopt làm ở nhánh 409.
+    if (hasRemap(plan)) deps().onIdsRemapped?.(plan);
   }, []);
 
   async function createSnapshot(label) {

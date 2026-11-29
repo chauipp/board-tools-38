@@ -172,6 +172,9 @@ export function useNodeInteractions({
 
   function saveNodeEdit(id, fields) {
     setEditingId(null);
+    // Ô sửa chỉ gửi trường đã đổi (lib/card-edit.js). Không đổi gì thì không có
+    // gì để lưu — đừng tạo một bước hoàn tác rỗng và một cú PUT thừa.
+    if (!Object.keys(fields).length) return;
     store.commit({ ...board, nodes: board.nodes.map((n) => (n.id === id ? { ...n, ...fields } : n)) });
   }
 
