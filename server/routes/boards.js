@@ -159,7 +159,9 @@ router.put("/:id", asyncRoute(async (req, res) => {
       // cũng có mã của nó, không có khe nào ở giữa.
       ...(saveId ? { $push: { recentSaveIds: { $each: [saveId], $slice: -MAX_RECENT_SAVE_IDS } } } : {})
     },
-    { projection: { _id: 1 } }
+    // Đọc lại danh sách mã SAU khi ghi (R6-1): gói phát đi phản ánh đúng DB, kể
+    // cả mã của cú PUT không mốc nào chen vào giữa lúc đọc và lúc ghi.
+    { new: true, projection: { _id: 1, recentSaveIds: 1 } }
   );
   if (!written && conditional) {
     const fresh = await Board.findById(req.params.id);
@@ -174,7 +176,8 @@ router.put("/:id", asyncRoute(async (req, res) => {
   // không từ URL — hex viết hoa/thường khác nhau vẫn phải vào đúng phòng.
   const payload = {
     ...gameDesign, ...content,
-    recentSaveIds,
+    // Board cũ (chưa có field) hoặc model giả trong test: dùng danh sách đã tính.
+    recentSaveIds: Array.isArray(written?.recentSaveIds) ? written.recentSaveIds : recentSaveIds,
     updatedAt: updatedAt.toISOString()
   };
   await broadcastBoardUpdate(req, found.board._id, payload, clientId);

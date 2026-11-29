@@ -826,3 +826,49 @@ test("R5-4: rebaseQueued báo bản đồ đổi id khi bản chờ bị cấp l
   h.q.rebaseQueued({ ...peer, updatedAt: iso(99) }, (plan) => plans2.push(plan));
   assert.ok(plans2.length <= 1 && !(plans2[0]?.nodes?.size));
 });
+
+// R6-1 (Codex vòng 6): PUT đã ghi nhưng mất phản hồi, rồi PEER khôi phục một
+// snapshot không có thẻ đó. Gói board:update của restore mang mã lưu đọc lại
+// sau khi ghi (server, routes/board-snapshots.js): mã của cú mình có trong đó,
+// nên không được gửi lại nội dung trước restore.
+const r6Snapshot = (b) => ({ ...b, nodes: [{ id: 1, title: "S", x: 0, y: 0 }], nextNodeId: Math.max(b.nextNodeId, 3) });
+
+test("R6-1: mất phản hồi sau khi ghi, peer restore snapshot: không có PUT thừa, giữ đúng snapshot", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const restored = h.deliver(h.remoteSave(r6Snapshot));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(h.puts.length, 1, "không gửi lại: " + h.puts.map((p) => p.next.nodes.map((n) => n.title).join(",")).join(" | "));
+  assert.equal(countTitle(h.server(), "MINE"), 0, "server giữ đúng snapshot");
+  assert.equal(countTitle(restored || h.display(), "MINE"), 0, "màn hình theo snapshot");
+  assert.equal(h.states[h.states.length - 1], null);
+});
+
+test("R6-1 đối chứng: PUT thực sự chưa ghi, peer restore: bản nháp vẫn được gửi lại", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.failNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.deliver(h.remoteSave(r6Snapshot));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(h.puts.length, 2);
+  assert.equal(countTitle(h.server(), "MINE"), 1, "thao tác chưa từng tới server không bị mất");
+});
+
+test("R6-1 đối chứng: mất phản hồi, peer restore, rồi người dùng sửa tiếp: chỉ chỉnh sửa mới được lưu", async () => {
+  const h = await realRebaseHarness(r5s());
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  const restored = h.deliver(h.remoteSave(r6Snapshot)) || h.display();
+  h.fireTimers();
+  await settle(20);
+  h.q.saveNow({ ...restored, nodes: restored.nodes.map((n) => ({ ...n, x: 33 })) });
+  await settle(30);
+  assert.equal(countTitle(h.server(), "MINE"), 0);
+  assert.equal(h.server().nodes.find((n) => n.title === "S").x, 33);
+});

@@ -27,7 +27,10 @@ const GET_KEYS = ["id", "name", "role", ...CONTENT_KEYS, "recentSaveIds", "updat
 const CONFLICT_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
 const PUT_UPDATE_KEYS = [...CONTENT_KEYS, "view", "updatedAt"];
 const PUT_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
+// Restore GHI đúng nội dung (không đụng mã lưu), nhưng gói phát và phản hồi
+// phải mang mã lưu đọc lại SAU khi ghi (R6-1).
 const RESTORE_KEYS = [...CONTENT_KEYS, "updatedAt"];
+const RESTORE_BROADCAST_KEYS = [...CONTENT_KEYS, "recentSaveIds", "updatedAt"];
 
 const ID = "abcdefabcdefabcdefabcdef";
 const OWNER = "owner@example.test";
@@ -168,9 +171,9 @@ test("board shape: restore snapshot ghi, broadcast và trả về đúng tập k
   const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
   assert.equal(res.status, 200);
   assert.equal(res.body.ok, true);
-  assert.deepEqual(sorted(Object.keys(res.body.board)), sorted(RESTORE_KEYS));
+  assert.deepEqual(sorted(Object.keys(res.body.board)), sorted(RESTORE_BROADCAST_KEYS));
   assert.deepEqual(sorted(Object.keys(calls.updates[0])), sorted(RESTORE_KEYS));
-  assert.deepEqual(sorted(Object.keys(calls.emits[0].payload)), sorted(RESTORE_KEYS));
+  assert.deepEqual(sorted(Object.keys(calls.emits[0].payload)), sorted(RESTORE_BROADCAST_KEYS));
 });
 
 test("board-fields: các danh sách field khớp hợp đồng đã chụp", () => {
@@ -374,4 +377,42 @@ test("R5-6: tạo snapshot không chụp recentSaveIds", async (t) => {
   assert.ok(created, "snapshot phải được tạo");
   assert.equal(Object.hasOwn(created.board, "recentSaveIds"), false);
   assert.deepEqual(created.board.nodes, doc.nodes);
+});
+
+// R6-1 (Codex vòng 6): editor mất phản hồi của một PUT đã ghi, rồi owner khôi
+// phục snapshot. Gói board:update của restore phải mang mã lưu hiện có trong DB
+// — không có thì client editor tưởng cú PUT chưa vào và gửi lại nội dung trước
+// restore. Mã lấy từ bản SAU khi ghi, nên cả cú PUT lọt vào ngay trước lệnh ghi
+// của restore cũng có mặt.
+test("R6-1: restore phát và trả mã lưu đọc lại sau khi ghi, không ghi đè danh sách mã", async (t) => {
+  const { request, calls } = await fixture(t);
+  const saved = { findByIdAndUpdate: Board.findByIdAndUpdate, findOne: BoardSnapshot.findOne };
+  t.after(() => { Board.findByIdAndUpdate = saved.findByIdAndUpdate; BoardSnapshot.findOne = saved.findOne; });
+  // Snapshot chụp trước R5-6 có thể còn mang recentSaveIds cũ: không được ghi nó vào board.
+  BoardSnapshot.findOne = () => fakeQuery({ _id: "s1", boardId: ID, board: { ...(({ _id, name, ownerEmail, members, view, updatedAt, ...rest }) => rest)(fullBoard()), nodes: [], recentSaveIds: ["save-oldsnapshot1"] } });
+  let options = null;
+  Board.findByIdAndUpdate = async (id, update, opts) => {
+    calls.updates.push(update); options = opts;
+    return { _id: ID, recentSaveIds: ["save-aaaaaaaaaaaa", "save-bbbbbbbbbbbb"] };
+  };
+  const res = await request("POST", `/api/boards/${ID}/snapshots/s1/restore`);
+  assert.equal(res.status, 200);
+  assert.equal(options?.new, true, "đọc lại bản sau khi ghi");
+  assert.equal(Object.hasOwn(calls.updates[0], "recentSaveIds"), false, "restore không ghi đè danh sách mã");
+  assert.deepEqual(calls.emits[0].payload.recentSaveIds, ["save-aaaaaaaaaaaa", "save-bbbbbbbbbbbb"]);
+  assert.deepEqual(res.body.board.recentSaveIds, ["save-aaaaaaaaaaaa", "save-bbbbbbbbbbbb"]);
+  assert.deepEqual(calls.emits[0].payload.nodes, []);
+});
+
+test("R6-1: PUT phát danh sách mã đọc lại sau khi ghi", async (t) => {
+  const { request, calls } = await fixture(t);
+  const saved = Board.findOneAndUpdate;
+  t.after(() => { Board.findOneAndUpdate = saved; });
+  let options = null;
+  // Một cú PUT khác (không mốc) vừa chen vào trước: DB có thêm mã của nó.
+  Board.findOneAndUpdate = async (filter, update, opts) => { options = opts; return { _id: ID, recentSaveIds: ["save-other00000", "save-aaaaaaaaaaaa"] }; };
+  const res = await request("PUT", `/api/boards/${ID}`, { nodes: [], saveId: "save-aaaaaaaaaaaa" });
+  assert.equal(res.status, 200);
+  assert.equal(options?.new, true);
+  assert.deepEqual(calls.emits[0].payload.recentSaveIds, ["save-other00000", "save-aaaaaaaaaaaa"]);
 });

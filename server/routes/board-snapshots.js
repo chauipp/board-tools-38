@@ -3,7 +3,7 @@ import { Board, BoardSnapshot } from "../models.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
-import { boardPayload, pickBoardContent, safeNextStatusId } from "../board-fields.js";
+import { boardPayload, pickBoardContent, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs } from "../pdf-quota.js";
 
@@ -80,8 +80,13 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
     nextStatusId: safeNextStatusId(normalized),
     updatedAt
   };
-  await Board.findByIdAndUpdate(found.board._id, restored);
-  const payload = { ...restored, updatedAt: updatedAt.toISOString() };
+  // Restore chỉ thay NỘI DUNG: danh sách mã lưu trong DB giữ nguyên. Nhưng gói
+  // phát đi phải mang nó (R6-1, Codex vòng 6): máy nào vừa mất phản hồi của một
+  // cú PUT đã ghi cần thấy mã của mình ở đây, nếu không nó tưởng cú đó chưa vào
+  // và gửi lại nội dung TRƯỚC restore. Đọc lại SAU khi ghi, để cả cú PUT lọt vào
+  // ngay trước lệnh ghi này cũng có mặt.
+  const after = await Board.findByIdAndUpdate(found.board._id, restored, { new: true, projection: { recentSaveIds: 1 } });
+  const payload = { ...restored, recentSaveIds: recentSaveIdsOf(after), updatedAt: updatedAt.toISOString() };
   await broadcastBoardUpdate(req, found.board._id, payload);
   res.json({ ok: true, board: payload });
   syncBoardRefs(found.board._id, normalized.nodes).catch(() => {});
