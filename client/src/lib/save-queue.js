@@ -666,9 +666,14 @@ export function createSaveQueue({
         // khi đó lần gửi lại mang nội dung khác — mã của lần trước (có thể đã
         // ghi) không được xác nhận thay cho nó. So nội dung chứ không so tham
         // chiếu: prepare có thể trả object mới mà nội dung y hệt.
+        // Gộp xong thì mục trỏ sang bản vừa gửi (cùng nội dung): bản nháp gác
+        // sắp dựng từ chính `next`, và noteApplied nhận ra nó theo tham chiếu.
+        // Giữ bản cũ thì gói xác nhận PUT đầu không bỏ được bản nháp đó, và
+        // client gửi thêm một PUT thừa (R15-4, Codex).
         const last = unknown[unknown.length - 1];
         if (retryOf && last && last.base === base && last.stamp === baseUpdatedAt && (last.board === next || sameContent(last.board, next))) {
           last.saveIds.push(saveId);
+          last.board = next;
         } else {
           unknown = [...unknown, { saveIds: [saveId], board: next, base, sentGuards, stamp: baseUpdatedAt }];
         }

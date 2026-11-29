@@ -1072,6 +1072,59 @@ test("R15-3: gửi lại sau mất phản hồi mà prepare cho toạ độ khá
   assert.equal(h.display().nodes.find((n) => n.id === 2).y, 190, "màn hình cũng y=190");
 });
 
+// R15-3 với layout thật (Codex dựng ca này bằng `arrangeLockedTrees`, như
+// useBoardStore gọi trong prepare): cây khoá hướng xuống, thẻ con nằm dưới gốc
+// một khoảng depth; gốc cao lên thì con dời xuống.
+test("R15-3 (arrangeLockedTrees thật): gốc cao lên giữa hai lần gửi, lần sau lỗi trước khi ghi: giữ y mới", async () => {
+  const { arrangeLockedTrees } = await import("./locked-tree.js");
+  let height = 40;
+  const prepare = (b) => arrangeLockedTrees(b, () => ({ w: 100, h: height }));
+  const h = await realRebaseHarness(boardOf([], { nextNodeId: 1 }), { prepare });
+  const tree = boardOf([
+    { id: 1, title: "ROOT", x: 0, y: 0, treeLayoutLock: { directions: ["down"], depth: 70, breadth: 28, leaf: 20 } },
+    { id: 2, title: "MINE", x: 0, y: 0 }
+  ], { nextNodeId: 3, edges: [{ id: 1, from: 1, to: 2 }], nextEdgeId: 2 });
+  h.loseAckNext();
+  h.q.saveNow(tree);
+  await settle(20);
+  assert.equal(h.server().nodes.find((n) => n.id === 2).y, 110, "PUT đầu đã ghi y=110");
+  height = 120;
+  h.failNext();
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts[h.puts.length - 1].next.nodes.find((n) => n.id === 2).y, 190, "lần gửi lại mang y=190");
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: [...b.nodes, { id: 3, title: "PEER", x: 99, y: 400 }], nextNodeId: 4 })));
+  h.fireTimers();
+  await settle(30);
+  const nodes = h.server().nodes;
+  assert.equal(nodes.find((n) => n.id === 2).y, 190, JSON.stringify(nodes));
+  assert.equal(nodes.find((n) => n.id === 3).x, 99);
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.display().nodes.find((n) => n.id === 2).y, 190, "màn hình cũng y=190");
+});
+
+// R15-4 (Codex, review #15): prepare trả object MỚI mà nội dung y hệt, nên lần
+// gửi lại được gộp vào mục của PUT đầu. Gói peer xác nhận PUT đầu thì bản nháp
+// gác (chính lần gửi lại đó) đã có trên server: không được gửi thêm PUT nữa.
+test("R15-4: gửi lại cùng nội dung qua prepare trả object mới, peer xác nhận PUT đầu: không gửi thừa", async () => {
+  const h = await realRebaseHarness(r5s(), { prepare: (b) => structuredClone(b) });
+  h.loseAckNext();
+  h.q.saveNow(r5mine());
+  await settle(20);
+  h.failNext();
+  h.fireTimers();
+  await settle(20);
+  assert.equal(h.puts.length, 2, "PUT đầu + một lần gửi lại");
+  h.deliver(h.remoteSave((b) => ({ ...b, nodes: b.nodes.map((n) => (n.id === 2 ? { ...n, x: 99 } : n)) })));
+  h.fireTimers();
+  await settle(30);
+  assert.equal(h.puts.length, 2, JSON.stringify(h.puts.map((p) => p.next.nodes)));
+  assert.equal(countTitle(h.server(), "MINE"), 1);
+  assert.equal(h.server().nodes.find((n) => n.id === 2).x, 99);
+  assert.equal(countTitle(h.display(), "MINE"), 1);
+  assert.equal(h.display().nodes.find((n) => n.id === 2).x, 99);
+});
+
 // R15-2 (Codex, review #15): so nội dung không được phụ thuộc thứ tự thuộc tính.
 test("R15-2: ngoài danh sách mã, peer lưu lại thẻ của mình với thứ tự thuộc tính khác: vẫn một thẻ", async () => {
   const h = await realRebaseHarness(r5s());
