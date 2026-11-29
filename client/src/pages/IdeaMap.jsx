@@ -84,7 +84,7 @@ import OutlinePanel from "../components/board/OutlinePanel.jsx";
 import MiniMapIsland from "../components/board/MiniMapIsland.jsx";
 import BoardHints from "../components/board/BoardHints.jsx";
 import ViewportOverlays from "../components/board/ViewportOverlays.jsx";
-import "../styles/idea-map.css";
+import "../styles/board/index.css";
 
 export default function IdeaMap() {
   const { user, logout } = useAuth();
