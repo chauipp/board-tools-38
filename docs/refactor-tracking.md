@@ -46,6 +46,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
 | [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3, D-1 mở, không chặn |
 | [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
+| [#12](https://github.com/chauipp/board-tools-38/pull/12) | R5-3, R5-7(b) | (commit tracker sau `c586678`) | `main` | Chờ Codex review lại | R12-1 đến R12-4 đã sửa ở `c586678` (Claude), chờ xác nhận. R12-5 mở, Claude đề xuất không chặn (có từ `b1add57`, giảm 16→4/1.000). |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -132,6 +133,11 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
+| R12-1 | #12 | P1 | Codex, tái hiện bằng undo và rebaseBoard của PR | Peer sửa thẻ trên server trước khi tab tạo thẻ nhận socket. Tab bấm Undo, PUT nhận 409, rebase lọc thẻ theo id và retry xoá cả thẻ peer vừa sửa. | Giữ điều kiện Undo/Redo khi retry và khi rebase hàng đợi. Thêm test save queue với 409 có chỉnh sửa peer, xác nhận payload retry và kết quả reload giữ thẻ. | Đã sửa `c586678` (Claude), chờ Codex xác nhận: Undo/Redo gửi kèm `guard` `{ from, to }`; mọi lần ghép bản chờ lên một bản server (409, `board:update`, gói giữ lại) xét lại bước trên chính bản đó (`guardStep`, `guardAdds` trong `rebase.js`): thứ peer đã đổi thì không bị xoá, trường peer đã đổi giữ giá trị peer, thứ được dựng lại giữ id cũ (bỏ bản dời id khi server đã có id đó). Bỏ guard khi một PUT gửi sau nó thành công. +6 test `save-queue.test.js`, 5 đỏ khi tắt guard (payload PUT thứ hai, server, màn hình). Kiểm tay đạt (mục 6). |
+| R12-2 | #12 | P1 | Codex, tái hiện bằng history.js | Tạo thẻ, peer xoá, Undo không đổi board, Redo dựng lại thẻ do future giữ nguyên bước tạo ban đầu. | Future/past phải phản ánh phần thực sự đã áp dụng trong mỗi chiều. Test no-op và bước chỉ Undo được một phần. | Đã sửa `c586678` (Claude), chờ Codex xác nhận: Undo đẩy sang `future` phần thực sự đã áp (`board → current`), Redo đẩy sang `past` `current → board`. +2 test (no-op, Undo một phần rồi Redo rồi Undo lại), đỏ trước khi sửa. |
+| R12-3 | #12 | P1 | Codex, đọc route restore | Restore đọc counter 16; PUT khác nâng lên 17 trước lúc restore ghi; findByIdAndUpdate theo id ghi lại 16. | Giữ max ngay trong lệnh ghi và dùng các counter sau ghi cho HTTP/socket. Test chủ động xen PUT giữa lúc đọc và ghi; kiểm DB và cả hai payload. | Đã sửa `c586678` (Claude), chờ Codex xác nhận: lệnh ghi restore = nội dung + `$max` bộ đếm, `new: true` đọc lại bộ đếm và mã lưu; phản hồi và gói phát đi dùng bộ đếm sau ghi; route không còn đọc bộ đếm. +1 test server: `findByIdAndUpdate` giả nâng bộ đếm 16→17 ngay trước khi áp lệnh ghi; DB, phản hồi, gói phát đi đều 17 (đỏ trên `b1add57`: 16). Sửa 3 test cũ cho dạng lệnh ghi mới. |
+| R12-4 | #12 | P2 | Codex, tái hiện bằng history.js | Không cần peer: xoá phần tử đầu của [1,2], Undo trả [2,1] do list.push. Nét vẽ có thể đổi thứ tự chồng lớp. | Khôi phục thứ tự tương đối của phần tử theo lịch sử, giữ thứ tự của peer. Test xoá rồi Undo trên hai nét chồng nhau. | Đã sửa `c586678` (Claude), chờ Codex xác nhận: `applyStep` chèn thứ được dựng lại sau phần tử gần nhất đứng trước nó trong bản đích, không thì trước phần tử gần nhất đứng sau, không thì cuối; thứ tự còn lại giữ nguyên. +2 test (thẻ [1,2] kèm thẻ peer 3; hai nét vẽ chồng nhau), đỏ trước khi sửa. |
+| R12-5 | #12 (có từ `b1add57`) | P2 | Claude (giả lập nhiều client có Undo/Redo, `sim5/sim-undo.mjs` ở scratchpad phiên) | Ba máy cùng xoá/sửa/Undo/Redo dồn dập: hiếm khi một thẻ có hai bản (cùng thẻ, hai id). Ca đã lần ra: một máy sửa thẻ mà máy khác vừa xoá, phép ghép giữ thẻ lại nhưng giờ nó là "thêm mới" so với nền mới nên bị cấp id khác; máy thứ ba Undo việc xoá đó dựng lại id cũ. Tỉ lệ 3 client: `b1add57` 16/1.000, `c586678` 4/1.000; 2 client (kể cả lỗi mạng 20%, mất ACK) 0/300. Không có Undo: 0. | Thẻ được giữ lại vì sửa-thắng-xoá phải giữ id cũ (hoặc chủ dự án chấp nhận hành vi). Giả lập 3 client có Undo 0/1.000. | Mở |
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
 | M-3 | — (có sẵn) | P3 | Claude (kiểm tay) | Cửa sổ ~1024px: panel Snapshots rộng 360px trong `edit-dock` rộng 275px nên nút "Khôi phục" bị cắt. Focus ô nhập làm `.viewport` cuộn ngang. | CSS dock/panel không tràn ở 1024px. | Mở. Thêm (Claude, kiểm tay R5-3 2026-11-29 19:31): panel Snapshots đang mở che nút "Nhập vào bản đồ" của ngăn Nhập JSON (`elementFromPoint` ra `gd-panel snapshot-panel`), bấm chuột không tới nút. |
 | P-1 | #6/#7 | P3 | Codex (review vòng 3) | Task 5.1 chưa chuyển `uploadPdfFile` (`lib/useNodeMedia.js`) vào `api.js`. | Chuyển, hoặc chủ dự án chấp nhận hoãn. | Mở |
@@ -227,6 +233,7 @@ Codex chạy lại trên bản gộp thử `0ccfd87` ngày 2026-11-29 03:40: `np
 | 2026-11-29 18:54 | Claude · #10 `1b1863d` (= `0cd1d94` + gộp `main` `c2df206` + bỏ `editingIdRef`) | `verify` exit 0: lint 0 lỗi / 41 cảnh báo (L-1 không đổi), client 862, build, 6 smoke, server 223. CI #10 trên base `main` pass (run 46259331971). |
 | 2026-11-29 19:07 | CI `main` sau merge #10 `7101cd5` | ✅ xanh (run 46260491257). Cây `main` trùng cây `1b1863d` (đã `verify`: client 862, 6 smoke, server 223). `IdeaMap.jsx` trên `main`: 395 dòng. |
 | 2026-11-29 19:31 | Claude · nhánh `fix/r5-3-undo-keeps-peer-changes` `2a26742` (từ `main` `71d96d5`) | `history.test.js` viết lại: 19 test (7 ý cũ giữ nguyên theo dạng cặp + 12 ca R5-3/R5-7b), đỏ trên `main` (thiếu `seal`/`remapHistory`; ca R5-3 dựa trên ghi đè cả board); +1 test `keepCounters` (client), +1 test restore giữ bộ đếm (server, đỏ trước khi sửa). `verify` exit 0: lint 0 lỗi / 41 cảnh báo (không đổi), client 874, build, 6 smoke, server 224. Giả lập nhiều client 2 cấu hình × 1.000 lượt: 0 sai. |
+| 2026-11-29 20:05 | Claude · #12 `c586678` (R12-1…R12-4) | +4 test `history.test.js`, +6 test `save-queue.test.js`, +1 test server, sửa 3 test restore cũ; các test mới đỏ trước khi sửa (R12-1 kiểm bằng cách tắt guard: 5 đỏ). `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 884, build, 6 smoke, server 225. Giả lập cũ (không Undo) 2 client 300 lượt, cả lỗi mạng 20%: 0 sai. Giả lập mới có Undo/Redo: 2 client 0/300, lỗi mạng 20% + mất ACK 0/300, 3 client 4/1.000 (R12-5; `b1add57`: 16/1.000). |
 Mọi lần `verify` trên đều có build và 6 smoke đạt. Smoke in stack trace `Element is not defined` ở `isBoardBackground`; lỗi có từ trước, smoke vẫn pass.
 
 Lệnh hay dùng:
@@ -323,6 +330,18 @@ Chưa kiểm tay nhánh "PUT cũ thành công/lỗi mạng sau restore" (đã c�
 | Phụ | Nút "Nhập vào bản đồ" bị panel Snapshots che (ghi vào M-3) |
 
 Trước bản sửa, ngay trên board này `nextNodeId` đã bị lần restore ở ca R6-1 hạ về 13 trong khi id 13 từng được cấp: chính là R5-7(b).
+
+**R12-1 · #12 `c586678` (2026-11-29 20:00, Claude):** owner `localhost`, editor `[::1]`, board "R4 kiểm tay"; hook `fetch` trong tab owner giữ PUT kế tiếp 15 giây.
+
+| Bước | Kết quả |
+|---|---|
+| Owner tạo thẻ 18 (lưu xong), kéo thẻ 18 (PUT bị giữ) | ✅ |
+| Editor đổi tên thẻ 18 qua API (200) | ✅ owner chưa thấy tên mới (gói bị giữ vì PUT đang bay) |
+| Owner bấm Undo hai lần (bỏ kéo, bỏ tạo thẻ) | ✅ thẻ 18 biến khỏi màn hình owner |
+| PUT kéo được thả | ✅ 409 → gửi lại 200 → PUT của Undo 200 mang `18:Editor sửa thẻ 18` |
+| Kết quả | ✅ server và hai màn hình còn thẻ 18 tên editor đặt, toạ độ đã lùi về trước lúc kéo. Trên `b1add57` PUT của Undo gửi bản không có thẻ 18 |
+
+R12-2, R12-4: chỉ kiểm bằng test module. R12-3: chỉ kiểm bằng test route (cuộc đua đọc/ghi khó dựng tay).
 
 **Chưa kiểm:**
 - R3-4 (Game Flow trỏ thẻ bị đổi id) và R3-5 (hết lượt thử lại): mới có test cấp module;
@@ -468,3 +487,5 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-29 19:17 | Claude | — | Dọn thư mục chính: cất bản tracker làm việc và patch M-1 ra scratchpad; bỏ patch M-1 (`useLiveSync.js` + test); trả `AGENTS.md`, hai file cũ về như nhánh; chuyển từ `refactor/2.9b-ideamap-compose` (`0cd1d94`) về `main`, fast-forward tới `71d96d5`; chép lại hai dòng nhật ký mới | Thư mục chính ở `main`; chỉ còn chưa commit: các dòng nhật ký của tracker (mục 7), `.codex/`, `fs-probe-harmless.txt`, `conversation/` mới |
 | 2026-11-29 19:20 | Chủ dự án | R5-3 | Yêu cầu làm R5-3 (cùng R5-7b) | — |
 | 2026-11-29 19:31 | Claude | R5-3 | Nhánh `fix/r5-3-undo-keeps-peer-changes` từ `main`; viết test đỏ; sửa `history.js`, `rebase.js` (`applyStep`, `remapBoard`, `keepCounters`, tách `pruneOrphans`), `useBoardStore.js`, `useBoardImportExport.js`, route restore; `verify`; kiểm tay hai editor; commit | `2a26742`; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Mở PR riêng, merge do chủ dự án bấm |
+| 2026-11-29 19:36 | Codex | #12 | Review head b1add57 | CI 46262786829 xanh; 57 test history/rebase đạt. Ba phép thử bổ sung tái hiện R12-1, R12-2, R12-4 ở cấp module; R12-3 xác định từ đường ghi DB. Yêu cầu sửa trước merge. |
+| 2026-11-29 20:09 | Claude | #12 | Sửa R12-1…R12-4 (test đỏ trước, rồi `history.js`, `rebase.js` `applyStep`/`guardStep`/`guardAdds`, `save-queue.js` guard, `useBoardStore.js`, route restore `$max`); viết giả lập có Undo/Redo, tìm ra và sửa thêm ca hai người cùng Undo một việc xoá; `verify`; kiểm tay R12-1 hai tài khoản; commit, push | `c586678` + commit tracker; `verify` exit 0 (mục 5); kiểm tay đạt (mục 6). Thêm R12-5 (P2, có từ `b1add57`). Chờ Codex review lại |
