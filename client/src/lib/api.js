@@ -83,13 +83,17 @@ export async function getBoard(boardId) {
 // mốc hiện có và trả 409 nếu đã có người lưu chen vào giữa — không có nó thì cú
 // PUT này lặng lẽ xoá sổ thay đổi của người kia. Bỏ trống là tắt chốt (luồng
 // "Nhập JSON" cố ý thay cả bảng).
-export async function saveBoard(boardId, state, clientId, baseUpdatedAt) {
+export async function saveBoard(boardId, state, clientId, baseUpdatedAt, saveId) {
   // Camera (pan/zoom) không còn là dữ liệu đồng bộ — xem lib/camera.js.
-  const { view, ...rest } = state;
+  // `recentSaveIds` là của server (R5-1), client chỉ đọc: không gửi ngược lên.
+  const { view, recentSaveIds: _serverOnly, ...rest } = state;
   return request(`/api/boards/${boardId}`, {
     method: "PUT",
-    body: { ...rest, clientId, baseUpdatedAt: baseUpdatedAt ?? undefined },
+    body: { ...rest, clientId, baseUpdatedAt: baseUpdatedAt ?? undefined, saveId: saveId ?? undefined },
     errors: {
+      // Mã HTTP đi kèm lỗi để hàng đợi lưu biết server đã từ chối hẳn (4xx)
+      // hay chưa rõ đã ghi chưa (5xx) — lib/save-queue.js: failureKind.
+      default: (res) => Object.assign(apiError("BOARD_SAVE_FAILED"), { status: res.status }),
       403: "READ_ONLY",
       409: async (res) => {
         // Bản mới nhất của server đi kèm luôn trong thân lỗi, để chỗ gọi ghép thay
@@ -97,8 +101,7 @@ export async function saveBoard(boardId, state, clientId, baseUpdatedAt) {
         const err = apiError("CONFLICT");
         try { err.board = (await res.json()).board; } catch { err.board = null; }
         return err;
-      },
-      default: "BOARD_SAVE_FAILED"
+      }
     }
   });
 }

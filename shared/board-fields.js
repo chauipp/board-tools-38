@@ -36,8 +36,23 @@ export function boardPayload(obj) {
     ...Object.fromEntries(BOARD_GAME_DESIGN_FIELDS.map((field) => [field, obj[field] ?? null])),
     ...pickBoardContent(obj),
     nextStatusId: safeNextStatusId(obj),
+    recentSaveIds: recentSaveIdsOf(obj),
     updatedAt: obj.updatedAt
   };
+}
+
+// Mã lưu (R5-1). Giữ đúng số mã đủ cho vài cú PUT mất phản hồi liên tiếp của
+// mọi người trong phòng; board cũ chưa có field này thì là danh sách rỗng.
+export const MAX_RECENT_SAVE_IDS = 20;
+const SAVE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function recentSaveIdsOf(obj) {
+  return Array.isArray(obj?.recentSaveIds) ? obj.recentSaveIds : [];
+}
+
+// Mã client gửi kèm PUT, hoặc null nếu không có / sai dạng.
+export function saveIdOf(body) {
+  return typeof body?.saveId === "string" && SAVE_ID_RE.test(body.saveId) ? body.saveId : null;
 }
 
 // Bộ đếm id trạng thái không bao giờ được nhỏ hơn max(id) + 1. Board

@@ -78,7 +78,11 @@ export function diffBoard(base, next) {
   for (const k of SCALARS) {
     const before = base ? base[k] ?? null : null;
     const after = next ? next[k] ?? null : null;
-    if (before !== after) scalars[k] = after;
+    // So nội dung, không so tham chiếu (R3-4): Game Flow/Balance/Brief là
+    // object, và chuẩn hoá lại board cho ra object mới dù nội dung không đổi.
+    // So tham chiếu thì mình "thắng" một phần mình không hề đụng, và bản người
+    // kia vừa sửa bị ghi đè.
+    if (!same(before, after)) scalars[k] = after;
   }
   return { collections, scalars };
 }
@@ -106,21 +110,39 @@ function maxId(list) {
 //
 // Chỉ tính là va chạm khi server có id đó mà `base` thì không: nếu base cũng có
 // thì đó chính là thứ mình đang sửa, không phải thứ mới.
-function planRemap(server, base, delta) {
+//
+// `inherit` (R4-1, review vòng 4): bản đồ đổi id đã dùng cho một bản CŨ hơn của
+// chính mình trên cùng bản server — cú PUT đang bay, hoặc bản chờ đứng trước.
+// Thứ đã được cấp id ở đó phải giữ đúng id ấy ở đây, và thứ mới khác không được
+// lấy id ấy. Thiếu nó thì mỗi bản được đánh số riêng: cú đang bay công bố A là
+// thẻ 2, bản chờ sau lại trao số 2 cho B — người kia sửa thẻ 2 thì trúng B.
+function planRemap(server, base, delta, inherit) {
   const plan = {};
   for (const { key, counter } of COLLECTIONS) {
     const added = delta.collections[key].added;
     if (!added.length) continue;
-    const serverIds = byId(listOf(server, key));
+    const inherited = inherit?.[key];
+    const taken = new Set(byId(listOf(server, key)).keys());
+    if (inherited) for (const to of inherited.values()) taken.add(to);
     const baseIds = byId(listOf(base, key));
+    // Id dưới bộ đếm của server là id server ĐÃ cấp cho ai đó, kể cả thứ đã bị
+    // xoá. Giữ lại một id như thế là tái dùng id: máy khác còn đang cầm cú "xoá
+    // thẻ 5" (thẻ cũ) sẽ xoá nhầm thẻ mới của mình mang số 5 (R4-1).
+    const serverNext = Number.isFinite(server?.[counter]) ? server[counter] : 1;
     const map = new Map();
     let free = Math.max(
       maxId(listOf(server, key)),
       maxId(added),
-      Number.isFinite(server?.[counter]) ? server[counter] - 1 : 0
+      Number.isFinite(server?.[counter]) ? server[counter] - 1 : 0,
+      maxTarget(inherited)
     );
     for (const item of added) {
-      if (!serverIds.has(item.id) || baseIds.has(item.id)) continue;
+      if (inherited?.has(item.id)) {
+        const to = inherited.get(item.id);
+        if (to !== item.id) map.set(item.id, to);
+        continue;
+      }
+      if (baseIds.has(item.id) || (!taken.has(item.id) && item.id >= serverNext)) continue;
       free += 1;
       map.set(item.id, free);
     }
@@ -129,11 +151,130 @@ function planRemap(server, base, delta) {
   return plan;
 }
 
+function maxTarget(map) {
+  let m = 0;
+  if (map) for (const to of map.values()) if (to > m) m = to;
+  return m;
+}
+
+// Bản đồ để bản chờ thừa hưởng từ cú đang bay `flight` (đã ghép lên `server`):
+// `plan` của nó, cộng mọi id `flight` mang mà `server` chưa có, ánh xạ vào
+// chính nó. Những id đó sắp được công bố dù không bị đổi, nên bản chờ không
+// được cấp chúng cho thứ khác (kể cả khi bản chờ đã xoá thứ đang mang chúng).
+export function reservePlan(plan, flight, server) {
+  const out = {};
+  for (const { key } of COLLECTIONS) {
+    const onServer = byId(listOf(server, key));
+    // Id vừa được cấp lại thì đã nằm trong `plan` (dưới id cũ của nó); id cũ
+    // đó trong bản chờ là CÙNG thứ ấy, không phải id mới này.
+    const moved = new Set(plan?.[key] ? plan[key].values() : []);
+    const map = new Map();
+    for (const o of listOf(flight, key)) {
+      if (o && Number.isFinite(o.id) && !onServer.has(o.id) && !moved.has(o.id)) map.set(o.id, o.id);
+    }
+    if (map.size) out[key] = map;
+  }
+  return combinePlans(out, plan);
+}
+
+// Gộp hai bản đồ đổi id (`later` thắng khi cùng khoá). Dùng để bản chờ sau
+// thừa hưởng cả bản đồ của cú đang bay lẫn của các bản chờ trước nó.
+export function combinePlans(earlier, later) {
+  if (!earlier) return later || null;
+  if (!later) return earlier;
+  const out = {};
+  for (const key of new Set([...Object.keys(earlier), ...Object.keys(later)])) {
+    out[key] = new Map([...(earlier[key] || []), ...(later[key] || [])]);
+  }
+  return out;
+}
+
 function remapped(plan, key, id) {
   const m = plan[key];
   if (!m) return id;
   const next = m.get(id);
   return next === undefined ? id : next;
+}
+
+// Các phần Game Design trỏ tới thẻ bằng mảng `cardIds` chứa id dạng CHUỖI,
+// nằm sâu ở nhiều chỗ: từng bước của gameDesignFlow, từng chỉ số của
+// gameDesignBalance, và các mục trong `design` của mỗi thẻ (playtest, decision
+// log, follow-up…). Đi hết cây và đưa mọi mảng `cardIds` qua `fix`. Trả về CHÍNH
+// giá trị cũ khi không có gì đổi, để không sinh ra "thay đổi" giả.
+function mapCardIds(value, fix) {
+  if (Array.isArray(value)) {
+    let out = value;
+    value.forEach((v, i) => {
+      const w = mapCardIds(v, fix);
+      if (w !== v) {
+        if (out === value) out = value.slice();
+        out[i] = w;
+      }
+    });
+    return out;
+  }
+  if (!value || typeof value !== "object") return value;
+  let out = value;
+  for (const [k, v] of Object.entries(value)) {
+    const w = k === "cardIds" && Array.isArray(v) ? fix(v) : mapCardIds(v, fix);
+    if (w !== v) {
+      if (out === value) out = { ...value };
+      out[k] = w;
+    }
+  }
+  return out;
+}
+
+// Dời `cardIds` của MÌNH theo bản đồ đổi id của thẻ (R3-4, Codex vòng 3).
+function remapCardIds(value, plan) {
+  const m = plan.nodes;
+  if (!m || !m.size) return value;
+  return mapCardIds(value, (ids) => {
+    let changed = false;
+    const out = ids.map((id) => {
+      const to = m.get(Number(id));
+      if (to === undefined || String(Number(id)) !== String(id)) return id;
+      changed = true;
+      return String(to);
+    });
+    return changed ? out : ids;
+  });
+}
+
+// Các trường cấp bảng có `cardIds` bên trong.
+const CARD_REF_SCALARS = ["gameDesignFlow", "gameDesignBalance", "gameDesignBrief"];
+
+// Khoá cây (`treeLayoutLock`, lib/locked-tree.js) trỏ tới thẻ và khung theo id
+// (R4-3, review vòng 4): `groupMembers` là { <id khung>: [id thẻ] },
+// `siblingOrder` và `branchDirections` dùng khoá dạng "node:<id>" / "group:<id>"
+// (tree-layout.js: edgeKey). Trả về CHÍNH object cũ khi không có gì đổi.
+function remapTreeLock(lock, plan) {
+  if (!lock || typeof lock !== "object" || Array.isArray(lock)) return lock;
+  let changed = false;
+  const num = (bucket, id) => {
+    const n = typeof id === "number" ? id : Number(id);
+    if (!Number.isFinite(n) || String(n) !== String(id)) return id;
+    const to = remapped(plan, bucket, n);
+    if (to === n) return id;
+    changed = true;
+    return typeof id === "number" ? to : String(to);
+  };
+  const itemKey = (k) => {
+    const m = typeof k === "string" ? /^(node|group):(.+)$/.exec(k) : null;
+    if (!m) return k;
+    const to = num(m[1] === "group" ? "groups" : "nodes", m[2]);
+    return to === m[2] ? k : `${m[1]}:${to}`;
+  };
+  const mapObject = (obj, mapKey, mapValue) => {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj;
+    return Object.fromEntries(Object.entries(obj).map(([k, v]) => [mapKey(k), mapValue(v)]));
+  };
+  const ids = (fn) => (v) => (Array.isArray(v) ? v.map(fn) : v);
+  const next = { ...lock };
+  if (lock.groupMembers) next.groupMembers = mapObject(lock.groupMembers, (k) => num("groups", k), ids((id) => num("nodes", id)));
+  if (lock.siblingOrder) next.siblingOrder = mapObject(lock.siblingOrder, itemKey, ids(itemKey));
+  if (lock.branchDirections) next.branchDirections = mapObject(lock.branchDirections, itemKey, (v) => v);
+  return changed ? next : lock;
 }
 
 // Viết lại mọi tham chiếu id bên trong MỘT phần tử của mình. Phần tử của server
@@ -161,8 +302,15 @@ function rewriteRefs(key, item, plan) {
   }
 
   if (key === "nodes") {
+    // `design` (và mọi trường khác) có thể trỏ tới thẻ qua `cardIds`.
+    const refs = remapCardIds(out, plan);
+    if (refs !== out) out = refs;
     if (Number.isFinite(item.statusId)) set("statusId", remapped(plan, "statuses", item.statusId));
     if (Number.isFinite(item.tagId)) set("tagId", remapped(plan, "tags", item.tagId));
+  }
+
+  if ((key === "nodes" || key === "groups") && item.treeLayoutLock) {
+    set("treeLayoutLock", remapTreeLock(item.treeLayoutLock, plan));
   }
 
   if (key === "edges") {
@@ -176,6 +324,35 @@ function rewriteRefs(key, item, plan) {
 
   const selfId = remapped(plan, key, item.id);
   if (selfId !== item.id) set("id", selfId);
+  return out;
+}
+
+// Ghép MỘT phần tử mình đã sửa vào bản của server, theo từng trường cấp một
+// (R3-2, Codex vòng 3). Trước đây phần tử của mình thay nguyên object: mình
+// chỉ đổi tên mà người kia vừa dời thẻ và đổi trạng thái thì toạ độ và trạng
+// thái lùi về bản cũ của mình.
+//
+// Luật:
+// - Chỉ những trường khác `before` (bản ở lần đồng bộ cuối) mới là thay đổi
+//   của mình; mọi trường khác lấy của server.
+// - Hai người cùng sửa MỘT trường: bản của mình thắng — cùng luật "người lưu
+//   sau thắng" đã có cho cả thẻ.
+// - Trường mình xoá (có ở `before`, không có ở `mine`) thì xoá.
+// - Trường là object/mảng (media, chi tiết…) được coi là MỘT giá trị, không
+//   ghép sâu hơn.
+// `mine` đã đi qua rewriteRefs: chỉ trường của mình mang id đã đổi; trường
+// lấy từ server giữ id của server, vốn nhất quán với server rồi.
+function mergeFields(serverItem, before, mine) {
+  const out = { ...serverItem };
+  const keys = new Set([...Object.keys(before), ...Object.keys(mine)]);
+  for (const k of keys) {
+    if (k === "id") continue;
+    const had = Object.prototype.hasOwnProperty.call(before, k);
+    const has = Object.prototype.hasOwnProperty.call(mine, k);
+    if (had && has && same(before[k], mine[k])) continue;
+    if (!has) delete out[k];
+    else out[k] = mine[k];
+  }
   return out;
 }
 
@@ -196,11 +373,14 @@ export function rebaseBoard(server, base, next) {
  * `plan[<bộ sưu tập>]` là Map id cũ → id mới của những thứ MÌNH vừa tạo mà trùng
  * id với thứ người kia tạo. Người gọi cần nó để dời theo mọi thứ còn đang cầm id
  * cũ (thẻ đang sửa, vùng chọn) — xem lib/useBoardStore.js.
+ *
+ * `inherit` (tuỳ chọn): bản đồ đổi id của một bản cũ hơn của chính mình trên
+ * cùng `server` — xem planRemap. lib/save-queue.js truyền nó khi ghép các bản chờ.
  */
-export function rebaseBoardDetailed(server, base, next) {
+export function rebaseBoardDetailed(server, base, next, inherit = null) {
   if (!server || !base || !next) return null;
   const delta = diffBoard(base, next);
-  const plan = planRemap(server, base, delta);
+  const plan = planRemap(server, base, delta, inherit);
   const out = { ...server };
 
   for (const { key, counter } of COLLECTIONS) {
@@ -208,6 +388,7 @@ export function rebaseBoardDetailed(server, base, next) {
     const dropped = new Set(d.removed);
     const list = listOf(server, key).filter((o) => !dropped.has(o.id));
     const pos = new Map(list.map((o, i) => [o.id, i]));
+    const before = byId(listOf(base, key));
 
     for (const raw of d.changed) {
       const item = rewriteRefs(key, raw, plan);
@@ -215,7 +396,7 @@ export function rebaseBoardDetailed(server, base, next) {
       // Người kia XOÁ thứ mình vừa sửa: tôn trọng cú xoá. Dựng lại một thẻ đã bị
       // xoá chỉ vì mình lỡ đổi màu nó là hồi sinh thứ người ta cố ý bỏ đi.
       if (at === undefined) continue;
-      list[at] = item;
+      list[at] = mergeFields(list[at], before.get(raw.id), item);
     }
     for (const raw of d.added) {
       const item = rewriteRefs(key, raw, plan);
@@ -228,14 +409,22 @@ export function rebaseBoardDetailed(server, base, next) {
     // Bộ đếm luôn tiến, không bao giờ lùi: lấy giá trị lớn nhất trong ba nguồn
     // và luôn lớn hơn mọi id đang có. Lùi bộ đếm là lần tạo sau sẽ cấp lại một
     // id đang được dùng.
+    // Id thừa hưởng cũng tính: thứ mang id đó có thể đã bị mình xoá ở bản này,
+    // nhưng bản cũ hơn đang bay vẫn công bố nó (R4-1).
     out[counter] = Math.max(
       Number.isFinite(server[counter]) ? server[counter] : 1,
       Number.isFinite(next[counter]) ? next[counter] : 1,
-      maxId(list) + 1
+      maxId(list) + 1,
+      maxTarget(inherit?.[key]) + 1
     );
   }
 
-  for (const [k, v] of Object.entries(delta.scalars)) out[k] = v;
+  // Phần cấp bảng mình đã đổi thì mình thắng, nhưng `cardIds` của mình phải
+  // trỏ theo thẻ vừa bị cấp lại id (R3-4) — không thì nó trỏ vào thẻ của người
+  // kia. Phần mình không đổi giữ nguyên bản của server, kể cả tham chiếu.
+  for (const [k, v] of Object.entries(delta.scalars)) {
+    out[k] = CARD_REF_SCALARS.includes(k) ? remapCardIds(v, plan) : v;
+  }
 
   // Dây mồ côi. Mình xoá một cái thẻ (nên delta có cả cú xoá thẻ LẪN cú xoá
   // những dây nối vào nó), nhưng cùng lúc người kia vừa nối thêm một dây mới
@@ -249,6 +438,17 @@ export function rebaseBoardDetailed(server, base, next) {
     const to = (e.toKind || "node") === "group" ? groupIds : nodeIds;
     return from.has(e.from) && to.has(e.to);
   });
+
+  // Tham chiếu thẻ mồ côi, cùng lý do như dây mồ côi ở trên: mình gắn một thẻ
+  // vào bước Player Loop, người kia xoá thẻ đó. Server từ chối cả board nếu
+  // `cardIds` trỏ vào thẻ không còn hoặc lặp id, nên cắt ở đây.
+  const liveCards = new Set(listOf(out, "nodes").map((n) => String(n.id)));
+  const prune = (ids) => {
+    const kept = ids.filter((id, i) => liveCards.has(String(id)) && ids.indexOf(id) === i);
+    return kept.length === ids.length ? ids : kept;
+  };
+  out.nodes = mapCardIds(listOf(out, "nodes"), prune);
+  for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = mapCardIds(out[k], prune);
 
   return isSaneBoard(out) ? { board: out, plan } : null;
 }

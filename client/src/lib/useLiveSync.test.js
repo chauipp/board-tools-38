@@ -34,18 +34,14 @@ test("mergeRemoteBoard: takes incoming content but keeps local view (camera stay
   assert.deepEqual(merged.view, { panX: 10, panY: 20, scale: 1 });
 });
 
-test("mergeRemoteBoard: preserves the node currently being edited locally, takes the rest", () => {
-  const local = { nodes: [{ id: 1, title: "typing…" }, { id: 2, title: "old" }], view: {} };
-  const incoming = { nodes: [{ id: 1, title: "SHOULD NOT WIN" }, { id: 2, title: "new from remote" }], view: {} };
+test("mergeRemoteBoard: thẻ đang mở ô sửa cũng nhận MỌI trường mới (M-1, R3-3)", () => {
+  // Chữ đang gõ nằm trong state của IdeaCard, không trong board. Ghim bản local
+  // của thẻ vào board là để giá trị cũ (toạ độ, trạng thái…) chờ sẵn để bị lưu
+  // đè lên thay đổi của người kia. Tham số thứ ba là editingId của chỗ gọi cũ.
+  const local = { nodes: [{ id: 1, title: "Old", desc: "d", tagId: 2, statusId: 1, x: 10, y: 20, w: 200 }, { id: 2, title: "old" }], view: {} };
+  const incoming = { nodes: [{ id: 1, title: "remote", desc: "rd", tagId: 3, statusId: 4, x: 10, y: 60, w: 260, level: 2 }, { id: 2, title: "new from remote" }], view: {} };
   const merged = mergeRemoteBoard(local, incoming, 1);
-  assert.deepEqual(merged.nodes, [{ id: 1, title: "typing…" }, { id: 2, title: "new from remote" }]);
-});
-
-test("mergeRemoteBoard: editingId with no matching local node just takes incoming as-is", () => {
-  const local = { nodes: [{ id: 2, title: "old" }], view: {} };
-  const incoming = { nodes: [{ id: 2, title: "new" }], view: {} };
-  const merged = mergeRemoteBoard(local, incoming, 999);
-  assert.deepEqual(merged.nodes, [{ id: 2, title: "new" }]);
+  assert.deepEqual(merged.nodes, incoming.nodes);
 });
 
 test("projectGeometry strips content fields, keeps only position/size", () => {

@@ -212,7 +212,7 @@ export default function IdeaMap() {
   });
 
   const { geomOverlay, textOverlay, sendLiveText, publishGeom, finishGeom } =
-    useLiveSync(socket, boardRef, editingIdRef, lastUpdatedAtRef, applyRemoteBoard);
+    useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard);
   // Giá trị dẫn xuất từ board để vẽ (vị trí tạm của người khác, tra cứu theo id, đường dây, nét vẽ, minimap) — lib/useBoardDerived.js.
   const derived = useBoardDerived({
     board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds
