@@ -9,11 +9,11 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 06:10, Claude)
+## Hiện trạng (cập nhật 2026-11-30 06:22, Claude)
 
 - **`main`:** `70481dc` (merge #14). CI `main` xanh (run 46280854601). `verify` trên head #14 `6820586`: lint 0 lỗi / 41 cảnh báo, client 908, build, 6 smoke, server 225.
-- **PR đang mở:** [#15](https://github.com/chauipp/board-tools-38/pull/15) (nhánh `fix/sync-r5-7a-r4-5`): sửa R5-7(a), R4-5 (a), (b), (c). CI đạt trên `3b91945` (run 46320738485); review 06:03 không chặn; commit sửa góp ý `b0f29a1` chạy CI lại. Chờ chủ dự án merge. #14 đã merge (`70481dc`).
-- **Phát hiện còn mở:** 5 mục, đều P3, không chặn (mục 4.1): M-2 (chờ chủ dự án), P-2, L-1, R4-5 (a–c), R5-7(a). R4-5 và R5-7(a) đã sửa trên #15, chưa merge. Không còn P1/P2.
+- **PR đang mở:** [#15](https://github.com/chauipp/board-tools-38/pull/15) (nhánh `fix/sync-r5-7a-r4-5`), base `main` (`70481dc`): sửa R5-7(a), R4-5 (a–c). Codex chặn ở `59dca01` vì R15-1; Claude sửa R15-1 và R15-2 ở `89cf5fb`, CI chạy lại. Chờ review lại và chủ dự án merge.
+- **Phát hiện còn mở:** R15-1 (P2), R15-2 (P3), M-2, P-2, L-1, R4-5 (a–c), R5-7(a). R15-1, R15-2, R4-5 và R5-7(a) đã sửa trên #15, chưa merge. Chỉ M-2, P-2, L-1 chưa có bản sửa.
 - **Chờ chủ dự án quyết:** M-2 (sửa gợi ý hay thêm tính năng), task 3.3 (i18n, ba câu hỏi ở mục 3), bốn đề xuất ngoài plan (mục 3).
 - **Việc dọn máy:** worktree `r3-trial` còn 10 file sửa tay đã lỗi thời (mục 7).
 
@@ -61,7 +61,7 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | ✅ **Đã merge** `48b4f6c` | — (CI `main` xanh, run 46275699524). R12-1…R12-12, R5-3, R5-7(b) đóng |
 | [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12, dọn tracker | `f40ed7c` | `main` | ✅ **Đã merge** `2fc5416` | — (CI `main` xanh, run 46278466012) |
 | [#14](https://github.com/chauipp/board-tools-38/pull/14) | Sửa P3 nhỏ: P-3, L-2, P-1, M-3, M-4 | `6820586` | `main` | ✅ **Đã merge** `70481dc` | — (CI `main` xanh, run 46280854601). P-3, L-2, P-1, M-3, M-4 đóng |
-| [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ: R5-7(a), R4-5 (a), (b), (c) | `be21e17`, `b0f29a1` + commit tracker | `main` (`70481dc`) | Mở · CI đạt trên `3b91945` (run 46320738485); review 06:03 không chặn | Chờ chủ dự án merge |
+| [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ R5-7(a), R4-5 (a–c) | `89cf5fb` + commit tracker | `main` (`70481dc`) | Mở · CI đạt trên `59dca01` (run 46321877840); Codex tái hiện R15-1, R15-2; Claude sửa ở `89cf5fb` | Chờ CI, Codex review lại |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -141,6 +141,8 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
+| R15-1 | #15 | P2 | Codex, test hàng đợi trên `59dca01` | `save-queue.js:655` cắt mã theo số lần thử ở client. PUT tạo MINE/2 đã ghi nhưng mất ACK; 20 lần retry đều lỗi trước khi ghi. Mã PUT đầu vẫn trong `recentSaveIds` của server nhưng client đã quên nên sau 409 lưu thêm MINE/3. | Test `realRebaseHarness(r5s())`: `loseAckNext`, lưu `r5mine()`, 20 vòng `failNext` + `fireTimers` (đợi settle mỗi vòng), kiểm mã đầu vẫn trên server, cho retry thành công. Server, PUT cuối và UI phải chỉ có MINE/2. Giữ khả năng đối chiếu mã đến khi biết kết quả. | Mở, chặn merge **Claude sửa `89cf5fb` (#15, chưa merge):** đúng nguyên nhân: `b0f29a1` giữ tối đa 20 mục và bỏ mục cũ nhất; lý do ghi kèm (mục cũ đằng nào cũng đã trôi khỏi danh sách server) sai, vì lần thử lại lỗi trước khi tới server không đẩy mã nào lên. Bỏ giới hạn. Lần tự gửi lại cùng nội dung, nền, mốc với cú lỗi ngay trước thì thêm mã vào mục đó (`saveIds`) thay vì thêm mục, nên mất mạng lâu không làm danh sách dài ra. Test theo đúng tiêu chí đóng (22 vòng `failNext` + `fireTimers`, kiểm mã đầu còn trên server, rồi cho lưu): đỏ trên `59dca01` (MINE/2 + MINE/3), xanh trên `89cf5fb`; server, PUT cuối và màn hình đều một MINE. |
+| R15-2 | #15 | P3 | Codex, test hàng đợi trên `59dca01` | `save-queue.js:409` so nội dung bằng `JSON.stringify`. Khác thứ tự key làm hai object cùng nội dung bị coi là khác thẻ. | Mất ACK sau tạo MINE/2, peer lưu lại thẻ với thứ tự `title,y,id,x`, giữ nguyên giá trị, `deliver(peerSaves(h,21))`, cho retry. Cần một MINE/2, giữ x=21 trên thẻ peer; so cấu trúc object độc lập thứ tự key, giữ thứ tự mảng. | Mở **Claude sửa `89cf5fb` (#15, chưa merge):** `sameContent` so object không phụ thuộc thứ tự thuộc tính, mảng theo thứ tự phần tử; khoá `undefined` coi như không có (như JSON). Test theo tiêu chí đóng (thứ tự `title,y,id,x`, `peerSaves(h, 21)`): đỏ trên `59dca01`, xanh trên `89cf5fb`, một MINE và thẻ 1 giữ x=21. Đối chứng: thứ tự phần tử mảng khác (`[1,2]`/`[2,1]`) vẫn hai thẻ. +1 test đơn vị `sameContent`. |
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
 | P-2 | #7 | P3 | Codex (review vòng 3) | Task 2.8 chưa đo React Profiler. | Đo trên board ≥100 thẻ (kéo 1 thẻ không render lại mọi thẻ), hoặc chủ dự án chấp nhận hoãn. | Mở |
 | L-1 | #10 | P3 | Claude | Cảnh báo `exhaustive-deps` tăng từ 36 lên 41 (deps không đổi). | Xem riêng từng cảnh báo. | Mở, không chặn merge |
@@ -268,6 +270,10 @@ Mỗi lần chạy một dòng, sắp theo thời gian.
 | 2026-11-30 06:10 | Claude · #15 `b0f29a1` (sửa góp ý review 06:03) | Server +2 test (`recentSaveFrom`, board cũ trả null), cập nhật 4 test tập key. Client: ca "danh sách đầy nhưng còn phủ mốc, peer tạo thẻ y hệt" giờ giữ hai thẻ; +3 test (giới hạn ngoài danh sách, server cũ không có `recentSaveFrom`, mất mạng lâu), +1 test `setAutoRetry`. Đột biến: bỏ `windowCovers` → ca còn phủ đỏ. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 930, build, 6 smoke, server 227. |
 
 Mọi lần `verify` trên đều có build và 6 smoke đạt. Smoke in stack trace `Element is not defined` ở `isBoardBackground`; lỗi có từ trước, smoke vẫn pass.
+
+Codex, #15 `59dca01`: `npm run verify` exit 0 (client 930, build, 6 smoke, server 227). Hai test bổ sung chạy tạm trên `realRebaseHarness` của repo đều đỏ, mỗi ca cho ra MINE/2 và MINE/3 (R15-1, R15-2).
+
+Claude, #15 `89cf5fb` (2026-11-30 06:22): +3 test R15 trong `save-queue.test.js` (R15-1 và R15-2 đỏ trên `59dca01`, ca đối chứng mảng xanh trên cả hai) và +1 test đơn vị `sameContent`. `verify` exit 0: lint 0 lỗi / 41 cảnh báo, client 934, build, 6 smoke, server 227.
 
 Lệnh hay dùng:
 - `npm run verify` (gốc repo);
@@ -427,7 +433,7 @@ Kiểm trên MongoDB thật sau `b0f29a1` (Claude, 2026-11-30 06:10; khởi đ�
 
 ## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 05:58)
 
-Thư mục chính đang ở nhánh `fix/sync-r5-7a-r4-5` (#15), code `be21e17` đã push; commit tracker này cũng push lên #15 (gồm các dòng ghi nhận merge #14). Dev server `server-manual-test` + `client` chạy code thư mục chính trên DB thử nghiệm.
+Thư mục chính ở `fix/sync-r5-7a-r4-5`, code `89cf5fb` đã push; commit tracker này gồm các dòng review chưa commit của Claude (06:13) và Codex (06:17). Dev server `server-manual-test` + `client` chạy code thư mục chính trên DB thử nghiệm.
 
 | File | Nội dung | Tác giả |
 |---|---|---|
@@ -611,3 +617,6 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 05:58 | Claude | #15 | Tái hiện và sửa R5-7(a), R4-5 (a), (b), (c) trên nhánh `fix/sync-r5-7a-r4-5` (từ `main` `70481dc`); test đỏ trước; đột biến; `verify`; kiểm tay (b) hai tài khoản kèm đối chứng code cũ; commit; push; mở [#15](https://github.com/chauipp/board-tools-38/pull/15) | `be21e17` + commit tracker. `verify` exit 0 (client 926, server 225, 6 smoke, lint 0/41). Các mã vẫn ở 4.1 tới khi #15 merge. Chưa kiểm tay (a), (c), R5-7(a) |
 | 2026-11-30 06:03 | Claude | #15 | Review theo yêu cầu chủ dự án: đọc diff code `70481dc..3b91945` (7 file code, 3 file test, tracker), chạy lại ba file test | Không có lỗi chặn merge. CI #15 trên `3b91945` đạt (run 46320738485). `node --test` cho `save-queue`, `card-keys`, `useLiveSync`: 120/120. `git diff --check` đạt. Không chạy lại `verify`, đột biến hay kiểm tay. Lưu ý chính (R5-7(a)): board đã lưu ≥ 20 lần thì `recentSaveIds` luôn đầy, nên `assumeApplied` chạy cho mọi PUT lỗi mạng/5xx không có mã trong danh sách, kể cả PUT chưa tới server; hai người cùng tạo thẻ con của một thẻ có thể ra thẻ y hệt (cùng id, tên mặc định, vị trí) nên ca "giới hạn" là hai thẻ thành một khi PUT của mình lỗi mạng đúng lúc đó (code cũ giữ hai). Chấp nhận được ở P3, nên ghi rõ ở 4.1 và mô tả PR. Góp ý nhỏ: hẹn gửi lại (c) không huỷ khi rời board (vẫn lưu đúng board cũ, nhưng lỗi kéo dài thì chạy tới khi đóng tab); `unknown`/`sentLog` dài dần khi mất mạng lâu; Hiện trạng và mục 1 còn ghi "chờ CI". Dòng này chưa commit, trên nhánh `fix/sync-r5-7a-r4-5` |
 | 2026-11-30 06:10 | Claude | #15 | Sửa góp ý review 06:03: R5-7(a) kiểm chính xác phần danh sách mã còn phủ (server lưu `recentSaveAt`, trả `recentSaveFrom`); tắt tự gửi lại khi rời board; giới hạn danh sách cú lỗi chưa rõ; tracker ghi CI đạt | `b0f29a1`. `verify` exit 0 (client 930, server 227, 6 smoke, lint 0/41). Kiểm MongoDB thật. Giữ nguyên dòng review 06:03 |
+| 2026-11-30 06:13 | Claude | #15 | Kiểm lại commit sửa góp ý `b0f29a1` (head `59dca01`) theo yêu cầu chủ dự án: đọc diff `3b91945..59dca01`, chạy test client và server | Không có lỗi chặn merge; lưu ý chính và ba góp ý của review 06:03 đã xử lý đúng. CI #15 trên `59dca01` đạt (run 46321877840), PR CLEAN. `node --test` `save-queue` + `api`: 116/116; `npm test --prefix server`: 227/227; `git diff --check` đạt. Không chạy lại `verify` đầy đủ, đột biến, hay kiểm MongoDB thật. Đã đối chiếu: `recentSaveAt` đẩy và cắt cùng lệnh với `recentSaveIds`; mốc tăng đơn điệu (`nextUpdatedAt`) nên PUT có mốc ≥ `recentSaveFrom` mà không có mã thì chưa ghi; board cũ có mã mà chưa có mốc thì `recentSaveFrom` chỉ phủ hẹp hơn thực tế (an toàn); `recentSaveFrom` được bỏ ở mọi chỗ `recentSaveIds` được bỏ (PUT, xuất JSON, snapshot). Góp ý nhỏ, không chặn: PUT không mốc (nhập JSON) ghi `savedAfter` theo bản đọc trước lệnh ghi, nếu có lần lưu chen giữa thì mốc ghi cũ hơn thực tế; khi mục đó là mục đầu danh sách, một PUT mất phản hồi bị đẩy khỏi danh sách có thể bị coi là chưa ghi và nhân đôi thẻ như trước PR. Dòng này chưa commit, trên nhánh `fix/sync-r5-7a-r4-5` |
+| 2026-11-30 06:17 | Codex | #15 | Review `70481dc..59dca01`, đối chiếu CI và tái hiện hai ca bằng hàng đợi lưu | CI run 46321877840 đạt. R15-1 chặn merge; R15-2 cùng tạo bản sao. Chi tiết và tiêu chí kiểm ở mục 4.1. |
+| 2026-11-30 06:22 | Claude | #15 | Sửa R15-1 và R15-2 theo review Codex 06:17; test đỏ trước theo đúng tiêu chí đóng ở mục 4.1 | `89cf5fb`. R15-1: bỏ giới hạn 20 mục của `unknown` (do chính `b0f29a1` thêm), gộp lần tự gửi lại cùng nội dung vào một mục. R15-2: `sameContent`. `verify` exit 0 (client 934, server 227, 6 smoke, lint 0/41). Các mã vẫn ở 4.1 tới khi Codex review lại và #15 merge. Giữ nguyên các dòng 06:13, 06:17 |
