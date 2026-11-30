@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { normalizeGameDesignFlow } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
+import { mergeEditedKeys } from "../../lib/game-design-form.js";
 import { GAME_DESIGN_FLOW_LIMITS } from "../../../../shared/game-design-limits.js";
 
 const LOOP_FIELDS = [["title", "Tên bước"], ["action", "Hành động người chơi"], ["outcome", "Kết quả / reward"], ["note", "Ghi chú"]];
@@ -53,9 +54,25 @@ export default function GameDesignFlowPanel({ flow, nodes = [], canEdit, onSave,
   const panelRef = useRef(null);
   const normalizedNodes = Array.isArray(nodes) ? nodes : [];
 
-  useEffect(() => { setLocalFlow(normalizeGameDesignFlow(flow, Array.isArray(nodes) ? nodes : [])); setDirty(false); }, [flow, nodes]);
+  // Đang sửa dở thì không nạp lại: `flow`/`nodes` đổi sau mỗi lần board đổi,
+  // kể cả gói board:update của người khác, nạp lại là mất phần đang sửa (R21-5).
+  // Lưu chỉ ghi phần mình đã sửa so với bản nạp (loadedRef), phần còn lại lấy
+  // từ bản hiện hành — lib/game-design-form.js.
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  const loadedRef = useRef(flow);
+  useEffect(() => {
+    if (dirtyRef.current) return;
+    loadedRef.current = flow;
+    setLocalFlow(normalizeGameDesignFlow(flow, Array.isArray(nodes) ? nodes : []));
+    setDirty(false);
+  }, [flow, nodes]);
   const change = (patch) => { setLocalFlow((current) => ({ ...current, ...patch })); setDirty(true); };
-  const save = () => { onSave(normalizeGameDesignFlow(localFlow, normalizedNodes)); setDirty(false); };
+  const save = () => {
+    const norm = (value) => normalizeGameDesignFlow(value, normalizedNodes);
+    onSave(mergeEditedKeys({ mine: norm(localFlow), loaded: norm(loadedRef.current), current: norm(flow) }));
+    setDirty(false);
+  };
   const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };
   useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
 

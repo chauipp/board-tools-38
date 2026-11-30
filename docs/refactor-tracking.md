@@ -9,12 +9,12 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 10:38, Claude)
+## Hiện trạng (cập nhật 2026-11-30 10:55, Claude)
 
-- **`main`:** `bcee037` (merge #21). CI `main` xanh (run CI #80, 1m50s). `verify` trên `364e494` (cây code = head `165cff8`): lint 0 lỗi / 0 cảnh báo, client 942, build, 6 smoke, server 227.
-- **PR đang mở:** chưa có. M-5 đang sửa trên nhánh `fix/m5-i18n-catalog` (từ `main` `bcee037`, chưa push); R21-5 làm sau, PR riêng.
-- **Phát hiện còn mở:** M-2 (P3, chờ chủ dự án chọn), M-5 (P2, chữ bị thay bằng mã Lingui trong bản build), R21-5 (P3, panel Flow/Balance xoá phần đang sửa dở). R21-5 đã thống nhất làm PR riêng.
-- **Sau #21:** chuỗi refactor xong. Việc còn lại: M-5, R21-5 và **mục 3.1** (chờ chủ dự án quyết).
+- **`main`:** `c242924` (merge #22). CI `main` sau #21 xanh (CI #80); sau #22 chưa xem.
+- **PR đang mở:** chưa có. R21-5 đã sửa trên nhánh `fix/r21-5-panel-reload` (từ `main` `c242924`), chưa push.
+- **Phát hiện còn mở:** R21-5 (P3, đã sửa trên nhánh, chưa push), M-2 (P3, chờ chủ dự án chọn).
+- **Sau R21-5:** mọi task trong plan refactor ✅ trừ 3.3 (chờ chủ dự án); còn M-2 và các việc ở **mục 3.1** (đều chờ chủ dự án quyết).
 
 Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 
@@ -67,6 +67,7 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#19](https://github.com/chauipp/board-tools-38/pull/19) | Sửa P-2: kéo một thẻ không dựng lại mọi thẻ | `6027809` (code `5276bf0`) | `main` | ✅ **Đã merge** `aba74d3` | — (CI `main` xanh, run 46329097911). P-2 đóng |
 | [#20](https://github.com/chauipp/board-tools-38/pull/20) | Tài liệu: ghi nhận merge #18, #19 | `a933b4b` | `main` | ✅ **Đã merge** `3465f0d` | — (CI `main` xanh, run 46329714708) |
 | [#21](https://github.com/chauipp/board-tools-38/pull/21) | Sửa L-1: 41 cảnh báo `exhaustive-deps`, kèm R21-1…R21-4 | `165cff8` | `main` | ✅ **Đã merge** `bcee037` | — L-1, R21-1…R21-4 đóng; R21-5, M-5 mở lúc merge, không chặn (PR riêng) |
+| [#22](https://github.com/chauipp/board-tools-38/pull/22) | Sửa M-5: 32 chuỗi Lingui thiếu, bước kiểm catalog trong `verify` | `82d16db` | `main` | ✅ **Đã merge** `c242924` | — M-5 đóng |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -94,7 +95,8 @@ Mọi merge đều là merge commit và mang tên tài khoản GitHub của ch�
 | #18 | 2026-11-30 07:25 · `6457dae` | `4f2cd7a` | ✅ 46328841645 | Chỉ tài liệu |
 | #19 | 2026-11-30 07:28 · `aba74d3` | `6027809` | ✅ 46329097911 | CI head 46328568574; Codex xác nhận P-2 trước merge |
 | #20 | 2026-11-30 07:34 · `3465f0d` | `a933b4b` | ✅ 46329714708 | Chỉ tài liệu |
-| #21 | 2026-11-30 (trước 10:30) · `bcee037` | `165cff8` | Chưa xem (máy không có `gh`) | Chủ dự án bấm; kiểm tay 6 ca trên build `165cff8` trước merge |
+| #21 | 2026-11-30 (trước 10:30) · `bcee037` | `165cff8` | ✅ CI #80 | Chủ dự án bấm; kiểm tay 6 ca trên build `165cff8` trước merge |
+| #22 | 2026-11-30 (trước 10:52) · `c242924` | `82d16db` | Chưa xem | Chủ dự án bấm |
 
 Quy trình mỗi lần merge:
 1. Kiểm head, CI, mergeable trên GitHub.
@@ -185,13 +187,13 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
-| M-5 | — (có sẵn, ngoài #21) | P2 | Claude (kiểm tay #21) | Bản build (`vite build`) hiện mã thông điệp Lingui thô thay cho chữ: hộp thoại "+ Board mới" (`x1E_Kt`, `TQgXxe`, `nfbk9R`, `sw7SSX`, `OPLroL`, `Fg5ABX`…) và nút đầu thanh game-design (hiện là `MRVNHK`, CSS viết hoa). Các chuỗi này không có trong `client/src/locales/{vi,en}/messages.po` (ví dụ "Khởi tạo từ template": 0 kết quả), tức chưa chạy `npm run i18n:extract` sau khi thêm. Bản dev không lộ vì macro giữ chữ gốc. `BoardList.jsx` và `locales/` không đổi trong #21. Chưa đếm còn bao nhiêu chuỗi thiếu, chưa xem bản đang triển khai. | Chạy extract, điền bản dịch, build lại không còn mã thô; nên có bước kiểm trong `verify`. | Mở. **Claude sửa `b871593` trên nhánh `fix/m5-i18n-catalog` (chưa push, chưa có PR):** `lingui extract --clean` thêm 32 chuỗi, bỏ 1 chuỗi không còn dùng (`Email`); điền 32 bản dịch `en` (en thiếu 0/346). Thêm `client/i18n-check.mjs` (`npm run i18n:check`) vào `verify` ngay sau lint: đỏ với catalog cũ (32 thiếu, 1 thừa), xanh sau sửa, không để lại thay đổi trong cây làm việc. Bản build: `x1E_Kt` ánh xạ "Tạo board mới"/"New board". `verify` đạt. Chưa kiểm tay bản build trên trình duyệt; chưa xem bản đang triển khai. |
-| R21-5 | #21 (có sẵn) | P3 | Claude (review #21 lần hai) | `GameDesignFlowPanel` (dòng 56) và `GameDesignBalancePanel` (dòng 11) còn đúng mẫu của R21-1: effect nạp lại form theo `nodes` rồi `setDirty(false)`, nên board đổi (kể cả gói của người khác) xoá phần đang sửa dở. #21 chỉ sửa `GameDesignPanel`. Suy ra từ đọc code, chưa tái hiện. | Hai panel không nạp lại khi đang sửa dở; có kiểm chứng. Nên làm cùng cách với R21-4. | Mở, chưa sửa |
+| R21-5 | #21 (có sẵn) | P3 | Claude (review #21 lần hai) | `GameDesignFlowPanel` (dòng 56) và `GameDesignBalancePanel` (dòng 11) còn đúng mẫu của R21-1: effect nạp lại form theo `nodes` rồi `setDirty(false)`, nên board đổi (kể cả gói của người khác) xoá phần đang sửa dở. #21 chỉ sửa `GameDesignPanel`. Suy ra từ đọc code, chưa tái hiện. | Hai panel không nạp lại khi đang sửa dở; có kiểm chứng. Nên làm cùng cách với R21-4. | Mở. **Claude sửa `2e09079` trên nhánh `fix/r21-5-panel-reload` (từ `main` `c242924`; chưa push, chưa có PR):** hai panel không nạp lại khi đang sửa dở; Lưu dùng `mergeEditedKeys` (`lib/game-design-form.js`) chỉ ghi khoá mình đã sửa (playerLoop / progressionMap; metrics / curves), cùng khoá thì người lưu sau thắng. +3 test đơn vị; smoke `game-design-panels` thêm ca R21-5: đỏ khi bỏ bản sửa của từng panel, xanh sau sửa. `verify` đạt. Chưa kiểm tay. |
 
 ### 4.2 Đã đóng
 
 | Mã | PR | Vấn đề | Sửa (commit) | Kiểm chứng |
 |---|---|---|---|---|
+| M-5 | #22 | Bản build (`vite build`) hiện mã thông điệp Lingui thô thay cho chữ: hộp thoại "+ Board mới" (`x1E_Kt`, `TQgXxe`, `nfbk9R`, `sw7SSX`, `OPLroL`, `Fg5ABX`…) và nút đầu thanh game-design (hiện là `MRVNHK`, CSS viết hoa). Các chuỗi này không có trong `client/src/locales/{vi,en}/messages.po` (ví dụ "Khởi tạo từ template": 0 kết quả), tức chưa chạy `npm run i18n:extract` sau khi thêm. Bản dev không lộ vì macro giữ chữ gốc. `BoardList.jsx` và `locales/` không đổi trong #21. Chưa đếm còn bao nhiêu chuỗi thiếu, chưa xem bản đang triển khai. | `b871593` (#22) · P2 · nguồn: Claude (kiểm tay #21). +32 chuỗi, −1 (`Email`), 32 bản dịch `en`; `client/i18n-check.mjs` trong `verify` | `i18n:check` đỏ với catalog cũ, xanh sau sửa; `verify` đạt; review không có phát hiện; merge `c242924`. Chưa xem bản đang triển khai |
 | R21-4 | #21 (`dd2de2e`) | `GameDesignPanel`: sau bản sửa R21-1, form đang sửa dở không nạp lại, nhưng `save()` vẫn ghi `title`, `desc` và toàn bộ `design` từ state của form. Người khác đổi tên hoặc sửa thiết kế của **cùng thẻ** trong lúc đó thì cú Lưu của mình ghi đè bằng giá trị cũ, không báo gì (cùng loại với R3-3). Trước `dd2de2e` không có đường này vì form luôn nạp lại. Tái hiện bằng jsdom trên `95d6a40`: thẻ `A`/goal `g0`, gõ Tóm tắt, peer đổi thành `PEER TITLE`/`peer goal`, bấm Lưu → `onSave` nhận `title: A`, `goal: g0`. | `364e494` (#21) · P2 · nguồn: Claude. Lưu chỉ ghi trường mình đã sửa (`lib/game-design-form.js`) | +5 test (2 đỏ với logic cũ); `verify` đạt; kiểm tay hai tài khoản trên build `165cff8` (mục 6): server giữ tên và goal của editor cùng Tóm tắt của owner |
 | R21-3 | #21 | Tắt lint quá rộng và ghi chú sai trong `9f36292`: (a) `useBoardKeyboard`, `Calculator` tắt `exhaustive-deps` cả mảng deps của listener phím; (b) `useNodeMedia` ghi "chỉ đọc ref" nhưng closure lúc mount còn giữ `t`, `store`; (c) `useEdgeLayerHandlers` ghi controller cố định suốt đời IdeaMap, thực tế đổi theo `profile`; (d) bảng PR dòng #19 còn ghi CI "còn chạy", #21 đứng trước #20, #19. | `dd2de2e` (#21) · P3 · nguồn: Claude. Listener gắn một lần qua ref; sửa ghi chú, bảng PR | Lint 0 cảnh báo; `verify` đạt; kiểm tay phím tắt board (mục 6). Chưa kiểm tay: dán ảnh, Ctrl+Z trang Bàn tính |
 | R21-2 | #21 (có sẵn) | `GameDesignImpactPanel`: thẻ chọn trong ô select bị đặt lại về `initialCardId`/thẻ đầu mỗi khi `board.nodes` đổi. Suy ra từ đọc code, chưa tái hiện trên app. | `dd2de2e` (#21) · P3 · nguồn: Claude. Giữ `pickedId`, chỉ theo `initialCardId` | `verify` đạt; kiểm tay hai tài khoản (mục 6): giữ Stamina khi board đổi, rơi về thẻ đầu khi Stamina bị xoá |
@@ -744,3 +746,10 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 10:38 | Chủ dự án | — | Đồng ý làm M-5 trước rồi R21-5, mỗi việc một PR | — |
 | 2026-11-30 10:38 | Claude | M-5 | Sửa M-5 (`b871593`) trên nhánh `fix/m5-i18n-catalog` từ `main` `bcee037` | Catalog: +32 chuỗi, −1 (`Email`), 32 bản dịch `en`. `client/i18n-check.mjs` vào `verify`: exit 1 với catalog cũ, exit 0 sau sửa. `npm run verify` exit 0: lint 0 cảnh báo, i18n khớp (346 chuỗi), client 942, build, 6 smoke, server 227. README ghi bước kiểm mới. Commit tracker gồm các dòng 10:30 và dòng 10:32 (commit nguyên văn). Chưa push, chưa có PR |
 | 2026-11-30 10:40 | Claude | M-5 | Review `b871593` trên `fix/m5-i18n-catalog` | Không có phát hiện. `i18n:check` đạt (346 chuỗi) và cây làm việc sạch sau khi chạy; thêm thử một file có chuỗi mới thì bước kiểm đỏ, báo đúng chuỗi (file thử đã xoá). Đã đọc 32 bản dịch `en`. Không chạy lại `verify` đủ, chưa mở bản build trên trình duyệt. Đề nghị push và mở PR. Không sửa code; dòng này chưa commit |
+| 2026-11-30 10:45 | Chủ dự án | M-5 | Đồng ý push | — |
+| 2026-11-30 10:45 | Claude | M-5 | Push `fix/m5-i18n-catalog` (`b871593`, `24737b3`, `82d16db`) lên GitHub, nhánh mới | Chưa có PR: máy không có `gh`, chủ dự án mở PR trên GitHub. Dòng này chưa commit: gộp vào commit tracker kế tiếp (ghi số PR) |
+| 2026-11-30 10:50 | Chủ dự án | #22 | Yêu cầu Claude mở PR; đăng nhập GitHub trong trình duyệt của app | — |
+| 2026-11-30 10:50 | Claude | #22 | Mở PR #22 qua trình duyệt (máy không có `gh`) | Base `main`, head `fix/m5-i18n-catalog` `82d16db`, GitHub báo merge được. Dòng này cùng dòng 10:45 chưa commit: gộp vào commit tracker kế tiếp |
+| 2026-11-30 10:50 | Claude | #22 | Xem head và CI của #22 | Head `82d16db`; so với `b871593` đã review chỉ khác `docs/refactor-tracking.md`. CI #81 trên PR #22 thành công (1m37s), xem bằng trình duyệt. Không còn gì chặn merge. Không sửa code; dòng này chưa commit |
+| 2026-11-30 10:55 | Chủ dự án | #22 | Merge #22; yêu cầu làm tiếp | `c242924` |
+| 2026-11-30 10:55 | Claude | — | Ghi nhận merge #22, đóng M-5; sửa R21-5 trên nhánh `fix/r21-5-panel-reload` từ `c242924` | Đổi mốc 10:55 (ghi nhầm) của hai dòng #22 thành 10:50 theo đồng hồ máy. R21-5: +3 test đơn vị, +1 ca smoke (đỏ khi bỏ bản sửa của từng panel). `npm run verify` exit 0: lint 0 cảnh báo, i18n khớp, client 945, build, 6 smoke, server 227. Chưa push, chưa có PR, chưa kiểm tay |

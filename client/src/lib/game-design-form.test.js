@@ -52,3 +52,39 @@ test("R21-4: thẻ không bị ai sửa thì Lưu ra đúng như trước (chu�
     assert.ok(key in out.design, key);
   }
 });
+
+// R21-5: Game flow và Balance là tài liệu cấp board. Panel không nạp lại khi
+// đang sửa dở, nên Lưu chỉ ghi khoá mình đã sửa.
+import { mergeEditedKeys } from "./game-design-form.js";
+import { normalizeGameDesignBalance, normalizeGameDesignFlow } from "./game-design.js";
+
+const step = (id, title) => ({ id, title, action: "", outcome: "", note: "", cardIds: [] });
+const mark = (id, title) => ({ id, title, objective: "", unlocks: "", description: "", emotion: "", cardIds: [] });
+
+test("R21-5: Game flow — người khác sửa Progression, mình sửa Player Loop: giữ cả hai", () => {
+  const norm = (v) => normalizeGameDesignFlow(v, nodes);
+  const loaded = { playerLoop: [step("a", "Đánh")], progressionMap: [mark("m", "Mốc 1")] };
+  const current = { ...loaded, progressionMap: [mark("m", "Mốc của peer")] };
+  const mine = { ...loaded, playerLoop: [step("a", "Đánh"), step("b", "Nhặt đồ")] };
+  const out = mergeEditedKeys({ mine: norm(mine), loaded: norm(loaded), current: norm(current) });
+  assert.deepEqual(out.playerLoop.map((s) => s.title), ["Đánh", "Nhặt đồ"]);
+  assert.deepEqual(out.progressionMap.map((s) => s.title), ["Mốc của peer"]);
+});
+
+test("R21-5: Balance — người khác thêm curve, mình sửa metric: giữ cả hai", () => {
+  const norm = (v) => normalizeGameDesignBalance(v, nodes);
+  const metric = { id: "hp", key: "hp", name: "HP", value: "100", min: "", max: "", unit: "", formula: "", cardIds: [] };
+  const loaded = { metrics: [metric], curves: [] };
+  const current = { ...loaded, curves: [{ id: "c", name: "Level", metricKey: "hp", start: "1", end: "10", steps: 10, mode: "linear" }] };
+  const mine = { ...loaded, metrics: [{ ...metric, value: "120" }] };
+  const out = mergeEditedKeys({ mine: norm(mine), loaded: norm(loaded), current: norm(current) });
+  assert.equal(out.metrics[0].value, "120");
+  assert.equal(out.curves.length, 1);
+});
+
+test("R21-5: không ai sửa gì khác thì kết quả đúng bằng bản của mình", () => {
+  const norm = (v) => normalizeGameDesignFlow(v, nodes);
+  const loaded = { playerLoop: [step("a", "Đánh")], progressionMap: [] };
+  const mine = { ...loaded, playerLoop: [] };
+  assert.deepEqual(mergeEditedKeys({ mine: norm(mine), loaded: norm(loaded), current: norm(loaded) }), norm(mine));
+});

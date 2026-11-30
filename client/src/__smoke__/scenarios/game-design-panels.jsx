@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import GameDesignFlowPanel from "../../components/GameDesignFlowPanel.jsx";
 import GameDesignPanel from "../../components/GameDesignPanel.jsx";
+import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx";
 
 export async function run(log) {
   // Game Flow là inspector cấp board, nên thử riêng phần form: thêm một bước
@@ -122,6 +123,55 @@ export async function run(log) {
   log("Game Design details: lưu Example, thu section, viewer read-only");
   await act(async () => { detailViewerRoot.unmount(); });
   detailViewerHost.remove();
+
+  // R21-5: Game flow và Balance đang sửa dở thì board đổi (gói board:update
+  // của người khác: `flow`/`balance` và `nodes` là object mới) KHÔNG được nạp
+  // lại form; Lưu chỉ ghi phần mình đã sửa, giữ phần người khác vừa sửa.
+  const setInput = (el, value) => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(el, value);
+    el.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  const step = { id: "s1", title: "Đánh", action: "", outcome: "", note: "", cardIds: [] };
+  const mark = (title) => ({ id: "m1", title, objective: "", unlocks: "", description: "", emotion: "", cardIds: [] });
+  const flow0 = { playerLoop: [step], progressionMap: [mark("Mốc 1")] };
+  const reloadHost = document.createElement("div");
+  document.body.append(reloadHost);
+  const reloadRoot = createRoot(reloadHost);
+  let reloadSaved = null;
+  const renderFlow = (flow) => reloadRoot.render(<GameDesignFlowPanel flow={flow} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { reloadSaved = next; }} onClose={() => {}} />);
+  await act(async () => { renderFlow(flow0); });
+  const loopTitle = () => reloadHost.querySelector(".gd-flow-item input");
+  await act(async () => { setInput(loopTitle(), "Đánh mạnh"); });
+  await act(async () => { renderFlow({ ...flow0, progressionMap: [mark("Mốc của peer")] }); });
+  if (loopTitle().value !== "Đánh mạnh") throw new Error(`R21-5: Game flow nạp lại form khi board đổi, mất chữ đang gõ (còn "${loopTitle().value}")`);
+  await act(async () => { reloadHost.querySelector(".gd-save").click(); });
+  if (reloadSaved?.playerLoop?.[0]?.title !== "Đánh mạnh" || reloadSaved?.progressionMap?.[0]?.title !== "Mốc của peer") {
+    throw new Error(`R21-5: Game flow lưu sai: ${JSON.stringify({ loop: reloadSaved?.playerLoop?.[0]?.title, map: reloadSaved?.progressionMap?.[0]?.title })}`);
+  }
+  await act(async () => { reloadRoot.unmount(); });
+  reloadHost.remove();
+
+  const metric = { id: "hp", key: "hp", name: "HP", value: "100", min: "", max: "", unit: "", formula: "", cardIds: [] };
+  const curve = { id: "c1", name: "Level", metricKey: "hp", start: "1", end: "10", steps: 10, mode: "linear" };
+  const balance0 = { metrics: [metric], curves: [] };
+  const balanceHost = document.createElement("div");
+  document.body.append(balanceHost);
+  const balanceRoot = createRoot(balanceHost);
+  let balanceSaved = null;
+  const renderBalance = (balance) => balanceRoot.render(<GameDesignBalancePanel balance={balance} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { balanceSaved = next; }} onClose={() => {}} />);
+  await act(async () => { renderBalance(balance0); });
+  const nameInput = () => Array.from(balanceHost.querySelectorAll(".gd-detail-item input")).find((el) => el.value === "HP" || el.value === "HP mới");
+  await act(async () => { setInput(nameInput(), "HP mới"); });
+  await act(async () => { renderBalance({ ...balance0, curves: [curve] }); });
+  if (nameInput()?.value !== "HP mới") throw new Error("R21-5: Balance nạp lại form khi board đổi, mất chữ đang gõ");
+  const balanceSave = Array.from(balanceHost.querySelectorAll("button")).find((b) => b.classList.contains("gd-save"));
+  await act(async () => { balanceSave.click(); });
+  if (balanceSaved?.metrics?.[0]?.name !== "HP mới" || balanceSaved?.curves?.length !== 1) {
+    throw new Error(`R21-5: Balance lưu sai: ${JSON.stringify({ name: balanceSaved?.metrics?.[0]?.name, curves: balanceSaved?.curves?.length })}`);
+  }
+  await act(async () => { balanceRoot.unmount(); });
+  balanceHost.remove();
+  log("R21-5: Game flow, Balance giữ phần đang sửa khi board đổi; Lưu giữ phần người khác vừa sửa");
 
   return true;
 }
