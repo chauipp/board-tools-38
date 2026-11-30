@@ -44,7 +44,7 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
                     className={"chip-toggle status" + (filterStatus[key] ? " on" : "")}
                     data-badge-kind="status"
                     data-badge-id={s.id}
-                    onMouseDown={(e) => handleChipMouseDown(e, "status", key)}
+                    onPointerDown={(e) => handleChipMouseDown(e, "status", key)}
                     onContextMenu={(e) => openBadgeMenu(e, "status", s)}
                     onClick={() => setFilterStatus((prev) => ({ ...prev, [key]: !prev[key] }))}
                     title={t`Bấm để lọc — kéo thả vào thẻ để gán trạng thái — chuột phải để sửa`}
@@ -57,7 +57,7 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
               {hasNoStatus && (
                 <span
                   className={"chip-toggle status" + (filterStatus["none"] ? " on" : "")}
-                  onMouseDown={(e) => handleChipMouseDown(e, "status", "none")}
+                  onPointerDown={(e) => handleChipMouseDown(e, "status", "none")}
                   onClick={() => setFilterStatus((prev) => ({ ...prev, none: !prev["none"] }))}
                   title={t`Lọc thẻ chưa có trạng thái`}
                 >
@@ -81,7 +81,7 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
                     className={"chip-toggle tag" + (filterTags[key] ? " on" : "")}
                     data-badge-kind="tag"
                     data-badge-id={tg.id}
-                    onMouseDown={(e) => handleChipMouseDown(e, "tag", key)}
+                    onPointerDown={(e) => handleChipMouseDown(e, "tag", key)}
                     onContextMenu={(e) => openBadgeMenu(e, "tag", tg)}
                     onClick={() => setFilterTags((prev) => ({ ...prev, [key]: !prev[key] }))}
                     title={t`Bấm để lọc — kéo thả vào thẻ để gán nhãn — chuột phải để sửa`}
@@ -94,7 +94,7 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
               {hasNoTag && (
                 <span
                   className={"chip-toggle tag" + (filterTags["none"] ? " on" : "")}
-                  onMouseDown={(e) => handleChipMouseDown(e, "tag", "none")}
+                  onPointerDown={(e) => handleChipMouseDown(e, "tag", "none")}
                   onClick={() => setFilterTags((prev) => ({ ...prev, none: !prev["none"] }))}
                   title={t`Lọc thẻ chưa gắn nhãn`}
                 >
@@ -115,7 +115,7 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
                   key={c.id}
                   className="pal-swatch"
                   style={{ background: colorVar(`pal-${c.id}`) }}
-                  onMouseDown={(e) => handleColorMouseDown(e, `pal-${c.id}`)}
+                  onPointerDown={(e) => handleColorMouseDown(e, `pal-${c.id}`)}
                   onClick={(e) => openPaletteEditor(e, c)}
                   title={t`Bấm để sửa màu — kéo thả vào thẻ / dây / badge để tô màu`}
                 />

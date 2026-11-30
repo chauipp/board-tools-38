@@ -19,7 +19,7 @@ export default function BadgeEditor({ x, y, initialName, initialColor, submitLab
   }
 
   return (
-    <div className="badge-editor" ref={ref} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="badge-editor" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       <input
         className="be-name"
         type="text"

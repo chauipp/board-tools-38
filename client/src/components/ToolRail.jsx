@@ -63,7 +63,7 @@ export default function ToolRail({
     // Bấm vào thanh không được lọt xuống canvas thành một cú quét chọn. Handler
     // đặt ở đây chứ không ở từng khung: sự kiện từ nút vẫn nổi bọt qua bao ngoài
     // dù bao ngoài trong suốt và không nhận chuột (xem .tool-rail trong CSS).
-    <div className="tool-rail" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="tool-rail" onPointerDown={(e) => e.stopPropagation()}>
       {/* Ba khung rời, không phải một dải dài có kẻ ngăn: chọn mode, tool vẽ, và
           các nút thêm là ba việc khác nhau, nhìn ra ngay đâu là đâu. */}
       {/* Khu 1 — mode */}

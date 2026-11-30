@@ -1,16 +1,31 @@
 import { rafThrottle } from "./raf-throttle.js";
 
-// Một lượt kéo chuột: phần "ống nước" mà 18 handler kéo trong IdeaMap.jsx từng
-// tự viết lại mỗi chỗ một bản — gắn mousemove/mouseup lên window, bọc
-// rafThrottle, chạy nốt (hoặc bỏ) khung hình còn treo lúc nhả, gỡ listener.
-// Phép tính toạ độ của từng cú kéo vẫn nằm ở handler; ở đây không tính gì cả.
+// Một lượt kéo (chuột, bút hay ngón tay — Pointer Events): phần "ống nước" mà
+// 18 handler kéo trong IdeaMap.jsx từng tự viết lại mỗi chỗ một bản — gắn
+// pointermove/pointerup/pointercancel lên window, bọc rafThrottle, chạy nốt
+// (hoặc bỏ) khung hình còn treo lúc nhả, gỡ listener. Phép tính toạ độ của
+// từng cú kéo vẫn nằm ở handler; ở đây không tính gì cả.
+//
+// Chỉ theo ĐÚNG con trỏ đã bấm (pointerId của `event`): ngón tay thứ hai đặt
+// xuống giữa lượt kéo không làm lượt nhảy hay kết thúc. Bút/ngón tay được bắt
+// con trỏ (setPointerCapture) vào phần tử đã nhận cú bấm; chuột thì KHÔNG —
+// listener trên window vốn đã nhận đủ nhịp di của chuột, còn bắt con trỏ sẽ
+// đổi đích của cú `click` sau khi kéo (trình duyệt bắn click vào phần tử đang
+// bắt), tức là đổi hành vi với người dùng chuột.
 //
 // Tham số:
 // - onMove(ev, session)   mỗi nhịp di chuột (đã gộp theo khung hình nếu throttle).
 // - onEnd(ev, session)    lúc nhả chuột (hoặc mất focus nếu blur: "end"). Chạy
 //                         SAU khi đã gỡ listener và xử lý khung hình còn treo.
-// - onCancel(session)     khi lượt kéo bị huỷ: cancel() được gọi, Esc, hoặc
-//                         mất focus nếu blur: "cancel".
+// - onCancel(session)     khi lượt kéo bị huỷ: cancel() được gọi, Esc, mất
+//                         focus nếu blur: "cancel", hoặc `pointercancel`.
+//
+// `pointercancel` (hệ điều hành/trình duyệt lấy mất con trỏ giữa chừng): nếu
+// có onCancel thì đi đường huỷ; không có thì CHỐT lượt kéo tại chỗ đang đứng
+// bằng onEnd(ev) với ev.type === "pointercancel" — các cú kéo không khai
+// onCancel đều là kiểu "sửa trực tiếp board từng nhịp", bỏ ngang thì board
+// trên màn hình lệch khỏi server. Cú kéo nào thả-ra-mới-làm (nối dây, thả chip,
+// quét chọn…) phải khai onCancel để dọn bóng tạm mà không làm gì.
 // - threshold             > 0: chỉ coi là "đã kéo" khi con trỏ đi XA HƠN chừng
 //                         này pixel màn hình kể từ lúc bấm; trước đó onMove
 //                         không được gọi. 0: nhịp di đầu tiên đã là kéo.
@@ -38,6 +53,19 @@ export function startDrag(event, {
 } = {}) {
   const session = { moved: false, startX: event?.clientX ?? 0, startY: event?.clientY ?? 0 };
   let active = true;
+  // Sự kiện chuột cũ (MouseEvent) không có pointerId: khi đó không lọc gì.
+  const pointerId = event?.pointerId ?? null;
+  const ours = (ev) => pointerId == null || ev?.pointerId == null || ev.pointerId === pointerId;
+  let captured = null;
+  if (pointerId != null && event.pointerType && event.pointerType !== "mouse") {
+    const el = event.currentTarget || event.target;
+    try {
+      if (el?.setPointerCapture) { el.setPointerCapture(pointerId); captured = el; }
+    } catch {
+      // Con trỏ đã nhả trước khi kịp bắt (InvalidStateError/NotFoundError):
+      // listener trên window vẫn nhận các nhịp còn lại, không cần làm gì.
+    }
+  }
 
   function handle(ev) {
     if (!active) return;
@@ -47,7 +75,14 @@ export function startDrag(event, {
     }
     onMove?.(ev, session);
   }
-  const move = throttle ? rafThrottle(handle) : handle;
+  const throttled = throttle ? rafThrottle(handle) : handle;
+  const move = (ev) => { if (ours(ev)) throttled(ev); };
+  const up = (ev) => { if (ours(ev)) end(ev); };
+  const pointerCancel = (ev) => {
+    if (!ours(ev)) return;
+    if (onCancel) cancel();
+    else end(ev);
+  };
 
   function onBlur(ev) {
     if (blur === "end") end(ev);
@@ -61,8 +96,13 @@ export function startDrag(event, {
   }
 
   function detach() {
-    target.removeEventListener("mousemove", move);
-    target.removeEventListener("mouseup", end);
+    if (captured) {
+      try { if (captured.hasPointerCapture?.(pointerId)) captured.releasePointerCapture(pointerId); } catch { /* đã nhả */ }
+      captured = null;
+    }
+    target.removeEventListener("pointermove", move);
+    target.removeEventListener("pointerup", up);
+    target.removeEventListener("pointercancel", pointerCancel);
     if (blur) target.removeEventListener("blur", onBlur);
     if (cancelOnEscape) target.removeEventListener("keydown", onKey, true);
   }
@@ -71,8 +111,8 @@ export function startDrag(event, {
     if (!active) return;
     detach();
     if (throttle) {
-      if (release === "flush") move.flush();
-      else move.cancel();
+      if (release === "flush") throttled.flush();
+      else throttled.cancel();
     }
     active = false;
     onEnd?.(ev, session);
@@ -81,13 +121,14 @@ export function startDrag(event, {
   function cancel() {
     if (!active) return;
     detach();
-    if (throttle) move.cancel();
+    if (throttle) throttled.cancel();
     active = false;
     onCancel?.(session);
   }
 
-  target.addEventListener("mousemove", move);
-  target.addEventListener("mouseup", end);
+  target.addEventListener("pointermove", move);
+  target.addEventListener("pointerup", up);
+  target.addEventListener("pointercancel", pointerCancel);
   if (blur) target.addEventListener("blur", onBlur);
   if (cancelOnEscape) target.addEventListener("keydown", onKey, true);
   return cancel;

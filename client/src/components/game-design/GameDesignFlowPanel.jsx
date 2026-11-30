@@ -80,7 +80,7 @@ export default function GameDesignFlowPanel({ flow, nodes = [], canEdit, onSave,
   const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };
   useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
 
-  return <div className="gd-flow-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>
+  return <div className="gd-flow-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Game structure</Trans></span><h2><Trans>Game flow</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Game flow`}>×</button></div>
     <FlowSection title={t`Player Loop`} kind="loop" items={localFlow.playerLoop} fields={LOOP_FIELDS} nodes={normalizedNodes} canEdit={canEdit} collapsed={collapsed.loop} onToggle={() => setCollapsed((value) => ({ ...value, loop: !value.loop }))} onChange={(playerLoop) => change({ playerLoop })} />
     <FlowSection title={t`Progression Map`} kind="progression" items={localFlow.progressionMap} fields={PROGRESSION_FIELDS} nodes={normalizedNodes} canEdit={canEdit} collapsed={collapsed.progression} onToggle={() => setCollapsed((value) => ({ ...value, progression: !value.progression }))} onChange={(progressionMap) => change({ progressionMap })} />

@@ -398,9 +398,7 @@ export async function run(log) {
   // Shift có thật sự tới được lượt kéo không, và có ăn ngay cả khi bấm GIỮA
   // CHỪNG lúc tay đứng yên không (bản cũ chỉ đọc Shift trong mousemove).
   const shiftMouse = (type, x, y, target, shift) => {
-    (target || window).dispatchEvent(new window.MouseEvent(type, {
-      bubbles: true, clientX: x, clientY: y, button: 0, shiftKey: shift
-    }));
+    mouse(type, x, y, target, { shiftKey: shift });
   };
   const lastShape = () => {
     const put = globalThis.__puts[globalThis.__puts.length - 1];
@@ -725,8 +723,8 @@ export async function run(log) {
   const ctrlClick = async (id) => {
     const el = document.querySelector(`.idea-card[data-id="${id}"]`);
     await act(async () => {
-      el.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 5, clientY: 5, button: 0, ctrlKey: true }));
-      el.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true, clientX: 5, clientY: 5, button: 0, ctrlKey: true }));
+      mouse("mousedown", 5, 5, el, { ctrlKey: true });
+      mouse("mouseup", 5, 5, el, { ctrlKey: true });
       await new Promise((r) => setTimeout(r, 20));
     });
   };
@@ -777,7 +775,7 @@ export async function run(log) {
     if (!chip) throw new Error(`không thấy chip trạng thái id ${statusId} để kéo`);
     globalThis.__hitAt(document.querySelector(`.idea-card[data-id="${targetCardId}"]`));
     await act(async () => {
-      chip.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 10, clientY: 10, button: 0 }));
+      mouse("mousedown", 10, 10, chip);
       mouse("mousemove", 40, 40);
       mouse("mousemove", 90, 90);
       await new Promise((r) => setTimeout(r, 40));
@@ -937,7 +935,7 @@ export async function run(log) {
   // cái vòng vẽ quanh, không phải cái hộp sở hữu thẻ.
   const framesBeforeDel = document.querySelectorAll(".frame-box").length;
   await act(async () => {
-    document.querySelectorAll(".frame-box")[0].dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 60, clientY: 60, button: 0, ctrlKey: true }));
+    mouse("mousedown", 60, 60, document.querySelectorAll(".frame-box")[0], { ctrlKey: true });
     await new Promise((r) => setTimeout(r, 30));
   });
   const afterCtrl = selectedFrames();
@@ -1510,9 +1508,7 @@ export async function run(log) {
   // Bấm ra ngoài là đóng (nút × cũng gọi đúng lối này), rồi Ctrl+Z: cả phiên
   // chỉnh phải lùi về một phát.
   await act(async () => {
-    document.querySelector(".viewport").dispatchEvent(
-      new window.MouseEvent("mousedown", { bubbles: true, clientX: 900, clientY: 400, button: 0 })
-    );
+    mouse("mousedown", 900, 400, document.querySelector(".viewport"));
     await new Promise((r) => setTimeout(r, 20));
   });
   if (document.querySelector(".tree-panel")) throw new Error("bấm ra ngoài mà bảng cây vẫn còn");
@@ -1587,7 +1583,7 @@ export async function run(log) {
   const palSwatch = document.querySelector(".filter-panel .pal-swatch");
   if (!palSwatch) throw new Error("không tìm thấy ô màu nào trong panel Bảng màu");
   await act(async () => {
-    palSwatch.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 300, clientY: 900, button: 0 }));
+    mouse("mousedown", 300, 900, palSwatch);
     mouse("mousemove", 1160, 320);
     await new Promise((r) => setTimeout(r, 40));
     mouse("mouseup", 1160, 320);
@@ -1676,8 +1672,8 @@ export async function run(log) {
   // handler sẽ còn giữ vùng chọn của lượt trước và xoá thiếu một nét.
   await act(async () => { mouse("mousedown", 1600, 1500, canvasEl); mouse("mouseup", 1600, 1500); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => {
-    canvasEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 1600, clientY: 1600, button: 0, ctrlKey: true }));
-    window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true, clientX: 1600, clientY: 1600, button: 0, ctrlKey: true }));
+    mouse("mousedown", 1600, 1600, canvasEl, { ctrlKey: true });
+    mouse("mouseup", 1600, 1600, null, { ctrlKey: true });
     await new Promise((r) => setTimeout(r, 20));
   });
   const sweptInk = inkSelCount();
@@ -1762,8 +1758,8 @@ export async function run(log) {
 
   const miniSvg = mini.querySelector("svg");
   await act(async () => {
-    miniSvg.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 20, clientY: 20, button: 0 }));
-    window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true, clientX: 20, clientY: 20, button: 0 }));
+    mouse("mousedown", 20, 20, miniSvg);
+    mouse("mouseup", 20, 20);
     await new Promise((r) => setTimeout(r, 30));
   });
   const afterGo = viewBox();
@@ -1777,7 +1773,7 @@ export async function run(log) {
   // Lia bảng bằng chuột thì ô khung nhìn trên minimap phải chạy theo.
   const beforePan = viewBox();
   await act(async () => {
-    canvasEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 600, clientY: 400, button: 2 }));
+    mouse("mousedown", 600, 400, canvasEl, { button: 2 });
     mouse("mousemove", 900, 550);
     await new Promise((r) => setTimeout(r, 40));
     mouse("mouseup", 900, 550);
@@ -2491,7 +2487,7 @@ export async function run(log) {
   const toScreenQ = (cx, cy) => ({ x: cx * camQuad.scale + camQuad.panX, y: cy * camQuad.scale + camQuad.panY });
   const pickAt = toScreenQ((qv[0][0] + qv[1][0]) / 2, (qv[0][1] + qv[1][1]) / 2);
   await act(async () => {
-    canvasEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: pickAt.x, clientY: pickAt.y, button: 0 }));
+    mouse("mousedown", pickAt.x, pickAt.y, canvasEl);
     mouse("mouseup", pickAt.x, pickAt.y);
     await new Promise((r) => setTimeout(r, 40));
   });
@@ -2508,7 +2504,7 @@ export async function run(log) {
   const hPos = toScreenQ(Number.parseFloat(handleEl.style.left), Number.parseFloat(handleEl.style.top));
   const putsBeforeEdit = globalThis.__puts.length;
   await act(async () => {
-    handleEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: hPos.x, clientY: hPos.y, button: 0 }));
+    mouse("mousedown", hPos.x, hPos.y, handleEl);
     mouse("mousemove", hPos.x + 60, hPos.y - 40);
     await new Promise((r) => setTimeout(r, 60));
   });
@@ -2530,7 +2526,7 @@ export async function run(log) {
   const edgeEl = document.querySelectorAll(".shape-handle.edge")[0];
   const ePos = toScreenQ(Number.parseFloat(edgeEl.style.left), Number.parseFloat(edgeEl.style.top));
   await act(async () => {
-    edgeEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: ePos.x, clientY: ePos.y, button: 0 }));
+    mouse("mousedown", ePos.x, ePos.y, edgeEl);
     mouse("mousemove", ePos.x, ePos.y - 50);
     await new Promise((r) => setTimeout(r, 60));
   });
@@ -2571,7 +2567,7 @@ export async function run(log) {
   const toScreenR = (cx, cy) => ({ x: cx * camRect.scale + camRect.panX, y: cy * camRect.scale + camRect.panY });
   const rcTopMid = toScreenR((rcRect.pts[0] + rcRect.pts[2]) / 2, rcRect.pts[1]);
   await act(async () => {
-    canvasEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: rcTopMid.x, clientY: rcTopMid.y, button: 0 }));
+    mouse("mousedown", rcTopMid.x, rcTopMid.y, canvasEl);
     mouse("mouseup", rcTopMid.x, rcTopMid.y);
     await new Promise((r) => setTimeout(r, 40));
   });
@@ -2582,7 +2578,7 @@ export async function run(log) {
   const rcPutsBefore = globalThis.__puts.length;
   const rcPos = toScreenR(Number.parseFloat(rcHandles[0].style.left), Number.parseFloat(rcHandles[0].style.top));
   await act(async () => {
-    rcHandles[0].dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: rcPos.x, clientY: rcPos.y, button: 0 }));
+    mouse("mousedown", rcPos.x, rcPos.y, rcHandles[0]);
     mouse("mousemove", rcPos.x - 70, rcPos.y - 45);
     await new Promise((r) => setTimeout(r, 60));
   });
@@ -2682,7 +2678,7 @@ export async function run(log) {
     await new Promise((r) => setTimeout(r, 30));
   });
   await act(async () => {
-    cardEls[1].dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 30, clientY: 30, button: 0, ctrlKey: true }));
+    mouse("mousedown", 30, 30, cardEls[1], { ctrlKey: true });
     mouse("mouseup", 30, 30);
     await new Promise((r) => setTimeout(r, 40));
   });
@@ -2711,7 +2707,7 @@ export async function run(log) {
   const cardLeftBefore = cardEls[0].style.left;
   const putsBeforeClusterDrag = globalThis.__puts.length;
   await act(async () => {
-    canvasEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: selMid.x, clientY: selMid.y, button: 0 }));
+    mouse("mousedown", selMid.x, selMid.y, canvasEl);
     mouse("mousemove", selMid.x + 60, selMid.y + 40);
     await new Promise((r) => setTimeout(r, 60));
     mouse("mousemove", selMid.x + 120, selMid.y + 80);
@@ -2732,7 +2728,7 @@ export async function run(log) {
   if (!palSwatch2) throw new Error("panel Bảng màu không còn ô màu nào để kéo");
   const putsBeforeClusterColor = globalThis.__puts.length;
   await act(async () => {
-    palSwatch2.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 300, clientY: 900, button: 0 }));
+    mouse("mousedown", 300, 900, palSwatch2);
     mouse("mousemove", selMid2.x, selMid2.y);
     await new Promise((r) => setTimeout(r, 40));
   });
@@ -2757,7 +2753,7 @@ export async function run(log) {
   const nodesBefore = new Map(colorPut.nodes.filter((n) => selIds.includes(n.id)).map((n) => [n.id, { ...n }]));
   const putsBeforeResize = globalThis.__puts.length;
   await act(async () => {
-    seHandle.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: seScreen.x, clientY: seScreen.y, button: 0 }));
+    mouse("mousedown", seScreen.x, seScreen.y, seHandle);
     mouse("mousemove", seScreen.x + box1.w * selCam.scale, seScreen.y + box1.h * selCam.scale);
     await new Promise((r) => setTimeout(r, 60));
   });
@@ -3029,7 +3025,7 @@ export async function run(log) {
   // Quét một vùng trùm cả hai nét. Bắn thẳng vào .viewport — đúng phần tử mà cú
   // bấm rơi xuống nền canvas sẽ tới.
   await act(async () => {
-    viewportEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 1450, clientY: dashY - 40, button: 0 }));
+    mouse("mousedown", 1450, dashY - 40, viewportEl);
     mouse("mousemove", 1600, selDashY + 20);
     await new Promise((r) => setTimeout(r, 40));
     mouse("mousemove", 1740, selDashY + 40);
@@ -3086,7 +3082,7 @@ export async function run(log) {
   const camBeforePan = camera();
   await act(async () => {
     // Chuột PHẢI trên nền là lia bảng (xem handleViewportMouseDown).
-    viewportEl.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 1000, clientY: 400, button: 2 }));
+    mouse("mousedown", 1000, 400, viewportEl, { button: 2 });
     mouse("mousemove", 1180, 520);
     await new Promise((r) => setTimeout(r, 40));
     mouse("mousemove", 1300, 600);

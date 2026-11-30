@@ -21,7 +21,7 @@ export default function PaletteEditor({ x, y, hex, onPick, onDelete, onClose }) 
   }, [onPick]);
 
   return (
-    <div className="badge-editor pal-editor" ref={ref} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="badge-editor pal-editor" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       <div className="eyebrow">{onDelete ? t`Sửa màu` : t`Màu mới`}</div>
       <input className="pal-input" type="color" defaultValue={hex} ref={inputRef} />
       {onDelete && (

@@ -289,10 +289,11 @@ export function useDrawingSelection({
 
     function onUp(ev) {
       // bấm-không-kéo: chỉ là cú chọn (hoặc cú bỏ chọn), không lưu gì. Chỉ tính
-      // là "bấm" khi thật sự có cú NHẢ CHUỘT — hàm này còn là handler của `blur`,
+      // là "bấm" khi thật sự có cú NHẢ CHUỘT — hàm này còn là handler của `blur`
+      // và của `pointercancel`,
       // mà mất focus giữa lúc đang giữ chuột thì người dùng không hề bấm xong,
       // và bỏ mất vùng chọn của họ ở đó là vô cớ.
-      if (!moved) { inkLive.cancelMove(); if (ev?.type === "mouseup") onClickNoDrag?.(); return; }
+      if (!moved) { inkLive.cancelMove(); if (ev?.type === "pointerup") onClickNoDrag?.(); return; }
       inkLive.endMove(movingPayload(latest, ids));
       if (startNodes.size || startGroups.size) {
         finishGeom({
@@ -477,11 +478,17 @@ export function useDrawingSelection({
     return best;
   }
 
+  // `pointerdown` của .ink-capture: chuột, bút và ngón tay đi chung đường này.
   function handleInkCaptureMouseDown(e) {
     if (e.button === 2) { startPan(e); return; }
     if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
     if (e.button !== 0) return;
-    if (tool === "text") { handleTextMouseDown(e); return; }
+    // Tool Text với CHUỘT đi qua `mousedown` (handleInkCaptureTextMouseDown):
+    // nó sống nhờ preventDefault chặn việc dời tiêu điểm (ghi chú dài ở
+    // handleTextMouseDown), mà preventDefault trên `pointerdown` không chắc chắn
+    // chặn được việc đó ở mọi trình duyệt. Không preventDefault ở đây nên
+    // `mousedown` tương thích vẫn tới, và người dùng chuột đi đúng đường cũ.
+    if (tool === "text") { if (e.pointerType !== "mouse") handleTextMouseDown(e); return; }
     // Tay cầm xét TRƯỚC nét vẽ: nó nhỏ và luôn nằm ngay trên đường bao của hình
     // đang chọn, nên nếu để lượt vẽ ăn trước thì không bao giờ tóm được nó.
     // Chỉ ở tool Bút — xem ghi chú ở chỗ render tay cầm.
@@ -492,8 +499,16 @@ export function useDrawingSelection({
     ink.handleMouseDown(e);
   }
 
+  // `mousedown` của .ink-capture: CHỈ cho tool Text bằng chuột (xem trên). Bút
+  // và ngón tay đã được xử lý ở pointerdown, và pointerdown đó preventDefault
+  // nên trình duyệt không bắn thêm `mousedown` tương thích cho chúng.
+  function handleInkCaptureTextMouseDown(e) {
+    if (tool !== "text" || e.button !== 0 || spacePanRef.current) return;
+    handleTextMouseDown(e);
+  }
+
   return {
-    ink, canGrabShapeHandles, commitStroke, commitErase, swapPenEraser, pickDrawingWhileDrawing, setDrawingsDashed, toggleDrawingDash, dashTargetAt, handleDrawingMouseDown, startDrawingDrag, startSelectionDrag, handleShapeHandleMouseDown, handleSelectionResizeMouseDown, shapeHandleAt, handleInkCaptureMouseDown,
+    ink, canGrabShapeHandles, commitStroke, commitErase, swapPenEraser, pickDrawingWhileDrawing, setDrawingsDashed, toggleDrawingDash, dashTargetAt, handleDrawingMouseDown, startDrawingDrag, startSelectionDrag, handleShapeHandleMouseDown, handleSelectionResizeMouseDown, shapeHandleAt, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown,
     bind: (d) => { depsRef.current = d; }
   };
 }

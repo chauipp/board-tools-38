@@ -58,7 +58,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
               transform: `translate(-50%, -50%) scale(${1 / view.scale})`
             }}
             title={h.t === HANDLE_EDGE ? t`Kéo để dời cả cạnh này` : t`Kéo để đặt góc này vào chỗ khác`}
-            onMouseDown={(e) => handleShapeHandleMouseDown(e, h)}
+            onPointerDown={(e) => handleShapeHandleMouseDown(e, h)}
           />
         ))}
         {/* HỘP BAO VÙNG CHỌN. Bản thân hộp KHÔNG nhận chuột (pointer-events:
@@ -90,7 +90,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
                     transform: `translate(-50%, -50%) scale(${1 / view.scale})`
                   }}
                   title={t`Kéo để phóng to / thu nhỏ cả cụm`}
-                  onMouseDown={(e) => handleSelectionResizeMouseDown(e, corner)}
+                  onPointerDown={(e) => handleSelectionResizeMouseDown(e, corner)}
                 />
               );
             })}
@@ -200,12 +200,12 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
               <circle
                 className="edge-handle" cx={p1.x} cy={p1.y} r={6}
                 onMouseEnter={() => setHoveredEdgeId(edge.id)}
-                onMouseDown={(e) => handleEdgeEndpointMouseDown(e, edge, "from")}
+                onPointerDown={(e) => handleEdgeEndpointMouseDown(e, edge, "from")}
               />
               <circle
                 className="edge-handle" cx={p2.x} cy={p2.y} r={6}
                 onMouseEnter={() => setHoveredEdgeId(edge.id)}
-                onMouseDown={(e) => handleEdgeEndpointMouseDown(e, edge, "to")}
+                onPointerDown={(e) => handleEdgeEndpointMouseDown(e, edge, "to")}
               />
             </svg>
           );

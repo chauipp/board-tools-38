@@ -57,7 +57,7 @@ export default function ColorMenu({ x, y, color, count = 1, kind = "card", onPic
   ].filter(Boolean);
 
   return (
-    <div className="badge-editor ctx-menu" ref={ref} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="badge-editor ctx-menu" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       {/* Cùng một menu dùng cho thẻ và cho khung, nên chỗ đếm phải gọi đúng tên
           thứ đang bị tác động — "Áp cho 3 thẻ" trong lúc đang chọn 3 cái khung
           là một câu nói sai. */}

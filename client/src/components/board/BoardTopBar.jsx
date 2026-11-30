@@ -270,7 +270,7 @@ export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen,
             aria-expanded={toolsOpen}
             aria-controls="game-design-toolbar"
             title={toolsOpen ? t`Thu gọn công cụ thiết kế` : t`Mở công cụ thiết kế`}
-            onMouseDown={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={() => workspace.update({ toolsOpen: !toolsOpen })}
           ><Trans>Thiết kế</Trans> <span aria-hidden="true">{toolsOpen ? "▾" : "▸"}</span></button>}
 

@@ -24,13 +24,13 @@ function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, h 
         // Như IdeaCard: màu chỉ là một token, việc trộn ra nền và viền là của CSS.
         ...(group.color ? { "--tint": colorVar(group.color) } : {})
       }}
-      onMouseDown={(e) => h.mouseDown(e, group.id)}
+      onPointerDown={(e) => h.mouseDown(e, group.id)}
       onContextMenu={(e) => h.contextMenu(e, group.id)}
     >
       <button
         className="icon-btn frame-delete"
         title={t`Xoá khung`}
-        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); h.remove(group.id); }}
       >
         ×
@@ -40,7 +40,7 @@ function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, h 
           className="frame-title-input"
           autoFocus
           value={title}
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => { if (!doneRef.current) h.saveTitle(group.id, title); }}
           onKeyDown={(e) => {
@@ -56,16 +56,16 @@ function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, h 
       {group.locked && <span className="lock-badge frame-lock">🔒</span>}
       <div
         className="frame-resize-handle"
-        onMouseDown={(e) => { e.stopPropagation(); h.resizeMouseDown(e, group.id); }}
+        onPointerDown={(e) => { e.stopPropagation(); h.resizeMouseDown(e, group.id); }}
       />
       {/* Handler nằm trên CHÍNH cái chấm, không phải trên cả vùng bao. Trước đây
           nó ở trên .connector-zone — một ô 32px trong suốt — nên mọi cú bấm rơi
           vào ô đó đều thành "nối dây", kể cả khi con trỏ đang ở trên nút × của
           khung. Thẻ (IdeaCard) vốn đã làm đúng cách này; khung thì chưa. */}
-      <span className="connector-zone top"><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone right"><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone bottom"><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone left"><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone top"><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone right"><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone bottom"><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone left"><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, group.id)} onClick={(e) => e.stopPropagation()}>+</span></span>
     </div>
   );
 }

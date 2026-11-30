@@ -19,7 +19,7 @@ export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, 
   const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };
   useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
 
-  return <div className="gd-brief-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>
+  return <div className="gd-brief-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head">
       <div><span className="gd-kicker"><Trans>Game context</Trans></span><h2><Trans>Game brief</Trans></h2></div>
       <button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Game brief`}>×</button>

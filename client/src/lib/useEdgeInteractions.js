@@ -72,7 +72,9 @@ export function useEdgeInteractions({
         createLinkedNode(nodeId, direction);
       }
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    // pointercancel: bỏ dây nháp, KHÔNG nối và cũng không tạo thẻ nối tiếp.
+    function onCancel() { setLinkDraft(null); setDropTargetId(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   function handleGroupConnectorMouseDown(e, groupId) {
@@ -104,7 +106,8 @@ export function useEdgeInteractions({
       const t = targetAt(ev.clientX, ev.clientY);
       if (t) toggleEdge(groupId, "group", t.id, t.kind);
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    function onCancel() { setLinkDraft(null); setDropTargetId(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   // Cầm một đầu dây có sẵn và kéo sang thẻ/khung khác để đổi hướng nối. Khung
@@ -141,7 +144,8 @@ export function useEdgeInteractions({
       const t = targetAt(ev.clientX, ev.clientY);
       if (t) updateEdge(edge.id, end === "from" ? { from: t.id, fromKind: t.kind } : { to: t.id, toKind: t.kind });
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    function onCancel() { setEdgeDrag(null); setDropTargetId(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   function toggleEdge(a, aKind, b, bKind) {

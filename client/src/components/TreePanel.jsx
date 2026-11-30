@@ -52,7 +52,7 @@ export default function TreePanel({ opts, count, rootTitle, shifted, locked, onL
   }
 
   return (
-    <div className={"tree-panel" + (shifted ? " shifted" : "")} ref={ref} onMouseDown={(e) => e.stopPropagation()}>
+    <div className={"tree-panel" + (shifted ? " shifted" : "")} ref={ref} onPointerDown={(e) => e.stopPropagation()}>
       <div className="tp-head">
         <span className="tp-title"><Trans>Xếp cây</Trans></span>
         <button className="op-close" onClick={onClose} title={t`Đóng`}>×</button>

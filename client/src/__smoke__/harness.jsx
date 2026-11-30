@@ -26,8 +26,43 @@ export async function mountBoard() {
   return root;
 }
 
-export const mouse = (type, x, y, target) => {
-  (target || window).dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }));
+// Một con trỏ Pointer Events (pointerdown/move/up/cancel). Mặc định là con trỏ
+// chính, kiểu "mouse", id 1, nút trái; `opts` ghi đè được mọi trường (pointerType
+// "touch"/"pen", pointerId, isPrimary, ctrlKey, shiftKey, button…). Trả về sự
+// kiện đã bắn để bài kiểm đọc được defaultPrevented.
+const POINTER_OF = { mousedown: "pointerdown", mousemove: "pointermove", mouseup: "pointerup" };
+export const pointer = (type, x, y, target, opts = {}) => {
+  const pressed = type === "pointerdown" || type === "pointermove";
+  const ev = new window.PointerEvent(type, {
+    bubbles: true, cancelable: type !== "pointercancel", composed: true,
+    clientX: x, clientY: y,
+    // Như trình duyệt: pointermove không đổi nút nào thì button = -1.
+    button: type === "pointermove" ? -1 : 0,
+    // Nút đang giữ, dạng bitmask: trái 1, phải 2, giữa 4.
+    buttons: pressed ? ({ 0: 1, 1: 4, 2: 2 }[opts.button ?? 0] ?? 1) : 0,
+    pointerId: 1, pointerType: "mouse", isPrimary: true,
+    ...opts
+  });
+  (target || window).dispatchEvent(ev);
+  return ev;
+};
+
+// Chuột thật: mỗi "mousedown/mousemove/mouseup" là một pointer event, rồi
+// — như trình duyệt — một sự kiện chuột TƯƠNG THÍCH theo sau, trừ khi
+// pointerdown của lượt bấm đó đã bị preventDefault (khi đó trình duyệt nuốt
+// mousedown/mousemove/mouseup cho tới lúc nhả). Kiểu khác (click, contextmenu…)
+// bắn thẳng MouseEvent như cũ.
+let compatSuppressed = false;
+export const mouse = (type, x, y, target, opts = {}) => {
+  const ptype = POINTER_OF[type];
+  if (ptype) {
+    const pev = pointer(ptype, x, y, target, { ...opts, pointerType: "mouse", pointerId: 1, isPrimary: true });
+    if (type === "mousedown") compatSuppressed = pev.defaultPrevented;
+    const skip = compatSuppressed;
+    if (type === "mouseup") compatSuppressed = false;
+    if (skip) return;
+  }
+  (target || window).dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, ...opts }));
 };
 
 // Kéo một <input type="range">. Phải đi qua setter GỐC của prototype: React

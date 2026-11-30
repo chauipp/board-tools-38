@@ -115,6 +115,10 @@ export function useInk({
   // thường) và `onBlur` (mất focus giữa nét) đều đi qua nó, không còn chuyện
   // blur xoá state mà để listener sống rồi lượt đã chết vẫn commit được.
   const cleanupRef = useRef(null);
+  // Đường huỷ ngang của lượt đang chạy (bỏ nét, không lưu gì). Dùng chung cho
+  // `blur` của cửa sổ và `pointercancel` của con trỏ — hai cách mà cú nhả tay
+  // sẽ không bao giờ tới. Effect nghe `blur` bên dưới gán nó.
+  const abortRef = useRef(null);
 
   // Nhận trọn MỘT object chứ không phải một dãy tham số: nét vẽ đã có tới sáu
   // thuộc tính (màu, độ dày, điểm, kind, tô, nét đứt) và không phải chỗ nào cũng
@@ -810,8 +814,13 @@ export function useInk({
     }
 
     function cleanup() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", finish);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      if (captured) {
+        try { if (captured.hasPointerCapture?.(pointerId)) captured.releasePointerCapture(pointerId); } catch { /* đã nhả */ }
+        captured = null;
+      }
       window.removeEventListener("keydown", onShiftKey);
       window.removeEventListener("keyup", onShiftKey);
       clearHold();
@@ -1014,9 +1023,34 @@ export function useInk({
       live?.endStroke(drawingId);
     }
 
+    // Chỉ theo ĐÚNG con trỏ đã bấm: ngón tay thứ hai chạm xuống giữa nét không
+    // bơm điểm vào nét, cũng không kết thúc nó. Sự kiện chuột không có
+    // pointerId (lối cũ) thì không lọc. Bút/ngón tay được bắt con trỏ vào lớp
+    // .ink-capture; chuột thì không cần — xem ghi chú đầu lib/drag-session.js.
+    const pointerId = e.pointerId ?? null;
+    const ours = (ev) => pointerId == null || ev.pointerId == null || ev.pointerId === pointerId;
+    function onPointerMove(ev) { if (ours(ev)) onMove(ev); }
+    function onPointerUp(ev) { if (ours(ev)) finish(); }
+    // Hệ điều hành lấy mất con trỏ (cử chỉ hệ thống, bút rời vùng cảm ứng…):
+    // giống hệt mất focus giữa nét — bỏ nét, không lưu nửa vời.
+    function onPointerCancel(ev) {
+      if (!ours(ev)) return;
+      abortRef.current?.();
+      // Lưới an toàn: abort chỉ dọn khi còn lượt đang chạy (activeRef).
+      if (cleanupRef.current === cleanup) cleanup();
+    }
+    let captured = null;
+    if (pointerId != null && e.pointerType && e.pointerType !== "mouse") {
+      const el = e.currentTarget || e.target;
+      try {
+        if (el?.setPointerCapture) { el.setPointerCapture(pointerId); captured = el; }
+      } catch { /* con trỏ đã nhả trước khi kịp bắt */ }
+    }
+
     cleanupRef.current = cleanup;
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", finish);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     // Chỉ hình khối mới nghe Shift: bút và cục gôm không có ràng buộc nào để ép.
     if (activeRef.current === "shape") {
       window.addEventListener("keydown", onShiftKey);
@@ -1029,6 +1063,7 @@ export function useInk({
   useEffect(() => {
     function onBlur() {
       if (!activeRef.current) return;
+      // ghi chú: cũng là handler của `pointercancel` (qua abortRef).
       // Dọn qua ĐÚNG đường dọn của lượt hiện tại: xoá activeRef mà để listener
       // mousemove/mouseup sống là cái đã sinh ra nét rác — mousemove sau đó vẫn
       // bơm điểm và mouseup vẫn gọi `finish`.
@@ -1052,8 +1087,9 @@ export function useInk({
       setSnapHint(null);
       liveRef.current?.cancelStroke();
     }
+    abortRef.current = onBlur;
     window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
+    return () => { abortRef.current = null; window.removeEventListener("blur", onBlur); };
   }, []);
 
   return { draft, eraseIds, cut, snapHint, handleMouseDown };

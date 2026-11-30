@@ -85,6 +85,14 @@ export function useViewportInput({
       && (el.classList.contains("ink-capture") || el.classList.contains("laser-capture"));
   }
 
+  // Bảng chỉ hiểu MỘT con trỏ mỗi lúc (không có pinch/xoay hai ngón): ngón tay
+  // thứ hai chạm xuống — giữa một cú kéo hay không — bị chặn ngay ở pha BẮT
+  // của .shell, trước khi tới bất kỳ handler nào bắt đầu một lượt kéo. Chuột
+  // luôn là con trỏ chính (isPrimary) nên không bao giờ bị chặn ở đây.
+  function handleSecondaryPointerDownCapture(e) {
+    if (e.isPrimary === false) e.stopPropagation();
+  }
+
   // Ghi mốc ở pha BẮT (capture): nó chạy trước mọi handler con, nên một lớp phủ
   // gọi stopPropagation cũng không giấu được cú bấm khỏi bộ đếm.
   function handleViewportMouseDownCapture(e) {
@@ -169,24 +177,24 @@ export function useViewportInput({
   // gắn window vì thả chuột ngoài khung nhìn mà không nhận được `mouseup` là
   // nét vẽ treo lại vĩnh viễn và không bao giờ được lưu. Ở đây lượt chỉ chẳng
   // có gì để commit, mà .laser-capture lại phủ kín khung nhìn — rời khỏi nó là
-  // rời khỏi bảng, nên `onMouseLeave` đủ để đóng lượt. Đổi lại: không có
+  // rời khỏi bảng, nên `onPointerLeave` (và `onPointerCancel`) đủ để đóng lượt. Đổi lại: không có
   // listener nào sống sót ra ngoài lượt, nên không có đường nào rò như bẫy
   // "blur giữa nét" mà useInk.js phải dựng cả một cleanupRef để chặn.
   function handleLaserMouseMove(e) {
-    if (!laserDownRef.current) return;
+    if (!laserDownRef.current || e.isPrimary === false) return;
     if (!viewportRef.current || !boardRef.current) return;
     const p = eventToCanvas(e);
     laser.track(p.x, p.y, laserPrefs);
   }
 
-  function handleLaserMouseUp() {
-    if (!laserDownRef.current) return;
+  function handleLaserMouseUp(e) {
+    if (!laserDownRef.current || e?.isPrimary === false) return;
     laserDownRef.current = false;
     laser.end();
   }
 
   return {
-    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp,
+    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleSecondaryPointerDownCapture, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp,
     bind: (d) => { depsRef.current = d; }
   };
 }

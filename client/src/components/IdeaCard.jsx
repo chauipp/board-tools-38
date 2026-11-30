@@ -16,7 +16,7 @@ const MdLite = memo(function MdLite({ text }) {
     if (tk.type === "link") {
       return (
         <a key={i} href={tk.value} target="_blank" rel="noopener noreferrer"
-           onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+           onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
           {tk.value}
         </a>
       );
@@ -34,7 +34,7 @@ const MdLite = memo(function MdLite({ text }) {
 
 // `h` gom TẤT CẢ hành động của thẻ vào một object có định danh ỔN ĐỊNH (xem
 // cardHandlers trong IdeaMap.jsx). Đây là điều kiện để memo() bên dưới có tác
-// dụng: nếu vẫn truyền `onMouseDown={(e) => handleNodeMouseDown(e, node)}` thì
+// dụng: nếu vẫn truyền `onPointerDown={(e) => handleNodeMouseDown(e, node)}` thì
 // mọi prop hàm đều là object mới ở mỗi lần render cha, memo không bao giờ ăn và
 // kéo một thẻ vẫn dựng lại cả trăm thẻ còn lại.
 function IdeaCard({
@@ -110,7 +110,7 @@ function IdeaCard({
         data-wob={node.id % 4}
         ref={setEl}
         style={{ left: node.x, top: node.y, ...(node.w ? { width: node.w } : {}), ...tintStyle }}
-        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
       >
         <div className="edit-form">
           <input type="text" autoFocus value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên ý tưởng`} onKeyDown={handleEditKeyDown} />
@@ -154,7 +154,7 @@ function IdeaCard({
         ...(node.w ? { width: node.w } : {}),
         ...tintStyle
       }}
-      onMouseDown={(e) => h.mouseDown(e, node.id)}
+      onPointerDown={(e) => h.mouseDown(e, node.id)}
       onClick={(e) => { h.click(node.id); if (gameDesign && h.isClick(e)) onDesign(node.id); }}
       onContextMenu={(e) => h.contextMenu(e, node.id)}
       onDragOver={(e) => e.preventDefault()}
@@ -169,20 +169,20 @@ function IdeaCard({
         <div className="title">{node.title}</div>
         <div className="card-actions">
           {gameDesign && (
-            <button className="icon-btn gd-card-btn" title={t`Mở chi tiết Game Design`} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDesign(node.id); }}>
+            <button className="icon-btn gd-card-btn" title={t`Mở chi tiết Game Design`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDesign(node.id); }}>
               GD
             </button>
           )}
           <button
             className={"icon-btn fav-btn" + ((node.favorites ?? []).includes(currentUser) ? " on" : "")}
             title={t`Yêu thích`}
-            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); h.toggleFavorite(node.id); }}
           >
             ★{(node.favorites?.length ?? 0) > 0 ? node.favorites.length : ""}
           </button>
-          <button className="icon-btn" title={t`Sửa`} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
-          <button className="icon-btn" title={t`Xoá`} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
+          <button className="icon-btn" title={t`Sửa`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
+          <button className="icon-btn" title={t`Xoá`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
         </div>
       </div>
       {gameDesign && <div className="gd-card-type">{node.type || "freeform"}</div>}
@@ -215,7 +215,7 @@ function IdeaCard({
         <div className="card-img-wrap">
           <img className="card-img" src={node.image} alt="" draggable={false} />
           {!node.locked && (
-            <span className="img-resize" title={t`Kéo để đổi cỡ ảnh`} onMouseDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
+            <span className="img-resize" title={t`Kéo để đổi cỡ ảnh`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
         </div>
       )}
@@ -223,7 +223,7 @@ function IdeaCard({
         <div
           className="card-pdf-wrap"
           style={{ "--pdf-h": `${node.pdfH || node.h || 500}px` }}
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <iframe
             className="card-pdf"
@@ -232,7 +232,7 @@ function IdeaCard({
           />
           {!node.locked && (
             <span className="pdf-resize" title={t`Kéo để đổi cỡ khung PDF`}
-              onMouseDown={(e) => h.pdfResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
+              onPointerDown={(e) => h.pdfResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
         </div>
       )}
@@ -255,17 +255,17 @@ function IdeaCard({
         {(node.comments?.length ?? 0) > 0 && (
           <button
             className="cmt-pill"
-            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); h.openComments(e, node.id); }}
           >
             💬 {node.comments.length}
           </button>
         )}
       </div>
-      <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onMouseDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
     </div>
   );
 }

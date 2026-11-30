@@ -8,7 +8,7 @@ import { useBoard } from "../../lib/board-context.js";
 // Mọi thứ nằm trên khung nhìn nhưng ngoài .canvas: thanh công cụ trái và khu 4,
 // lớp bắt chuột của mode vẽ/laser/Đặt, vòng báo giữ tay, ô nhập chữ. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLevelPref, commitText, enterMode, eraseCursor, gameDesign, handleInkCaptureMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }) {
+export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLevelPref, commitText, enterMode, eraseCursor, gameDesign, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { view } = camera;
@@ -40,7 +40,7 @@ export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLeve
         />
       )}
       {mode === "draw" && (
-        <div className="ink-capture" style={{ cursor: eraseCursor }} onMouseDown={handleInkCaptureMouseDown} />
+        <div className="ink-capture" style={{ cursor: eraseCursor }} onPointerDown={handleInkCaptureMouseDown} onMouseDown={handleInkCaptureTextMouseDown} />
       )}
       {/* Vòng báo "đang giữ tay" — hiện ngay dưới con trỏ khi tay đứng lại.
           BA việc dùng chung một vòng: sắp BẮT HÌNH (nét vừa vẽ về hình chuẩn),
@@ -69,14 +69,15 @@ export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLeve
       {mode === "laser" && (
         <div
           className="laser-capture"
-          onMouseDown={handleLaserMouseDown}
-          onMouseMove={handleLaserMouseMove}
-          onMouseUp={handleLaserMouseUp}
+          onPointerDown={handleLaserMouseDown}
+          onPointerMove={handleLaserMouseMove}
+          onPointerUp={handleLaserMouseUp}
           // Rời khỏi lớp phủ (ra mép màn hình, hay đi lên thanh công cụ) thì
-          // đóng lượt luôn: `mouseup` sau đó sẽ không rơi vào đây nữa, và bỏ
+          // đóng lượt luôn: `pointerup` sau đó sẽ không rơi vào đây nữa, và bỏ
           // sót nó là lượt chỉ treo lại — quay vào bảng là vẽ tiếp dù đã thả
-          // chuột từ lâu.
-          onMouseLeave={handleLaserMouseUp}
+          // chuột từ lâu. pointercancel (hệ thống lấy mất con trỏ) cũng vậy.
+          onPointerLeave={handleLaserMouseUp}
+          onPointerCancel={handleLaserMouseUp}
         />
       )}
       {/* Ô nhập text. Nằm NGOÀI .canvas nên phải tự nhân camera vào: .canvas
@@ -118,7 +119,7 @@ export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLeve
           onKeyDown={(e) => {
             if (e.key === "Escape") { e.preventDefault(); e.currentTarget.blur(); }
           }}
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
         />
       )}
       {/* Lớp bắt chuột của mode Đặt: cùng vai trò với .ink-capture, để bấm
@@ -126,7 +127,7 @@ export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLeve
       {mode === "place" && (
         <div
           className={"place-capture" + (placeTool === "group" ? " draw-frame" : "")}
-          onMouseDown={handlePlaceCaptureMouseDown}
+          onPointerDown={handlePlaceCaptureMouseDown}
         />
       )}
     </>
