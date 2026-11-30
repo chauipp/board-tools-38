@@ -1,3 +1,4 @@
+// @ts-check
 // Bấm nhiều lần liên tiếp trên bảng. Trên MỘT NÉT VẼ: 2 lần là đổi nét liền ↔
 // nét đứt của đúng nét đó. Không dính React, không đụng DOM — nhờ vậy test
 // được bằng node:test.
@@ -16,6 +17,13 @@ export const MULTI_CLICK_MS = 300;
 // nền, và hai lần quét liền nhau sẽ thành một cú hoàn tác không ai gọi.
 export const CLICK_DRAG_TOL = 4;
 
+/** @typedef {{ x: number, y: number }} Point */
+
+/**
+ * @param {Point | null | undefined} anchor
+ * @param {Point | null | undefined} point
+ * @param {number} [tolerance]
+ */
 export function isDragGesture(anchor, point, tolerance = CLICK_DRAG_TOL) {
   if (!anchor || !point) return false;
   return Math.hypot(point.x - anchor.x, point.y - anchor.y) > tolerance;
@@ -43,6 +51,7 @@ export function createMultiClick(windowMs = MULTI_CLICK_MS) {
   // `null` là một đích THẬT (nền trống), nên nếu khởi tạo bằng nó thì cú bấm đầu
   // tiên trong đời bộ đếm sẽ so ra "cùng đích" — vô hại lúc này vì `last` vẫn là
   // -Infinity, nhưng là một cái bẫy chỉ chờ ai đó đổi luật thời gian.
+  /** @type {unknown} */
   let target;
   return {
     // Số lần bấm liên tiếp TÍNH CẢ lần này. `at` là thứ đang bị bấm: id của nét
@@ -52,6 +61,7 @@ export function createMultiClick(windowMs = MULTI_CLICK_MS) {
     // bấm lên nét rồi một cú bấm lên nền — hai việc chẳng liên quan gì nhau, và
     // là chuyện xảy ra liên tục khi vừa vẽ vừa sửa — sẽ đếm thành 2 và người dùng
     // ăn một cú hoàn tác không ai gọi.
+    /** @param {number} now @param {unknown} [at] @returns {number} */
     click(now, at = null) {
       count = now - last <= windowMs && at === target ? count + 1 : 1;
       last = now;
