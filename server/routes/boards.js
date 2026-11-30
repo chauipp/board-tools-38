@@ -9,6 +9,7 @@ import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload 
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
+import { convertInlineImages, hasInlineImages, inlineImageErrorResponse } from "../inline-images.js";
 
 // CRUD của chính board: danh sách, tạo, đọc, lưu, xoá.
 const router = Router();
@@ -138,6 +139,24 @@ router.put("/:id", asyncRoute(async (req, res) => {
       if (!fresh) return res.status(404).json({ error: "not_found" });
       return res.status(409).json({ error: "conflict", board: boardPayload(fresh.toObject()) });
     }
+  }
+
+  // Ảnh base64 không được vào lại document board (AGENTS.md): client cũ chưa tải
+  // lại trang, hay JSON nhập từ bản xuất cũ, vẫn gửi data URL. Đổi chúng thành
+  // file trong kho trước khi ghi; fileId tất định nên cú lưu sau gửi lại đúng
+  // data URL đó cũng chỉ trỏ về cùng file. Data URL không đổi được (định dạng
+  // lạ, base64 hỏng) thì chặn — để lọt là base64 quay lại DB.
+  if (hasInlineImages(content.nodes)) {
+    let result;
+    try {
+      result = await convertInlineImages(content.nodes, { boardId: found.board._id, email: req.user.email, quota: "user" });
+    } catch (e) {
+      const reply = inlineImageErrorResponse(e);
+      if (!reply) throw e;
+      return res.status(reply.status).json(reply.body);
+    }
+    if (result.skipped) return res.status(400).json({ error: "invalid_board", detail: "ảnh base64 không đổi sang file được" });
+    content.nodes = result.nodes;
   }
 
   // Ghi CÓ ĐIỀU KIỆN ngay trong lệnh cập nhật. Chốt phía trên chỉ đọc mốc rồi so
