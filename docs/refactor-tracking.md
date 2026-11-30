@@ -9,13 +9,12 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 07:42, Claude)
+## Hiện trạng (cập nhật 2026-11-30 07:47, Claude)
 
 - **`main`:** `3465f0d` (merge #20). CI `main` của #18, #19, #20 đều xanh (46328841645, 46329097911, 46329714708). `verify` trên head #19 `6027809`: lint 0 lỗi / 41 cảnh báo, client 937, build, 6 smoke, server 227.
-- **PR đang mở:** [#21](https://github.com/chauipp/board-tools-38/pull/21) (nhánh `fix/l1-exhaustive-deps`, từ `main` `3465f0d`): sửa L-1, lint còn 0 cảnh báo. Chờ CI và Codex review.
+- **PR đang mở:** [#21](https://github.com/chauipp/board-tools-38/pull/21) (nhánh `fix/l1-exhaustive-deps`, từ `main` `3465f0d`): sửa L-1, lint còn 0 cảnh báo, kèm rà và sửa các ghi chú cũ ở mục 1–3. Chờ Codex review và chủ dự án merge.
 - **Phát hiện còn mở:** L-1 (đã sửa trên #21, chưa merge), M-2.
-- **Chờ chủ dự án quyết:** M-2 (sửa gợi ý hay thêm tính năng), task 3.3 (i18n, ba câu hỏi ở mục 3), bốn đề xuất ngoài plan (mục 3).
-- **Việc dọn máy:** worktree `r3-trial` còn 10 file sửa tay đã lỗi thời (mục 7).
+- **Sau #21:** không còn PR nào theo plan. Mọi việc còn lại nằm ở **mục 3.1** và đều chờ chủ dự án quyết.
 
 Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 
@@ -138,6 +137,37 @@ Ngoài phạm vi plan (cần chủ dự án quyết riêng):
 - `board:update` phát toàn bộ board;
 - chuyển sang Pointer Events;
 - chuyển sang TypeScript.
+
+### 3.1 Việc còn lại sau chuỗi refactor (ghi 2026-11-30 07:47, Claude, theo yêu cầu chủ dự án)
+
+Khi #21 merge, mọi task trong plan đều ✅ trừ 3.3, và mọi phát hiện review đều đóng trừ M-2. Không còn PR nào được lên kế hoạch. Các việc dưới đây chỉ thành PR khi chủ dự án quyết; chưa ai bắt đầu việc nào.
+
+**A. Chờ chủ dự án quyết**
+
+| Việc | Câu hỏi cần trả lời | Lựa chọn | Nếu làm |
+|---|---|---|---|
+| M-2 (P3) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng" nhưng nháy đúp không làm gì (`components/board/BoardHints.jsx`) | (a) sửa câu gợi ý cho khớp cách tạo thẻ hiện có; (b) thêm tính năng nháy đúp vào khoảng trống để tạo thẻ | 1 PR nhỏ. (a) chỉ đổi chữ (và bản dịch); (b) thêm thao tác mới, cần test smoke |
+| Task 3.3 | i18n panel game-design (~260 chuỗi) | 1. Có dịch file xuất Markdown/JSON không? 2. Nhãn tiếng Anh xen kẽ (Game Brief, Balance, Handoff…) giữ hay dịch? 3. Có đổi chữ bản `vi` không? | 1 PR lớn; phải giữ luật plan "không đổi chữ trên UI" trừ khi chủ dự án cho phép |
+| Ảnh base64 trong board | Có chuyển ảnh trong thẻ sang kho file như PDF không | Làm / không | PR lớn, đụng dữ liệu cũ (cần chuyển đổi các board đã có ảnh) |
+| `board:update` gửi cả board | Có đổi sang gửi phần thay đổi không | Làm / không | PR lớn, đụng hàng đợi lưu và ghép (`save-queue.js`, `rebase.js`, `useLiveSync.js`) |
+| Pointer Events | Có chuyển chuột/chạm sang Pointer Events không | Làm / không | PR lớn, đụng mọi cử chỉ kéo |
+| TypeScript | Có chuyển sang TypeScript không | Làm / không | Nhiều PR; thêm dependency (trái luật plan nếu không có quyết định riêng) |
+
+**B. Dọn máy (cần chủ dự án đồng ý, không có PR)**
+- Xoá 8 worktree cũ ở mục 7 (7 trong `.claude/worktrees/`, 1 ở `/private/tmp/board-tools-pr9-r55`), tất cả thuộc PR đã merge. `r3-trial` có 10 file sửa tay đã lỗi thời.
+- Nhánh trên GitHub: 26 nhánh, không nhánh nào bị xoá sau merge (repo tắt "Automatically delete head branches", mục 1). Xoá hay giữ là quyết định của chủ dự án.
+- Dev server `server-manual-test` + `client` vẫn chạy trên DB thử nghiệm riêng; tắt khi không cần.
+
+**C. Chưa kiểm tay (không chặn, chỉ có test tự động)**
+- Danh sách "Chưa kiểm" ở mục 6, cộng R4-5 (a), (c) và luồng mất ACK của R5-7(a). Làm khi có thời gian hoặc trước một bản phát hành.
+
+**D. Cách làm đã thống nhất trong chuỗi #15–#21 (để agent sau làm theo)**
+- Chủ dự án tự bấm merge trên GitHub; Claude không chạy `gh pr merge`.
+- Mỗi lần sửa có test đỏ trước sửa và xanh sau sửa, chạy `npm run verify` trước khi bàn giao; Codex review trước khi merge.
+- Khi một PR tài liệu chưa merge mà cần mở PR code mới, tách nhánh từ PR tài liệu đó để tracker không xung đột, và ghi rõ thứ tự merge.
+- Không mở PR tài liệu riêng chỉ để ghi nhận một lần merge tài liệu; gộp vào commit tracker của việc kế tiếp.
+- Mốc giờ trong tracker lấy từ đồng hồ máy ngay lúc ghi (bài học dòng 07:10, xem nhật ký 07:19 và 07:22).
+- Dòng review của agent khác chưa commit thì commit nguyên văn, không sửa.
 
 ## 4. Phát hiện review và lỗi
 
@@ -666,3 +696,5 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 07:35 | Claude | #20 | Ghi nhận merge #20 (`3465f0d`, 07:34, chủ dự án bấm); sửa góp ý P3 của Codex 07:32 | Bỏ dòng P-2 khỏi danh sách "Chưa kiểm" ở mục 6 (phép đo đã ghi ở đoạn "Đo P-2"). CI `main` của #19 xanh lúc 07:30:07 (46329097911); của #20 (46329714708) còn chạy lúc 07:34:44. Thư mục chính về `main` `3465f0d`. Chưa commit: gộp vào commit tracker của việc kế tiếp, không mở PR tài liệu riêng. Giữ nguyên dòng Codex 07:32 |
 | 2026-11-30 07:42 | Claude | #21 | Sửa L-1 theo yêu cầu chủ dự án | `9f36292`: 41 → 0 cảnh báo (sửa 25, giữ 16 kèm lý do). `verify` exit 0 (client 937, server 227, 6 smoke). CI `main` của #19, #20 xanh. Commit tracker gồm luôn dòng Codex 07:32 và dòng Claude 07:35 (chưa commit trước đó); L-1 ở 4.1 tới khi #21 merge |
 | 2026-11-30 07:45 | Claude | #21 | Rà mục 1–3 theo câu hỏi của chủ dự án ("cập nhật hết vào tracker chưa") | Bảng plan còn ghi task 5.1 "Còn P-1" và 2.9 "Còn L-2", dù cả hai đã đóng ở #14; ghi chú của #7, #9, #10, #15 trong bảng PR còn ghi mã "còn mở". Đã sửa bảng plan, giữ ghi chú cũ và ghi thêm nơi đóng. Theo tracker, sau #21 chỉ còn M-2, task 3.3, bốn đề xuất ngoài plan (đều chờ chủ dự án) và việc dọn máy |
+| 2026-11-30 07:47 | Chủ dự án | — | Yêu cầu ghi hết việc còn lại vào tracker trước khi làm tiếp | — |
+| 2026-11-30 07:47 | Claude | #21 | Ghi mục 3.1 "Việc còn lại sau chuỗi refactor" | Bốn nhóm: A chờ quyết (M-2, 3.3, bốn đề xuất, kèm câu hỏi và lựa chọn), B dọn máy (8 worktree, 26 nhánh remote, dev server), C chưa kiểm tay, D cách làm đã thống nhất. Khối hiện trạng trỏ về 3.1. Chưa bắt đầu việc nào trong 3.1 |
