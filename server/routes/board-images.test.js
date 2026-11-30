@@ -180,6 +180,44 @@ test("PUT: base64 vượt hạn mức của người lưu thì 507, không ghi",
   assert.equal(calls.updates.length, 0);
 });
 
+test("PUT: board cũ còn base64, người lưu hết hạn mức — vẫn lưu được, ảnh cũ giữ nguyên (R29-2)", async (t) => {
+  const legacy = { id: 1, title: "Ảnh", x: 0, y: 0, image: PNG_URL };
+  const { json, calls } = await fixture(t, { nodes: [legacy], usedBytes: 10 ** 15 });
+  const res = await json("PUT", `/api/boards/${ID}`, putBody([{ ...legacy, title: "Ảnh đổi tên" }, { id: 2, title: "mới", x: 1, y: 1 }]));
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const [update] = calls.updates;
+  assert.equal(update.nodes[0].image, PNG_URL);
+  assert.equal(update.nodes[0].title, "Ảnh đổi tên");
+  assert.equal(update.nodes[1].title, "mới");
+  assert.equal(calls.ledger.size, 0);
+
+  // Ảnh base64 MỚI (chưa có trong board) thì vẫn bị chặn như trước.
+  const fresh = `data:image/png;base64,${Buffer.concat([PNG, Buffer.from([1])]).toString("base64")}`;
+  const blocked = await json("PUT", `/api/boards/${ID}`, putBody([legacy, { id: 2, x: 1, y: 1, image: fresh }]));
+  assert.equal(blocked.status, 507);
+  assert.equal(calls.updates.length, 1);
+});
+
+test("PUT: board cũ có base64 định dạng lạ — vẫn lưu được; base64 lạ mới thì 400 (R29-2)", async (t) => {
+  const odd = "data:image/x-unknown;base64,AAAA";
+  const { json, calls } = await fixture(t, { nodes: [{ id: 1, x: 0, y: 0, image: odd }] });
+  const res = await json("PUT", `/api/boards/${ID}`, putBody([{ id: 1, x: 5, y: 0, image: odd }]));
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(calls.updates[0].nodes[0].image, odd);
+  const other = await json("PUT", `/api/boards/${ID}`, putBody([{ id: 1, x: 5, y: 0, image: "data:image/x-unknown;base64,BBBB" }]));
+  assert.equal(other.status, 400);
+  assert.equal(calls.updates.length, 1);
+});
+
+test("PUT: board cũ còn base64 và còn hạn mức — ảnh cũ cũng được đổi ra file", { skip: isR2Enabled }, async (t) => {
+  const legacy = { id: 1, title: "Ảnh", x: 0, y: 0, image: PNG_URL };
+  const { json, calls } = await fixture(t, { nodes: [legacy] });
+  const res = await json("PUT", `/api/boards/${ID}`, putBody([legacy]));
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(JSON.stringify(calls.updates[0]).includes("data:image"), false);
+  assert.equal(calls.updates[0].nodes[0].imageFile.fileId, inlineImageFileId(ID, PNG, "png"));
+});
+
 test("restore snapshot cũ có ảnh base64: board nhận imageFile, phản hồi không còn data URL", { skip: isR2Enabled }, async (t) => {
   const { json, calls } = await fixture(t, { snapshotNodes: [{ id: 1, title: "Ảnh", x: 0, y: 0, image: PNG_URL }] });
   const res = await json("POST", `/api/boards/${ID}/snapshots/s1/restore`, {});

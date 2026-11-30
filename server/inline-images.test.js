@@ -90,8 +90,34 @@ test("convertInlineImages: gọi lại với cùng ảnh (client cũ gửi lại
   assert.deepEqual([store.calls.record, store.calls.store], [1, 1]);
   const again = await convertInlineImages(nodes, { boardId: BOARD }, store.deps);
   assert.deepEqual(again.nodes, first.nodes);
-  assert.deepEqual([store.calls.record, store.calls.store, store.calls.checkRoom.length], [1, 1, 1]);
+  // Không thêm dòng sổ, không tính hạn mức lần nữa; bytes ghi đè đúng key cũ (R29-1).
+  assert.deepEqual([store.calls.record, store.calls.store, store.calls.checkRoom.length], [1, 2, 1]);
   assert.equal(store.ledger.size, 1);
+  assert.equal(store.bytes.size, 1);
+});
+
+test("convertInlineImages: dòng sổ có mà bytes chưa vào kho (bị ngắt giữa chừng) thì chạy lại vẫn ghi bytes (R29-1)", async () => {
+  const store = fakeStore();
+  const fileId = inlineImageFileId(BOARD, PNG, "png");
+  // Lần trước: recordUpload xong thì tiến trình chết, storeBuffer chưa chạy.
+  store.ledger.set(fileId, { fileId, orphanedAt: null });
+  const { nodes } = await convertInlineImages([{ id: 1, image: PNG_URL }], { boardId: BOARD }, store.deps);
+  assert.equal(nodes[0].imageFile.fileId, fileId);
+  assert.deepEqual(store.bytes.get(fileId), PNG);
+  assert.equal(store.calls.record, 0);
+});
+
+test("convertInlineImages: select chỉ đổi ảnh được chọn, ảnh khác giữ nguyên và không vào skipped", async () => {
+  const store = fakeStore();
+  const odd = "data:image/x-unknown;base64,AAAA";
+  const input = [{ id: 1, image: PNG_URL }, { id: 2, image: GIF_URL }, { id: 3, image: odd }];
+  const result = await convertInlineImages(input, { boardId: BOARD, select: (url) => url === PNG_URL }, store.deps);
+  assert.deepEqual([result.converted, result.skipped], [1, 0]);
+  assert.ok(result.nodes[0].imageFile);
+  assert.equal(result.nodes[1], input[1]);
+  assert.equal(result.nodes[2], input[2]);
+  const none = await convertInlineImages(input, { boardId: BOARD, select: () => false }, store.deps);
+  assert.equal(none.nodes, input);
 });
 
 test("convertInlineImages: dòng sổ đã mồ côi thì ghi lại bytes (có thể vừa bị dọn)", async () => {

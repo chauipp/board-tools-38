@@ -88,14 +88,20 @@ async function defaultDeps() {
 // `quota`: "user" (cú ghi của người dùng — tính như một lần upload của họ, cùng
 // hai cửa hạn mức chung/riêng), "global" (migration — bytes vốn đã nằm trong DB,
 // chỉ chặn khi kho chung đầy), hoặc "none".
-export async function convertInlineImages(nodes, { boardId, email = "", quota = "user" } = {}, deps) {
+//
+// `select(dataUrl)`: chỉ đổi những ảnh nó trả true; ảnh khác giữ nguyên và không
+// tính vào skipped (PUT dùng để tách ảnh mới khỏi ảnh đã nằm sẵn trong board).
+export async function convertInlineImages(nodes, { boardId, email = "", quota = "user", select = null } = {}, deps) {
   if (!hasInlineImages(nodes)) return { nodes, converted: 0, skipped: 0 };
+  const picked = (node) => isInlineImage(node?.image) && (!select || select(node.image));
+  if (!nodes.some(picked)) return { nodes, converted: 0, skipped: 0 };
   const d = deps || await defaultDeps();
 
   // Lượt 1: giải mã và tính fileId, chưa ghi gì.
-  const plans = new Map(); // fileId → { buffer, name, ext, mime, isNew, needsBytes }
+  const plans = new Map(); // fileId → { buffer, name, ext, mime, isNew }
   const perNode = nodes.map((node) => {
-    const parsed = parseImageDataUrl(node?.image);
+    if (!picked(node)) return null;
+    const parsed = parseImageDataUrl(node.image);
     if (!parsed) return null;
     if (parsed.buffer.length > BOARD_FILE_MAX_BYTES) {
       throw new InlineImageError("file_too_large");
@@ -105,15 +111,12 @@ export async function convertInlineImages(nodes, { boardId, email = "", quota = 
     return fileId;
   });
   let skipped = 0;
-  for (let i = 0; i < nodes.length; i++) if (isInlineImage(nodes[i]?.image) && !perNode[i]) skipped += 1;
+  for (let i = 0; i < nodes.length; i++) if (picked(nodes[i]) && !perNode[i]) skipped += 1;
   if (!plans.size) return { nodes, converted: 0, skipped };
 
   for (const [fileId, plan] of plans) {
     const row = await d.findLedger(fileId);
     plan.isNew = !row;
-    // Dòng sổ mồ côi có thể sắp bị dọn (hoặc vừa bị xoá bytes): ghi lại bytes
-    // cho chắc. Ghi đè cùng bytes vào cùng key là vô hại.
-    plan.needsBytes = !row || !!row.orphanedAt;
   }
 
   const incoming = [...plans.values()].filter((p) => p.isNew).reduce((sum, p) => sum + p.buffer.length, 0);
@@ -136,13 +139,17 @@ export async function convertInlineImages(nodes, { boardId, email = "", quota = 
         if (e?.code !== 11000) throw e;
       }
     }
-    if (plan.needsBytes) {
-      try {
-        await d.storeBuffer(fileId, plan.buffer);
-      } catch (e) {
-        if (recorded) await d.forgetUpload(fileId).catch(() => {});
-        throw e;
-      }
+    // Luôn ghi bytes, kể cả khi dòng sổ đã có (R29-1): dòng sổ không chứng minh
+    // bytes đã vào kho — tiến trình bị ngắt giữa recordUpload và storeBuffer,
+    // forgetUpload lỗi, hay dòng mồ côi vừa bị dọn bytes đều để lại dòng sổ
+    // không bytes. Bỏ base64 khỏi board khi đó là mất ảnh. Ghi đè cùng bytes
+    // vào cùng key (fileId băm từ bytes) là vô hại, và chỉ xảy ra khi còn
+    // base64 gửi tới.
+    try {
+      await d.storeBuffer(fileId, plan.buffer);
+    } catch (e) {
+      if (recorded) await d.forgetUpload(fileId).catch(() => {});
+      throw e;
     }
   }
 

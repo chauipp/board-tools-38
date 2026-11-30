@@ -9,7 +9,7 @@ import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload 
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
-import { convertInlineImages, hasInlineImages, inlineImageErrorResponse } from "../inline-images.js";
+import { convertInlineImages, hasInlineImages, inlineImageErrorResponse, isInlineImage } from "../inline-images.js";
 
 // CRUD của chính board: danh sách, tạo, đọc, lưu, xoá.
 const router = Router();
@@ -80,6 +80,14 @@ router.post("/", createBoardLimiter, async (req, res) => {
   }
 });
 
+// Các data URL ảnh đang nằm trong board đã lưu. Chỉ đọc khi cú PUT mang base64
+// tới (client cũ), và chỉ lấy trường ảnh.
+async function storedInlineImages(boardId) {
+  const stored = await Board.findById(boardId, { "nodes.image": 1 }).lean();
+  const nodes = Array.isArray(stored?.nodes) ? stored.nodes : [];
+  return new Set(nodes.map((node) => node?.image).filter(isInlineImage));
+}
+
 router.get("/:id", asyncRoute(async (req, res) => {
   const found = await loadBoardWithRole(req, res, "viewer");
   if (!found) return;
@@ -144,12 +152,21 @@ router.put("/:id", asyncRoute(async (req, res) => {
   // Ảnh base64 không được vào lại document board (AGENTS.md): client cũ chưa tải
   // lại trang, hay JSON nhập từ bản xuất cũ, vẫn gửi data URL. Đổi chúng thành
   // file trong kho trước khi ghi; fileId tất định nên cú lưu sau gửi lại đúng
-  // data URL đó cũng chỉ trỏ về cùng file. Data URL không đổi được (định dạng
-  // lạ, base64 hỏng) thì chặn — để lọt là base64 quay lại DB.
+  // data URL đó cũng chỉ trỏ về cùng file.
+  //
+  // Hai loại base64, xử lý khác nhau (R29-2):
+  // - MỚI (chưa có trong board đang lưu): phải đổi được, không thì chặn (400
+  //   định dạng lạ / 413 / 507 hạn mức) — để lọt là base64 quay lại DB.
+  // - CŨ (đúng chuỗi đã nằm sẵn trong board): cố đổi, nhưng đổi không được thì
+  //   giữ nguyên và vẫn lưu. Nó vốn đã ở trong DB, giữ lại không thêm byte nào;
+  //   chặn thì người đã hết hạn mức, hay board có ảnh định dạng lạ, không lưu
+  //   nổi kể cả một chữ.
   if (hasInlineImages(content.nodes)) {
+    const legacy = await storedInlineImages(found.board._id);
+    const ctx = { boardId: found.board._id, email: req.user.email, quota: "user" };
     let result;
     try {
-      result = await convertInlineImages(content.nodes, { boardId: found.board._id, email: req.user.email, quota: "user" });
+      result = await convertInlineImages(content.nodes, { ...ctx, select: (url) => !legacy.has(url) });
     } catch (e) {
       const reply = inlineImageErrorResponse(e);
       if (!reply) throw e;
@@ -157,6 +174,13 @@ router.put("/:id", asyncRoute(async (req, res) => {
     }
     if (result.skipped) return res.status(400).json({ error: "invalid_board", detail: "ảnh base64 không đổi sang file được" });
     content.nodes = result.nodes;
+    if (hasInlineImages(content.nodes)) {
+      try {
+        content.nodes = (await convertInlineImages(content.nodes, ctx)).nodes;
+      } catch (e) {
+        console.warn(`Board ${found.board._id}: giữ ảnh base64 cũ, chưa đổi ra file được (${e?.code || e?.message || e})`);
+      }
+    }
   }
 
   // Ghi CÓ ĐIỀU KIỆN ngay trong lệnh cập nhật. Chốt phía trên chỉ đọc mốc rồi so
