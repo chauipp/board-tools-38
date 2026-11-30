@@ -5,6 +5,7 @@ import { arrangeLockedTrees } from "./locked-tree.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
 import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
+import { createRemoteMirror } from "./remote-mirror.js";
 import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep, beginNudge as beginNudgeStep, flushNudge, seal as sealStep, remapHistory, historyIds } from "./history.js";
 
 // Một cửa ghi board cho IdeaMap: tải board, giữ `board` + `boardRef` khớp nhau,
@@ -53,6 +54,13 @@ export function useBoardStore(boardId) {
   // (lib/rebase.js). Cập nhật ở ba chỗ: lúc tải xong, lúc lưu thành công, và
   // lúc áp một board:update của người khác.
   const serverBaseRef = useRef(null);
+  // Bản gương của server để dựng lại board từ gói board:update dạng phần chênh
+  // (lib/remote-mirror.js). useLiveSync đưa gói socket vào đây; gương tự tải lại
+  // cả board khi lệch mốc.
+  const remoteMirrorRef = useRef(null);
+  if (!remoteMirrorRef.current) {
+    remoteMirrorRef.current = createRemoteMirror({ fetchFull: () => getBoard(boardId) });
+  }
 
   // ── Tải board ──────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -74,7 +82,11 @@ export function useBoardStore(boardId) {
         // không phải ?? [] khắp nơi.
         const loaded = normalizeGameDesignBoard({ kind: "idea", palette: [], nextPaletteId: 1, drawings: [], nextDrawingId: 1, bg: null, grid: null, pack: null, ...boardData });
         setBoard(loaded);
+        // Gán ngay (như preview): gói phần chênh tới trước lúc tải xong được
+        // gương đắp ngay dưới đây, và handleBoardUpdate bỏ gói khi boardRef rỗng.
+        boardRef.current = loaded;
         serverBaseRef.current = loaded;
+        remoteMirrorRef.current.loaded(data);
       })
       .catch((e) => { if (!cancelled) setLoadError(e.code || "UNKNOWN"); });
     return () => { cancelled = true; };
@@ -121,7 +133,18 @@ export function useBoardStore(boardId) {
       }
       return next;
     },
-    save: (next, baseUpdatedAt, saveId) => saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt, saveId),
+    // Gương theo dõi từng cú PUT (lib/remote-mirror.js): thành công thì server
+    // giữ đúng bản mình gửi ở mốc phản hồi, 409 mang bản server. Báo cho gương
+    // SAU khi hàng đợi đã xử phản hồi (setTimeout 0): gói phần chênh đang chờ cú
+    // này về rồi mới đi đường thường như một gói socket đến ngay sau phản hồi.
+    save: (next, baseUpdatedAt, saveId) => {
+      const mirror = remoteMirrorRef.current;
+      const token = mirror.beginSave(baseUpdatedAt);
+      return saveBoard(boardId, next, deps().socketRef.current?.id, baseUpdatedAt, saveId).then(
+        (res) => { setTimeout(() => mirror.endSave(token, next, res, null), 0); return res; },
+        (error) => { setTimeout(() => mirror.endSave(token, next, null, error), 0); throw error; }
+      );
+    },
     // Giữ nguyên camera của mình — cùng luật với lúc áp một board:update, nên
     // không có hai cách trộn khác nhau để lệch nhau. Thẻ đang gõ dở không cần
     // giữ riêng: chữ nằm trong state của IdeaCard (xem mergeRemoteBoard).
@@ -319,6 +342,7 @@ export function useBoardStore(boardId) {
       boardRef.current = restored;
       serverBaseRef.current = restored;
       lastUpdatedAtRef.current = restored.updatedAt;
+      remoteMirrorRef.current.replaced(result.board);
       setHistory({ ...historyRef.current, past: [], future: [] });
       deps().inkLive.reconcile(restored);
       setSaveError(null);
@@ -332,7 +356,7 @@ export function useBoardStore(boardId) {
     board, setBoard, boardRef,
     role, roleRef, boardName, setBoardName,
     loadError, saveError, setSaveError,
-    serverBaseRef, lastUpdatedAtRef,
+    serverBaseRef, lastUpdatedAtRef, remoteMirror: remoteMirrorRef.current,
     past, future, nudgeTimerRef,
     bind: (d) => { depsRef.current = d; },
     preview, commit, undo, redo,

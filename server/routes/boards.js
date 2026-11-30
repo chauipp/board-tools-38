@@ -7,7 +7,8 @@ import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } 
 import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, gameDesignTemplate, nextStatusIdFor } from "../board-templates.js";
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
-import { broadcastBoardUpdate } from "../realtime/broadcast.js";
+import { broadcastBoardUpdate, boardUpdatePayload } from "../realtime/broadcast.js";
+import { boardStateEpoch, forgetBoardState } from "../realtime/board-state-cache.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
 import { convertInlineImages, hasInlineImages, inlineImageErrorResponse, isInlineImage } from "../inline-images.js";
 
@@ -198,6 +199,9 @@ router.put("/:id", asyncRoute(async (req, res) => {
   const savedAfter = current ? new Date(current) : new Date(0);
   const knownAt = Array.isArray(found.board.recentSaveAt) ? found.board.recentSaveAt : [];
   const recentSaveAt = saveId ? [...knownAt, savedAfter].slice(-MAX_RECENT_SAVE_IDS) : knownAt;
+  // Đọc TRƯỚC khi ghi (realtime/board-state-cache.js): restore chen vào giữa
+  // lúc ghi và lúc nhớ bản mới thì bản đó bị bỏ.
+  const epoch = boardStateEpoch(found.board._id);
   const written = await Board.findOneAndUpdate(
     conditional ? { _id: found.board._id, updatedAt: current } : { _id: found.board._id },
     {
@@ -226,13 +230,24 @@ router.put("/:id", asyncRoute(async (req, res) => {
   // kết nối) — .except() loại người gửi khỏi broadcast của chính họ.
   // Cùng chuẩn hoá như phòng presence trong realtime/handshake.js: lấy id từ document,
   // không từ URL — hex viết hoa/thường khác nhau vẫn phải vào đúng phòng.
-  const payload = {
-    ...gameDesign, ...content,
-    // Board cũ (chưa có field) hoặc model giả trong test: dùng danh sách đã tính.
-    recentSaveIds: Array.isArray(written?.recentSaveIds) ? written.recentSaveIds : recentSaveIds,
-    recentSaveFrom: recentSaveFromOf(Array.isArray(written?.recentSaveAt) ? written : { recentSaveAt }),
-    updatedAt: updatedAt.toISOString()
-  };
+  //
+  // Gói là PHẦN CHÊNH so với bản đã phát lần trước khi server còn giữ đúng bản
+  // ở mốc `current` (cú ghi có điều kiện), không thì cả board như trước —
+  // realtime/broadcast.js: boardUpdatePayload.
+  const payload = boardUpdatePayload({
+    boardId: found.board._id,
+    // Chỉ cú ghi có điều kiện mới chắc chắn nằm ngay sau bản ở mốc `current`.
+    baseAt: conditional ? current : null,
+    changes: { ...gameDesign, ...content },
+    meta: {
+      // Board cũ (chưa có field) hoặc model giả trong test: dùng danh sách đã tính.
+      recentSaveIds: Array.isArray(written?.recentSaveIds) ? written.recentSaveIds : recentSaveIds,
+      recentSaveFrom: recentSaveFromOf(Array.isArray(written?.recentSaveAt) ? written : { recentSaveAt }),
+      updatedAt: updatedAt.toISOString()
+    },
+    bytes: Number(req.headers["content-length"]) || 0,
+    epoch
+  });
   await broadcastBoardUpdate(req, found.board._id, payload, clientId);
   res.json({ ok: true, updatedAt: updatedAt.toISOString() });
 
@@ -249,6 +264,7 @@ router.delete("/:id", asyncRoute(async (req, res) => {
   const found = await loadBoardWithRole(req, res, "owner", AUTH_FIELDS);
   if (!found) return;
   await Board.findByIdAndDelete(req.params.id);
+  forgetBoardState(found.board._id);
   // Xoá board là xoá mọi thẻ trong đó, nên PDF của nó cũng thành mồ côi. Vẫn
   // qua thời gian chờ như xoá thẻ lẻ, không xoá thẳng: xoá board nhầm là chuyện
   // xảy ra được, và trong thời gian chờ thì bytes vẫn còn để cứu.
