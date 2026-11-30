@@ -6,6 +6,7 @@ import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload 
 import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { syncBoardRefs } from "../pdf-quota.js";
+import { convertInlineImages, hasInlineImages, inlineImageErrorResponse } from "../inline-images.js";
 
 const router = Router();
 const MAX_SNAPSHOTS_PER_BOARD = 30;
@@ -87,10 +88,26 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
   const invalid = validateBoardPayload(normalized);
   if (invalid) return res.status(409).json({ error: "invalid_snapshot", detail: invalid });
   const gameDesign = resolveGameDesignFields(normalized, found.board);
+  const picked = pickBoardContent(normalized);
+  // Snapshot chụp trước khi ảnh chuyển sang kho file còn mang ảnh base64; đổi
+  // ra file trước khi ghi vào board (xem inline-images.js). Bản snapshot giữ
+  // nguyên: nó vẫn khôi phục được lần nữa, và fileId tất định nên lần sau trỏ về
+  // đúng file này. Bytes vốn đã nằm trong DB nên chỉ chặn khi kho chung đầy.
+  if (hasInlineImages(picked.nodes)) {
+    let result;
+    try {
+      result = await convertInlineImages(picked.nodes, { boardId: found.board._id, email: req.user.email, quota: "global" });
+    } catch (e) {
+      const reply = inlineImageErrorResponse(e);
+      if (!reply) throw e;
+      return res.status(reply.status).json(reply.body);
+    }
+    picked.nodes = result.nodes;
+  }
   const updatedAt = nextUpdatedAt(found.board.updatedAt);
   const restored = {
     ...gameDesign,
-    ...pickBoardContent(normalized),
+    ...picked,
     // Snapshot chụp trước bản sửa B1 còn mang bộ đếm trùng id (9 trạng thái,
     // nextStatusId = 9). Chuẩn hoá TRƯỚC khi ghi: bản lưu, gói broadcast và
     // phản hồi đều phải mang bộ đếm dùng được (review PR #5, vòng 2).
@@ -123,7 +140,7 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
   };
   await broadcastBoardUpdate(req, found.board._id, payload);
   res.json({ ok: true, board: payload });
-  syncBoardRefs(found.board._id, normalized.nodes).catch(() => {});
+  syncBoardRefs(found.board._id, picked.nodes).catch(() => {});
 }, "Không khôi phục được snapshot."));
 
 export default router;

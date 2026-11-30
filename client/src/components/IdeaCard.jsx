@@ -4,6 +4,7 @@ import { colorVar, contrastInk } from "../lib/badges.js";
 import { cardLevel } from "../lib/card-levels.js";
 import { parseDesc } from "../lib/mdlite.js";
 import { editedCardFields } from "../lib/card-edit.js";
+import { hasNodeImage, nodeImageSrc } from "../lib/node-image.js";
 import { useCardEditForm } from "../lib/useCardEditForm.js";
 import { abTestProgress, acceptanceProgress, balanceMetricsForCard, followUpProgress, gameDesignPreview, hasLiveOps, hasPostLaunchReview, normalizeAnalyticsEvents, normalizeDelivery, normalizeLiveOps, normalizePostLaunchReview } from "../lib/game-design.js";
 
@@ -128,7 +129,7 @@ function IdeaCard({
           <div className="edit-actions">
             <button className="save-btn" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
             <button className="cancel-btn" onClick={h.cancelEdit}><Trans>Hủy</Trans></button>
-            {node.image && <button className="cancel-btn" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button>}
+            {hasNodeImage(node) && <button className="cancel-btn" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button>}
           </div>
           <div className="edit-hint"><Trans>Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp</Trans></div>
         </div>
@@ -211,9 +212,9 @@ function IdeaCard({
           Tiêu chí {criteriaProgress.done}/{criteriaProgress.total}
         </div>
       )}
-      {node.image && (
+      {hasNodeImage(node) && (
         <div className="card-img-wrap">
-          <img className="card-img" src={node.image} alt="" draggable={false} />
+          <img className="card-img" src={nodeImageSrc(node, boardId)} alt="" draggable={false} />
           {!node.locked && (
             <span className="img-resize" title={t`Kéo để đổi cỡ ảnh`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}

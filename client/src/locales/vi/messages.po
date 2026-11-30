@@ -125,16 +125,13 @@ msgstr "Ẩn bản đồ thu nhỏ"
 msgid "Analytics events"
 msgstr "Analytics events"
 
-#: src/lib/useNodeMedia.js:87
+#: src/lib/useNodeMedia.js:108
 msgid "Ảnh"
 msgstr "Ảnh"
 
-#. placeholder {0}: formatMB(check.adding)
-#. placeholder {1}: formatMB(check.used)
-#. placeholder {2}: formatMB(check.budget)
-#: src/lib/useNodeMedia.js:59
-msgid "Ảnh này {0}MB, mà bảng đã dùng {1}MB trên {2}MB dành cho ảnh. Xoá bớt ảnh cũ hoặc tách sang board khác."
-msgstr "Ảnh này {0}MB, mà bảng đã dùng {1}MB trên {2}MB dành cho ảnh. Xoá bớt ảnh cũ hoặc tách sang board khác."
+#: src/lib/useNodeMedia.js:62
+msgid "Ảnh vượt giới hạn 30MB."
+msgstr "Ảnh vượt giới hạn 30MB."
 
 #: src/components/ColorMenu.jsx:65
 msgid "Áp cho {count} khung"
@@ -224,10 +221,10 @@ msgstr "Bấm để lọc — kéo thả vào thẻ để gán trạng thái —
 msgid "Bấm để sửa màu — kéo thả vào thẻ / dây / badge để tô màu"
 msgstr "Bấm để sửa màu — kéo thả vào thẻ / dây / badge để tô màu"
 
-#: src/components/IdeaCard.jsx:265
 #: src/components/IdeaCard.jsx:266
 #: src/components/IdeaCard.jsx:267
 #: src/components/IdeaCard.jsx:268
+#: src/components/IdeaCard.jsx:269
 msgid "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 
@@ -237,7 +234,13 @@ msgstr "Bấm nút Thêm ý tưởng (phím N) rồi bấm lên bảng để t�
 
 #. placeholder {0}: err.used
 #. placeholder {1}: err.limit
-#: src/lib/useNodeMedia.js:131
+#: src/lib/useNodeMedia.js:66
+msgid "Bạn đã dùng hết phần dung lượng file của mình ({0} / {1}). Xoá vài ảnh hoặc PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
+msgstr "Bạn đã dùng hết phần dung lượng file của mình ({0} / {1}). Xoá vài ảnh hoặc PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
+
+#. placeholder {0}: err.used
+#. placeholder {1}: err.limit
+#: src/lib/useNodeMedia.js:152
 msgid "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 msgstr "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 
@@ -276,7 +279,11 @@ msgstr "Bàn Tính Đối Đầu"
 msgid "Bản vẽ"
 msgstr "Bản vẽ"
 
-#: src/lib/useNodeMedia.js:133
+#: src/lib/useNodeMedia.js:68
+msgid "Bạn vừa tải lên quá nhiều ảnh trong một giờ. Chờ một lát rồi thử lại."
+msgstr "Bạn vừa tải lên quá nhiều ảnh trong một giờ. Chờ một lát rồi thử lại."
+
+#: src/lib/useNodeMedia.js:154
 msgid "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại."
 msgstr "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại."
 
@@ -462,7 +469,7 @@ msgstr "Card này nằm trong dependency cycle; hãy phá vòng lặp trước k
 msgid "Cát"
 msgstr "Cát"
 
-#: src/components/IdeaCard.jsx:168
+#: src/components/IdeaCard.jsx:169
 msgid "Cây đang tự xếp và khóa vị trí"
 msgstr "Cây đang tự xếp và khóa vị trí"
 
@@ -972,6 +979,10 @@ msgstr "Điều kiện thất bại"
 msgid "Điều team học được…"
 msgstr "Điều team học được…"
 
+#: src/lib/useNodeMedia.js:55
+msgid "Định dạng ảnh này chưa được hỗ trợ."
+msgstr "Định dạng ảnh này chưa được hỗ trợ."
+
 #: src/components/ToolOptions.jsx:153
 msgid "Độ đậm vệt"
 msgstr "Độ đậm vệt"
@@ -1101,7 +1112,7 @@ msgstr "Email này đã là chủ sở hữu board."
 msgid "Emotion"
 msgstr "Emotion"
 
-#: src/components/IdeaCard.jsx:133
+#: src/components/IdeaCard.jsx:134
 msgid "Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp"
 msgstr "Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp"
 
@@ -1355,7 +1366,7 @@ msgstr "Hướng mọc"
 
 #: src/components/BadgeEditor.jsx:46
 #: src/components/board/CaptureOverlay.jsx:29
-#: src/components/IdeaCard.jsx:130
+#: src/components/IdeaCard.jsx:131
 msgid "Hủy"
 msgstr "Hủy"
 
@@ -1392,11 +1403,11 @@ msgstr "Kéo để đặt góc này vào chỗ khác"
 msgid "Kéo để dời cả cạnh này"
 msgstr "Kéo để dời cả cạnh này"
 
-#: src/components/IdeaCard.jsx:218
+#: src/components/IdeaCard.jsx:219
 msgid "Kéo để đổi cỡ ảnh"
 msgstr "Kéo để đổi cỡ ảnh"
 
-#: src/components/IdeaCard.jsx:234
+#: src/components/IdeaCard.jsx:235
 msgid "Kéo để đổi cỡ khung PDF"
 msgstr "Kéo để đổi cỡ khung PDF"
 
@@ -1408,7 +1419,7 @@ msgstr "Kéo để phóng to / thu nhỏ cả cụm"
 msgid "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 msgstr "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 
-#: src/components/IdeaCard.jsx:146
+#: src/components/IdeaCard.jsx:147
 msgid "Kéo lên card cùng cấp để đổi chỗ nhánh"
 msgstr "Kéo lên card cùng cấp để đổi chỗ nhánh"
 
@@ -1474,7 +1485,13 @@ msgstr "Kho chung"
 
 #. placeholder {0}: err.used
 #. placeholder {1}: err.limit
-#: src/lib/useNodeMedia.js:129
+#: src/lib/useNodeMedia.js:64
+msgid "Kho file chung đã đầy ({0} / {1}). Xoá vài ảnh hoặc PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
+msgstr "Kho file chung đã đầy ({0} / {1}). Xoá vài ảnh hoặc PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
+
+#. placeholder {0}: err.used
+#. placeholder {1}: err.limit
+#: src/lib/useNodeMedia.js:150
 msgid "Kho PDF chung đã đầy ({0} / {1}). Xoá vài thẻ PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 msgstr "Kho PDF chung đã đầy ({0} / {1}). Xoá vài thẻ PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 
@@ -1560,7 +1577,7 @@ msgstr "Không mời được thành viên."
 #: src/components/board/BoardHudBottom.jsx:102
 #: src/components/board/BoardPopovers.jsx:31
 #: src/components/board/EditDock.jsx:99
-#: src/components/IdeaCard.jsx:120
+#: src/components/IdeaCard.jsx:121
 msgid "Không nhãn"
 msgstr "Không nhãn"
 
@@ -1572,15 +1589,19 @@ msgstr "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (
 msgid "Không tên"
 msgstr "Không tên"
 
-#: src/lib/useNodeMedia.js:123
-#: src/lib/useNodeMedia.js:153
+#: src/lib/useNodeMedia.js:61
+msgid "Không thể tải ảnh lên."
+msgstr "Không thể tải ảnh lên."
+
+#: src/lib/useNodeMedia.js:144
+#: src/lib/useNodeMedia.js:174
 msgid "Không thể tải PDF lên."
 msgstr "Không thể tải PDF lên."
 
 #: src/components/board/BoardHudBottom.jsx:65
 #: src/components/board/BoardPopovers.jsx:31
 #: src/components/board/EditDock.jsx:94
-#: src/components/IdeaCard.jsx:124
+#: src/components/IdeaCard.jsx:125
 msgid "Không trạng thái"
 msgstr "Không trạng thái"
 
@@ -1694,7 +1715,7 @@ msgid "Lưới ô"
 msgstr "Lưới ô"
 
 #: src/components/board/BoardPopovers.jsx:142
-#: src/components/IdeaCard.jsx:129
+#: src/components/IdeaCard.jsx:130
 msgid "Lưu"
 msgstr "Lưu"
 
@@ -1795,7 +1816,7 @@ msgstr "Milestones"
 msgid "Mở Balance"
 msgstr "Mở Balance"
 
-#: src/components/IdeaCard.jsx:172
+#: src/components/IdeaCard.jsx:173
 msgid "Mở chi tiết Game Design"
 msgstr "Mở chi tiết Game Design"
 
@@ -1820,7 +1841,7 @@ msgstr "Mô phỏng đối đầu"
 msgid "Mô tả"
 msgstr "Mô tả"
 
-#: src/components/IdeaCard.jsx:117
+#: src/components/IdeaCard.jsx:118
 msgid "Mô tả ngắn"
 msgstr "Mô tả ngắn"
 
@@ -2088,7 +2109,7 @@ msgstr "Paused"
 msgid "PDF của bạn"
 msgstr "PDF của bạn"
 
-#: src/lib/useNodeMedia.js:124
+#: src/lib/useNodeMedia.js:145
 msgid "PDF vượt giới hạn 30MB."
 msgstr "PDF vượt giới hạn 30MB."
 
@@ -2370,7 +2391,7 @@ msgid "Số ý tưởng khớp bộ lọc"
 msgstr "Số ý tưởng khớp bộ lọc"
 
 #: src/components/ColorMenu.jsx:49
-#: src/components/IdeaCard.jsx:184
+#: src/components/IdeaCard.jsx:185
 msgid "Sửa"
 msgstr "Sửa"
 
@@ -2516,7 +2537,7 @@ msgstr "Tên thẻ"
 msgid "Tên ví dụ"
 msgstr "Tên ví dụ"
 
-#: src/components/IdeaCard.jsx:116
+#: src/components/IdeaCard.jsx:117
 msgid "Tên ý tưởng"
 msgstr "Tên ý tưởng"
 
@@ -2557,7 +2578,7 @@ msgstr "Thẻ {0}"
 msgid "Thẻ {id}"
 msgstr "Thẻ {id}"
 
-#: src/components/IdeaCard.jsx:166
+#: src/components/IdeaCard.jsx:167
 msgid "Thẻ gốc"
 msgstr "Thẻ gốc"
 
@@ -2782,7 +2803,7 @@ msgstr "Tự động"
 msgid "TƯ DUY"
 msgstr "TƯ DUY"
 
-#: src/components/IdeaCard.jsx:168
+#: src/components/IdeaCard.jsx:169
 msgid "Tự xếp"
 msgstr "Tự xếp"
 
@@ -2943,7 +2964,7 @@ msgstr "Xếp gọn"
 #: src/components/board/CommentsPopover.jsx:36
 #: src/components/board/EditDock.jsx:132
 #: src/components/ColorMenu.jsx:156
-#: src/components/IdeaCard.jsx:185
+#: src/components/IdeaCard.jsx:186
 msgid "Xoá"
 msgstr "Xoá"
 
@@ -2964,7 +2985,7 @@ msgstr "Xoá {count} khung"
 msgid "Xoá {count} thẻ"
 msgstr "Xoá {count} thẻ"
 
-#: src/components/IdeaCard.jsx:131
+#: src/components/IdeaCard.jsx:132
 msgid "Xoá ảnh"
 msgstr "Xoá ảnh"
 
@@ -3047,7 +3068,7 @@ msgstr "Ý tưởng 1\n"
 "Ý tưởng 2\n"
 "…"
 
-#: src/components/IdeaCard.jsx:87
+#: src/components/IdeaCard.jsx:88
 #: src/lib/useNodeInteractions.js:34
 #: src/lib/useNodeInteractions.js:121
 msgid "Ý tưởng mới"
@@ -3057,6 +3078,6 @@ msgstr "Ý tưởng mới"
 msgid "Yêu cầu"
 msgstr "Yêu cầu"
 
-#: src/components/IdeaCard.jsx:178
+#: src/components/IdeaCard.jsx:179
 msgid "Yêu thích"
 msgstr "Yêu thích"

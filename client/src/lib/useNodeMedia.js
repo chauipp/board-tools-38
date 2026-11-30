@@ -1,14 +1,18 @@
 import { useEffect, useRef } from "react";
 import { startDrag } from "./drag-session.js";
-import { readImageFile } from "./image-utils.js";
-import { canAddImage, formatMB } from "./image-budget.js";
 import { CARD_W } from "./board-constants.js";
 import { uploadBoardFile } from "./api.js";
+import { withUploadedImage, withoutNodeImage } from "./node-image.js";
+import { isUploadableImageType } from "../../../shared/board-files.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Ảnh và PDF gắn vào thẻ: dán ảnh từ clipboard (listener paste gắn một lần), thả
-// ảnh vào thẻ hoặc ra bảng, tải PDF lên, co giãn ảnh/PDF, gỡ ảnh, và chốt trần
-// dung lượng board. Trước nằm trong IdeaMap.jsx.
+// ảnh vào thẻ hoặc ra bảng, tải ảnh/PDF lên kho file của board, co giãn ảnh/PDF,
+// gỡ ảnh. Trước nằm trong IdeaMap.jsx.
+//
+// Ảnh KHÔNG nhúng base64 vào board nữa (AGENTS.md: dữ liệu nhị phân lớn không
+// nằm trong document MongoDB): tải lên cùng endpoint với PDF rồi node chỉ giữ
+// node.imageFile = { fileId, name, size } (lib/node-image.js).
 export function useNodeMedia({
   store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow, handleGroupResizeMouseDown
 }) {
@@ -33,8 +37,9 @@ export function useNodeMedia({
       if (!item) return;
       e.preventDefault();
       const file = item.getAsFile();
-      if (sel.size === 1) readImageFile(file).then((dataUrl) => applyImageToNode(Array.from(sel)[0], dataUrl)).catch(() => {});
-      else readImageFile(file).then((dataUrl) => createImageNode(dataUrl)).catch(() => {});
+      if (!file) return;
+      if (sel.size === 1) applyImageToNode(Array.from(sel)[0], file);
+      else createImageNode(file);
     };
   });
   useEffect(() => {
@@ -43,38 +48,50 @@ export function useNodeMedia({
     return () => window.removeEventListener("paste", onPaste);
   }, []);
 
-  // Ảnh dán/thả vào thẻ: applyImageToNode phải đọc boardRef.current (không phải
-  // `board`) vì nó được gọi từ readImageFile().then(), tức SAU lượt render đã
-  // tạo ra nó: lúc ảnh đọc xong, `board` đóng gói trong hàm có thể đã cũ.
-  // store.commit mà không truyền `from` sẽ ghi lịch sử bằng `board` của lượt
-  // render — cùng vấn đề đóng gói cũ; nên ở đây luôn truyền `from: current`.
-  // Một board là một document MongoDB, trần 16MB. Ảnh giữ nguyên chất lượng gốc
-  // nên trần đó với tới được — báo ngay tại chỗ dán, đừng để cú lưu chết ở server
-  // rồi người dùng chỉ thấy "không lưu được".
-  function imageFitsBoard(dataUrl, replaceNodeId = null) {
-    const current = boardRef.current;
-    if (!current) return false;
-    const check = canAddImage(current.nodes, dataUrl, replaceNodeId);
-    if (check.ok) return true;
-    window.alert(t`Ảnh này ${formatMB(check.adding)}MB, mà bảng đã dùng ${formatMB(check.used)}MB trên ${formatMB(check.budget)}MB dành cho ảnh. Xoá bớt ảnh cũ hoặc tách sang board khác.`);
-    return false;
+  // Tải ảnh lên kho file; null nếu không được (đã báo người dùng). Cùng bảng mã
+  // lỗi với PDF vì cùng endpoint, cùng hạn mức.
+  async function uploadImage(file) {
+    if (!isUploadableImageType(file?.type)) {
+      window.alert(t`Định dạng ảnh này chưa được hỗ trợ.`);
+      return null;
+    }
+    try {
+      return await uploadBoardFile(boardId, file, { kind: "image" });
+    } catch (err) {
+      let msg = t`Không thể tải ảnh lên.`;
+      if (err.code === "file_too_large") msg = t`Ảnh vượt giới hạn 30MB.`;
+      else if (err.code === "storage_full") {
+        msg = t`Kho file chung đã đầy (${err.used} / ${err.limit}). Xoá vài ảnh hoặc PDF không cần nữa rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
+      } else if (err.code === "user_quota_full") {
+        msg = t`Bạn đã dùng hết phần dung lượng file của mình (${err.used} / ${err.limit}). Xoá vài ảnh hoặc PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày.`;
+      } else if (err.code === "too_many_uploads") {
+        msg = t`Bạn vừa tải lên quá nhiều ảnh trong một giờ. Chờ một lát rồi thử lại.`;
+      }
+      window.alert(msg);
+      return null;
+    }
   }
 
-  function applyImageToNode(nodeId, dataUrl) {
+  // Ảnh dán/thả vào thẻ: phần ghi vào board chạy SAU cú tải lên (vài trăm ms
+  // tới vài giây), tức sau lượt render đã tạo ra hàm này — `board` đóng gói có
+  // thể đã cũ. Nên phải đọc boardRef.current, và store.commit luôn truyền
+  // `from: current` (không thì lịch sử ghi bằng `board` của lượt render cũ).
+  // Thẻ có thể đã bị xoá trong lúc chờ: khi đó bỏ ảnh, không dựng lại thẻ.
+  async function applyImageToNode(nodeId, file) {
+    if (!boardRef.current?.nodes.some((n) => n.id === nodeId)) return;
+    const uploaded = await uploadImage(file);
+    if (!uploaded) return;
     const current = boardRef.current;
-    if (!current) return;
-    if (!current.nodes.some((n) => n.id === nodeId)) return;
-    if (!imageFitsBoard(dataUrl, nodeId)) return;
-    const next = { ...current, nodes: current.nodes.map((n) => (n.id === nodeId ? { ...n, image: dataUrl } : n)) };
+    if (!current || !current.nodes.some((n) => n.id === nodeId)) return;
+    const next = { ...current, nodes: current.nodes.map((n) => (n.id === nodeId ? withUploadedImage(n, uploaded) : n)) };
     store.commit(next, { from: current });
   }
 
   // Cùng kỷ luật refs-only như applyImageToNode: được gọi từ listener "paste"
-  // gắn-một-lần và từ .then() của readImageFile.
-  function createImageNode(dataUrl, pos) {
-    const current = boardRef.current;
-    if (!current || !viewportRef.current) return;
-    if (!imageFitsBoard(dataUrl)) return;
+  // gắn-một-lần và sau cú tải lên. Vị trí giữa màn hình tính TRƯỚC khi tải, để
+  // ảnh hiện ở chỗ người ta đang nhìn lúc dán.
+  async function createImageNode(file, pos) {
+    if (!boardRef.current || !viewportRef.current) return;
     let x, y;
     if (pos) {
       ({ x, y } = pos);
@@ -83,8 +100,12 @@ export function useNodeMedia({
       x = Math.round((rect.width / 2 - viewRef.current.panX) / viewRef.current.scale - CARD_W / 2);
       y = Math.round((rect.height / 2 - viewRef.current.panY) / viewRef.current.scale - 80);
     }
+    const uploaded = await uploadImage(file);
+    if (!uploaded) return;
+    const current = boardRef.current;
+    if (!current) return;
     const id = current.nextNodeId;
-    const node = { id, title: t`Ảnh`, desc: "", tagId: null, statusId: null, x, y, image: dataUrl };
+    const node = withUploadedImage({ id, title: t`Ảnh`, desc: "", tagId: null, statusId: null, x, y }, uploaded);
     const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
     store.commit(next, { from: current });
     setSelectedIds(new Set([id]));
@@ -94,7 +115,7 @@ export function useNodeMedia({
     e.preventDefault();
     e.stopPropagation();
     const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/"));
-    if (f) readImageFile(f).then((d) => applyImageToNode(nodeId, d)).catch(() => {});
+    if (f) applyImageToNode(nodeId, f);
   }
 
   // Thả file ảnh lên chỗ trống canvas → tạo thẻ ảnh tại điểm thả (thả lên thẻ
@@ -110,7 +131,7 @@ export function useNodeMedia({
     if (f.type === "application/pdf") {
       uploadPdfFile(f, { x, y });
     } else {
-      readImageFile(f).then((d) => createImageNode(d, { x, y })).catch(() => {});
+      createImageNode(f, { x, y });
     }
   }
 
@@ -236,16 +257,12 @@ export function useNodeMedia({
   function removeNodeImage(id) {
     store.commit({
       ...board,
-      nodes: board.nodes.map((n) => {
-        if (n.id !== id) return n;
-        const { image, ...rest } = n;
-        return rest;
-      })
+      nodes: board.nodes.map((n) => (n.id === id ? withoutNodeImage(n) : n))
     });
   }
 
   return {
-    imageFitsBoard, applyImageToNode, createImageNode, handleImageDrop, handleViewportImageDrop, uploadPdfFile, handleImageResizeMouseDown, handlePdfResizeMouseDown, removeNodeImage,
+    applyImageToNode, createImageNode, handleImageDrop, handleViewportImageDrop, uploadPdfFile, handleImageResizeMouseDown, handlePdfResizeMouseDown, removeNodeImage,
     bind: (d) => { depsRef.current = d; }
   };
 }

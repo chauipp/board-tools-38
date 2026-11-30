@@ -11,6 +11,7 @@ import {
   DeleteObjectCommand,
   ListObjectsV2Command
 } from "@aws-sdk/client-s3";
+import { FILE_EXT_MIME, PDF_MIME } from "../shared/board-files.js";
 
 const localDir = path.join(process.cwd(), "uploads", "pdf");
 const r2Vars = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"];
@@ -34,8 +35,16 @@ const r2 = present.length === r2Vars.length
 export const isR2Enabled = Boolean(r2);
 export const PDF_DIR = localDir;
 
+// Ảnh thẻ dùng chung kho này với PDF (cùng prefix `pdf/`, cùng thư mục local,
+// cùng sổ PdfFile) để hạn mức, dọn rác và script đối chiếu không phải nhân đôi.
+// Tên prefix giữ nguyên vì đổi là phải chuyển mọi key đang có trên R2.
 function keyFor(fileId) {
   return `pdf/${fileId}`;
+}
+
+export function contentTypeFor(fileId) {
+  const ext = String(fileId).split(".").pop().toLowerCase();
+  return FILE_EXT_MIME[ext] || PDF_MIME;
 }
 
 export async function storePdf(fileId, temporaryPath) {
@@ -45,7 +54,24 @@ export async function storePdf(fileId, temporaryPath) {
     Bucket: process.env.R2_BUCKET,
     Key: keyFor(fileId),
     Body: body,
-    ContentType: "application/pdf",
+    ContentType: contentTypeFor(fileId),
+    ContentDisposition: "inline"
+  }));
+}
+
+// Ghi bytes đang có trong bộ nhớ (ảnh base64 cũ được tách khỏi board). Ghi lại
+// cùng fileId là ghi đè đúng các bytes đó, nên gọi lặp lại không sao.
+export async function storeBuffer(fileId, buffer) {
+  if (!r2) {
+    await fs.promises.mkdir(localDir, { recursive: true });
+    await fs.promises.writeFile(path.join(localDir, fileId), buffer);
+    return;
+  }
+  await r2.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET,
+    Key: keyFor(fileId),
+    Body: buffer,
+    ContentType: contentTypeFor(fileId),
     ContentDisposition: "inline"
   }));
 }
@@ -98,17 +124,32 @@ export async function listStoredPdfs() {
   return out;
 }
 
+// Ảnh SVG mở thẳng bằng URL là một trang cùng origin chạy được script; khoá nó
+// lại bằng CSP sandbox. Chỉ đặt cho ảnh: trình xem PDF của trình duyệt không chạy
+// trong khung sandbox.
+function setFileHeaders(fileId, res) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (contentTypeFor(fileId) !== PDF_MIME) {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    // fileId không bao giờ được ghi lại bằng bytes khác, nên trình duyệt giữ
+    // được lâu; "private" vì file chỉ đọc được sau khi qua quyền board.
+    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
+  }
+}
+
 export async function sendPdf(fileId, res) {
   if (!r2) {
     const file = path.join(localDir, fileId);
     if (!fs.existsSync(file)) return false;
-    res.type("application/pdf");
+    setFileHeaders(fileId, res);
+    res.type(contentTypeFor(fileId));
     res.sendFile(file);
     return true;
   }
   try {
     const object = await r2.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET, Key: keyFor(fileId) }));
-    res.type(object.ContentType || "application/pdf");
+    setFileHeaders(fileId, res);
+    res.type(contentTypeFor(fileId));
     if (object.ContentLength != null) res.setHeader("Content-Length", String(object.ContentLength));
     object.Body.pipe(res);
     return true;

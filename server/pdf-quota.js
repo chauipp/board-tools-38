@@ -1,7 +1,7 @@
 // Cùng lý do như trong pdf-storage.js: module này được nạp trước thân index.js,
 // nên phải tự nạp .env (qua config.js) mới đọc được ngưỡng cấu hình lúc chạy local.
 import "./config.js";
-import { Board, PdfFile, PdfQuotaState } from "./models.js";
+import { Board, BoardSnapshot, PdfFile, PdfQuotaState } from "./models.js";
 import { deletePdf, listStoredPdfs, isR2Enabled } from "./pdf-storage.js";
 import { sendAlert } from "./notify.js";
 
@@ -78,8 +78,11 @@ export function collectPdfFileIds(nodes) {
   const ids = new Set();
   if (!Array.isArray(nodes)) return ids;
   for (const node of nodes) {
-    const fileId = node?.pdf?.fileId;
-    if (typeof fileId === "string" && fileId) ids.add(fileId);
+    // Ảnh thẻ (node.imageFile) nằm cùng kho và cùng sổ với PDF, nên cũng phải
+    // được tính là "còn dùng" — sót ở đây là bộ dọn rác xoá ảnh của người ta.
+    for (const fileId of [node?.pdf?.fileId, node?.imageFile?.fileId]) {
+      if (typeof fileId === "string" && fileId) ids.add(fileId);
+    }
   }
   return ids;
 }
@@ -293,11 +296,18 @@ export async function orphanBoardFiles(boardId) {
 // "nodes.pdf" là chỗ đáng chú ý: nó bảo Mongo chỉ trả field pdf của từng phần tử
 // nodes[], nên ảnh base64 trong node không bị kéo về — nếu không thì một vòng
 // reconcile có thể tải hàng chục MB.
+//
+// Snapshot cũng được tính: trước kia ảnh trong snapshot là base64 tự chứa, giờ
+// nó trỏ tới file trong kho — không đếm thì xoá ảnh khỏi board rồi 24 giờ sau
+// khôi phục snapshot là ra thẻ ảnh hỏng.
 async function collectAllReferencedIds() {
-  const boards = await Board.find({}, { "nodes.pdf": 1 }).lean();
+  const [boards, snapshots] = await Promise.all([
+    Board.find({}, { "nodes.pdf": 1, "nodes.imageFile": 1 }).lean(),
+    BoardSnapshot.find({}, { "board.nodes.pdf": 1, "board.nodes.imageFile": 1 }).lean()
+  ]);
   const ids = new Set();
-  for (const board of boards) {
-    for (const fileId of collectPdfFileIds(board.nodes)) ids.add(fileId);
+  for (const nodes of [...boards.map((b) => b.nodes), ...snapshots.map((s) => s.board?.nodes)]) {
+    for (const fileId of collectPdfFileIds(nodes)) ids.add(fileId);
   }
   return ids;
 }

@@ -16,6 +16,7 @@
 // Field nào KHÔNG có trong payload thì bỏ qua, không coi là lỗi: findByIdAndUpdate
 // bỏ qua field undefined, nên thiếu field nghĩa là "không đổi phần này".
 
+import { isImageFileId } from "../../shared/board-files.js";
 import { RELATION_IDS } from "../../shared/game-design-limits.js";
 import { BOARD_LIST_FIELDS as LIST_FIELDS, BOARD_COUNTER_FIELDS as COUNTER_FIELDS } from "../board-fields.js";
 import {
@@ -109,6 +110,13 @@ export function validateBoardPayload(body) {
     }
     if (node.type !== undefined && (typeof node.type !== "string" || node.type.length > 80)) {
       return "node.type không hợp lệ";
+    }
+    // Ảnh thẻ nằm trong kho file; node chỉ giữ metadata. fileId sai dạng thì
+    // GET file trả 404 mãi, nên chặn ở đây thay vì ghi một thẻ ảnh hỏng.
+    if (node.imageFile !== undefined && node.imageFile !== null && (
+      typeof node.imageFile !== "object" || Array.isArray(node.imageFile) || !isImageFileId(node.imageFile.fileId)
+    )) {
+      return "node.imageFile không hợp lệ";
     }
     if (node.design !== undefined && (!node.design || typeof node.design !== "object" || Array.isArray(node.design))) {
       return "node.design phải là object";

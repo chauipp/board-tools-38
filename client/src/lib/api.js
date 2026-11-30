@@ -179,15 +179,17 @@ export async function saveCalculator(state, savedAt = Date.now()) {
   });
 }
 
-// Tải một tệp (hiện chỉ có PDF) lên board. Trả `{ fileId, name, size }`.
+// Tải một tệp (PDF, hoặc ảnh thẻ với `{ kind: "image" }`) lên board. Trả
+// `{ fileId, name, size }`.
 // Lỗi ném mã của server (`file_too_large`, `storage_full`, `user_quota_full`,
 // `too_many_uploads`…) kèm `used`/`limit` nếu có, để chỗ gọi chọn câu báo;
 // thân hỏng thì `PDF_UPLOAD_FAILED`. Không phát auth:expired — giữ hành vi của
 // lời gọi fetch cũ trong useNodeMedia.
-export async function uploadBoardFile(boardId, file) {
+export async function uploadBoardFile(boardId, file, { kind } = {}) {
   const data = new FormData();
   data.append("file", file);
-  return request(`/api/boards/${encodeURIComponent(boardId)}/files`, {
+  const query = kind === "image" ? "?kind=image" : "";
+  return request(`/api/boards/${encodeURIComponent(boardId)}/files${query}`, {
     method: "POST",
     body: data,
     credentials: "include",

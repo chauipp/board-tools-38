@@ -204,6 +204,14 @@ test("uploadBoardFile: POST multipart, gửi cookie, không tự đặt Content-
   assert.ok(calls[0].init.body.get("file") instanceof Blob);
 });
 
+test("uploadBoardFile: ảnh thẻ đi cùng endpoint với ?kind=image", async () => {
+  respond(201, { fileId: "f1.png", name: "a.png", size: 3 });
+  const file = new Blob(["abc"], { type: "image/png" });
+  assert.deepEqual(await api.uploadBoardFile("b 1", file, { kind: "image" }), { fileId: "f1.png", name: "a.png", size: 3 });
+  assert.equal(calls[0].url, "/api/boards/b%201/files?kind=image");
+  assert.equal(calls[0].init.method, "POST");
+});
+
 test("uploadBoardFile: mã lỗi và used/limit lấy từ server; thân hỏng → PDF_UPLOAD_FAILED", async () => {
   respond(413, { error: "storage_full", used: "1 GB", limit: "1 GB" });
   const err = await rejectsWith(api.uploadBoardFile("b1", new Blob(["x"])), "storage_full");

@@ -18,6 +18,7 @@ import mongoose from "mongoose";
 import { PdfFile } from "../models.js";
 import { PDF_DIR, isR2Enabled, storePdf, listStoredPdfs } from "../pdf-storage.js";
 import { formatBytes } from "../pdf-quota.js";
+import { BOARD_FILE_ID_RE } from "../../shared/board-files.js";
 
 const go = process.argv.includes("--go");
 
@@ -31,7 +32,7 @@ if (!process.env.MONGODB_URI) {
 }
 
 const localNames = fs.existsSync(PDF_DIR)
-  ? fs.readdirSync(PDF_DIR).filter((n) => n.toLowerCase().endsWith(".pdf"))
+  ? fs.readdirSync(PDF_DIR).filter((n) => BOARD_FILE_ID_RE.test(n))
   : [];
 
 if (!localNames.length) {

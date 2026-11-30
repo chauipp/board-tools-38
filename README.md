@@ -67,7 +67,7 @@ cd client
 $env:SMOKE_ONLY="tree-panel"; node smoke-run.mjs
 ```
 
-Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
+Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `card-images`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
 
 ## Code map
 
@@ -98,10 +98,12 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `validation/` - board payload and game-design validation (`board-payload.js` re-exports them).
 - `board-fields.js`, `board-templates.js`, `board-access.js`, `http.js` (`asyncRoute`) - shared server helpers.
 - `jobs/quota-cron.js` - PDF quota job.
+- `inline-images.js` - turns legacy base64 card images (`node.image = "data:..."`) into stored files (`node.imageFile`); used by board PUT, snapshot restore and `npm run migrate:images` (dry run by default, `-- --go` to write).
 
 ### Shared (`shared`)
 
 - `ink-kinds.js` - stroke/shape kinds; `game-design-limits.js` - game-design limits, relation ids and status lists. Edit these once; client and server both import them.
+- `board-files.js` - files attached to cards (PDFs and card images): allowed image types, size limit, fileId format, file URL.
 - `board-fields.js` - board content fields. The server re-exports it (`server/board-fields.js`); the client only reads `MAX_RECENT_SAVE_IDS` from it (`client/src/lib/save-queue.js`).
 
 ## Deployment
