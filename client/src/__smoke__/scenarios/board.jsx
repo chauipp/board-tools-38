@@ -27,12 +27,22 @@ export async function run(log) {
 
   const card = document.querySelector('.idea-card[data-id="1"]');
   const before = card.style.left;
+  globalThis.__cardRenders.reset();
   await act(async () => {
     mouse("mousedown", 100, 100, card);
     mouse("mousemove", 180, 160);
     mouse("mousemove", 240, 220);
     await new Promise((r) => setTimeout(r, 60));
   });
+  // P-2: kéo một thẻ chỉ dựng lại thẻ đó. Các thẻ khác bọc memo() và nhận
+  // props có định danh ổn định; một prop hàm viết thẳng trong JSX (như
+  // `onDesign={() => …}` trước đây) làm memo vô dụng và mỗi nhịp kéo dựng lại
+  // cả trăm thẻ. Đếm bằng hook DevTools trong smoke-run.mjs.
+  const dragRenders = globalThis.__cardRenders.counts();
+  log(`lượt render thẻ từ lúc bấm tới hết nhịp kéo: ${JSON.stringify(dragRenders)}`);
+  if (!dragRenders[1]) throw new Error("đếm render thẻ không chạy: thẻ đang kéo không có lượt render nào");
+  const others = Object.keys(dragRenders).filter((id) => id !== "1");
+  if (others.length) throw new Error("kéo thẻ 1 mà thẻ " + others.join(", ") + " cũng render lại — memo() của IdeaCard không còn tác dụng");
   await act(async () => { mouse("mouseup", 240, 220); await new Promise((r) => setTimeout(r, 30)); });
 
   const after = document.querySelector('.idea-card[data-id="1"]').style.left;
