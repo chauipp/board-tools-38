@@ -8,8 +8,9 @@
     "test:smoke": "npm --prefix client run test:smoke",
     "test:server": "npm --prefix server test",
     "test": "npm run test:client && npm run test:server",
-    "verify": "npm run lint:client && npm run i18n:client && npm run test:client && npm run build:client && npm run test:smoke && npm run test:server",
+    "verify": "npm run lint:client && npm run i18n:client && npm run typecheck:client && npm run test:client && npm run build:client && npm run test:smoke && npm run test:server",
     "lint:client": "npm --prefix client run lint",
-    "i18n:client": "npm --prefix client run i18n:check"
+    "i18n:client": "npm --prefix client run i18n:check",
+    "typecheck:client": "npm --prefix client run typecheck"
   }
 }

@@ -1,3 +1,4 @@
+// @ts-check
 // Trần và danh sách giá trị hợp lệ của phần game-design — dùng chung client
 // (lib/game-design/*: chuẩn hoá) và server (validation/game-design.js: kiểm
 // payload). Trước đây client cắt bằng số viết tay (slice(0, 20)…) và chép tay

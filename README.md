@@ -44,7 +44,7 @@ Run everything CI runs, from the repository root:
 npm run verify
 ```
 
-`verify` runs, in order: client lint (ESLint, react-hooks rules only), the i18n catalog check (`client/i18n-check.mjs`: every string in the code is in `src/locales/*/messages.po` and has an `en` translation — fix with `npm run i18n:extract` in `client/`), client unit tests, client build, every smoke scenario, and server tests. GitHub Actions (`.github/workflows/ci.yml`) runs it on Node 22 for every pull request and push to `main`.
+`verify` runs, in order: client lint (ESLint, react-hooks rules only), the i18n catalog check (`client/i18n-check.mjs`: every string in the code is in `src/locales/*/messages.po` and has an `en` translation — fix with `npm run i18n:extract` in `client/`), the type check (`tsc` with `client/tsconfig.json`: only files starting with `// @ts-check` are checked, using JSDoc types — the first step toward TypeScript; add the line to a file once it passes), client unit tests, client build, every smoke scenario, and server tests. GitHub Actions (`.github/workflows/ci.yml`) runs it on Node 22 for every pull request and push to `main`.
 
 Individual steps:
 

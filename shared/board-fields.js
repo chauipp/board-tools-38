@@ -1,3 +1,4 @@
+// @ts-check
 // Nguồn duy nhất cho danh sách field nội dung của board.
 //
 // Trước đây danh sách này bị chép tay 5 lần trong boards.js (GET, restore,
@@ -19,9 +20,13 @@ export const BOARD_GAME_DESIGN_FIELDS = ["gameDesignBrief", "gameDesignFlow", "g
 
 const CONTENT_FIELDS = [...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS];
 
+/** Board hoặc thân PUT: một object có các field nội dung (đều tuỳ chọn). @typedef {Record<string, any>} BoardLike */
+
 // Luôn đặt đủ key, kể cả khi giá trị là undefined: findByIdAndUpdate bỏ qua
 // field undefined (thiếu field = "không đổi phần này"), và JSON cũng bỏ nó.
+/** @param {BoardLike} obj @returns {BoardLike} */
 export function pickBoardContent(obj) {
+  /** @type {BoardLike} */
   const out = {};
   for (const field of CONTENT_FIELDS) out[field] = obj[field];
   return out;
@@ -30,6 +35,7 @@ export function pickBoardContent(obj) {
 // Nội dung board trả cho client. Dùng chung cho GET và cho thân của 409
 // (conflict) — hai chỗ đó phải trả ĐÚNG một hình dạng, lệch nhau là phía client
 // ghép nhầm một board thiếu field.
+/** @param {BoardLike} obj */
 export function boardPayload(obj) {
   return {
     kind: obj.kind || "idea",
@@ -47,6 +53,7 @@ export function boardPayload(obj) {
 export const MAX_RECENT_SAVE_IDS = 20;
 const SAVE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
+/** @param {BoardLike | null | undefined} obj @returns {string[]} */
 export function recentSaveIdsOf(obj) {
   return Array.isArray(obj?.recentSaveIds) ? obj.recentSaveIds : [];
 }
@@ -56,6 +63,7 @@ export function recentSaveIdsOf(obj) {
 // Cú PUT gửi kèm mốc `m` chỉ có thể được ghi ngay sau trạng thái `m`, nên
 // m >= recentSaveFrom mà mã của nó không có trong danh sách thì nó chưa được
 // ghi. null: board chưa ghi mốc nào (cũ hơn trường này), client không biết.
+/** @param {BoardLike | null | undefined} obj @returns {string | null} */
 export function recentSaveFromOf(obj) {
   const at = Array.isArray(obj?.recentSaveAt) ? obj.recentSaveAt : [];
   if (!at.length) return null;
@@ -64,6 +72,7 @@ export function recentSaveFromOf(obj) {
 }
 
 // Mã client gửi kèm PUT, hoặc null nếu không có / sai dạng.
+/** @param {BoardLike | null | undefined} body @returns {string | null} */
 export function saveIdOf(body) {
   return typeof body?.saveId === "string" && SAVE_ID_RE.test(body.saveId) ? body.saveId : null;
 }
@@ -74,9 +83,10 @@ export function saveIdOf(body) {
 // "Archived" (review PR #5). Sửa ở đây là sửa cho mọi đường trả board (GET, thân
 // 409, snapshot); lần lưu kế tiếp của client ghi lại giá trị đã sửa. Chỉ đổi bộ
 // đếm, không đụng id của trạng thái nào nên tham chiếu trên thẻ giữ nguyên.
+/** @param {BoardLike} obj */
 export function safeNextStatusId(obj) {
   const stored = obj.nextStatusId;
   if (!Array.isArray(obj.statuses)) return stored;
-  const maxId = obj.statuses.reduce((m, s) => (Number.isFinite(s?.id) && s.id > m ? s.id : m), 0);
+  const maxId = obj.statuses.reduce((/** @type {number} */ m, /** @type {any} */ s) => (Number.isFinite(s?.id) && s.id > m ? s.id : m), 0);
   return Math.max(Number.isFinite(stored) ? stored : 1, maxId + 1);
 }

@@ -1,3 +1,4 @@
+// @ts-check
 // Loại nét vẽ / hình khối — dùng chung client và server (ESM thuần, không
 // dependency, không đụng DOM/Node API).
 //
