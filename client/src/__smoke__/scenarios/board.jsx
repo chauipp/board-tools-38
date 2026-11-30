@@ -8,6 +8,10 @@
 // dựng lại trạng thái đó, tức là viết lại logic kiểm — đúng điều plan refactor
 // (Task 0.2) dặn không làm.
 import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import { I18nProvider } from "@lingui/react";
+import { i18n } from "../../lib/i18n.js";
+import BoardHints from "../../components/board/BoardHints.jsx";
 import { LASER_FADE_DEFAULT, LASER_WIDTHS } from "../../lib/laser.js";
 import { PEN_COLORS } from "../../lib/pen.js";
 import { SNAP_HOLD_MS } from "../../lib/recognize.js";
@@ -108,6 +112,21 @@ export async function run(log) {
   log(`thanh công cụ: ${railBtns()} nút trong ${railGroups()} khung ở mode Chuột`);
   if (railBtns() !== 7) throw new Error("mode Chuột phải có 7 nút (3 mode + 4 thêm), có " + railBtns());
   if (document.querySelector(".tool-options")) throw new Error("mode Chuột không được hiện khu 4");
+
+  // M-2: gợi ý ở board trống phải chỉ đúng cách tạo thẻ đang có. Trước đây nó
+  // bảo "nhấp đúp vào khoảng trống" mà không có code nào làm việc đó. Giờ nó
+  // chỉ tới nút "Thêm ý tưởng" (phím N); nút đó phải còn trên thanh công cụ.
+  {
+    const host = document.createElement("div");
+    const hintRoot = createRoot(host);
+    await act(async () => { hintRoot.render(<I18nProvider i18n={i18n}><BoardHints board={{ nodes: [] }} focusSet={null} setFocusId={() => {}} /></I18nProvider>); });
+    const hint = host.querySelector(".empty-hint")?.textContent || "";
+    await act(async () => { hintRoot.unmount(); });
+    log(`gợi ý board trống: ${hint.split(".")[0]}`);
+    if (/nhấp đúp/i.test(hint)) throw new Error("gợi ý board trống còn bảo nhấp đúp, nhưng nháy đúp không tạo thẻ (M-2)");
+    if (!hint.includes("Thêm ý tưởng") || !railBtn("Thêm ý tưởng")) throw new Error("gợi ý board trống phải chỉ tới nút Thêm ý tưởng có trên thanh công cụ (M-2)");
+    if (!/\(N\)/.test(railBtn("Thêm ý tưởng").title)) throw new Error("gợi ý nói phím N nhưng nút Thêm ý tưởng không còn ghi (N)");
+  }
   // Mỗi nhóm chức năng là một khung rời. Khu 2 (tool vẽ) chưa hiện ở mode Chuột
   // nên chỉ có 2 khung; mọi nút phải nằm TRONG một khung, không nút nào lạc ra
   // ngoài bao — nút lạc sẽ mất nền và đổ bóng mà jsdom không hề thấy.

@@ -135,6 +135,10 @@ msgstr "Click to edit — drag onto a card / wire / badge to color it"
 msgid "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Click to create a follow-up idea — hold and drag to link to another card"
 
+#: src/components/board/BoardHints.jsx:10
+msgid "Bấm nút Thêm ý tưởng (phím N) rồi bấm lên bảng để tạo ý tưởng đầu tiên."
+msgstr "Press Add idea (N key), then click the board to create your first idea."
+
 #. placeholder {0}: err.used
 #. placeholder {1}: err.limit
 #: src/lib/useNodeMedia.js:131
@@ -1032,10 +1036,6 @@ msgstr "Detect the device from how you scroll: touchpad pans, mouse wheel zooms"
 #: src/components/board/EditDock.jsx:98
 msgid "Nhãn…"
 msgstr "Tag…"
-
-#: src/components/board/BoardHints.jsx:10
-msgid "Nhấp đúp vào khoảng trống để tạo ý tưởng đầu tiên."
-msgstr "Double-click empty space to create your first idea."
 
 #: src/components/board/BoardTopBar.jsx:57
 msgid "Nhập JSON"
