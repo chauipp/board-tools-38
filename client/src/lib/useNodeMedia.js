@@ -17,8 +17,11 @@ export function useNodeMedia({
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
 
+  // Listener gắn MỘT lần và gọi handler của lượt render mới nhất qua ref, nên
+  // applyImageToNode/createImageNode (và `t`, `store` chúng đọc) luôn hiện hành.
+  const onPasteRef = useRef(null);
   useEffect(() => {
-    function onPaste(e) {
+    onPasteRef.current = function onPaste(e) {
       const tag = (e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
       if (roleRef.current === "viewer") return;
@@ -32,14 +35,17 @@ export function useNodeMedia({
       const file = item.getAsFile();
       if (sel.size === 1) readImageFile(file).then((dataUrl) => applyImageToNode(Array.from(sel)[0], dataUrl)).catch(() => {});
       else readImageFile(file).then((dataUrl) => createImageNode(dataUrl)).catch(() => {});
-    }
+    };
+  });
+  useEffect(() => {
+    const onPaste = (e) => onPasteRef.current?.(e);
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
   }, []);
 
   // Ảnh dán/thả vào thẻ: applyImageToNode phải đọc boardRef.current (không phải
-  // `board`) vì nó được gọi từ readImageFile().then() bên trong listener "paste"
-  // gắn-một-lần (deps: []), nơi `board` luôn là giá trị đóng gói lúc mount (stale).
+  // `board`) vì nó được gọi từ readImageFile().then(), tức SAU lượt render đã
+  // tạo ra nó: lúc ảnh đọc xong, `board` đóng gói trong hàm có thể đã cũ.
   // store.commit mà không truyền `from` sẽ ghi lịch sử bằng `board` của lượt
   // render — cùng vấn đề đóng gói cũ; nên ở đây luôn truyền `from: current`.
   // Một board là một document MongoDB, trần 16MB. Ảnh giữ nguyên chất lượng gốc

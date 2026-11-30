@@ -53,7 +53,7 @@ export default function GameDesignFlowPanel({ flow, nodes = [], canEdit, onSave,
   const panelRef = useRef(null);
   const normalizedNodes = Array.isArray(nodes) ? nodes : [];
 
-  useEffect(() => { setLocalFlow(normalizeGameDesignFlow(flow, normalizedNodes)); setDirty(false); }, [flow, nodes]);
+  useEffect(() => { setLocalFlow(normalizeGameDesignFlow(flow, Array.isArray(nodes) ? nodes : [])); setDirty(false); }, [flow, nodes]);
   const change = (patch) => { setLocalFlow((current) => ({ ...current, ...patch })); setDirty(true); };
   const save = () => { onSave(normalizeGameDesignFlow(localFlow, normalizedNodes)); setDirty(false); };
   const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };

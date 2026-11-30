@@ -20,7 +20,7 @@ export function useCameraControls({
   const applyFollowCamera = useCallback((view) => {
     if (!boardRef.current) return;
     setView((prev) => ({ ...prev, ...view }));
-  }, []);
+  }, [boardRef, setView]);
 
   const { followingId, pendingId, followError, watcherCount, follow, stopFollow } = useFollow({
     socket, sendFollow, viewportSize,

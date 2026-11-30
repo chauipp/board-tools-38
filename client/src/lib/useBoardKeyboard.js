@@ -16,8 +16,13 @@ export function useBoardKeyboard({
   const movingPayload = (...a) => depsRef.current.movingPayload(...a);
   const zoomToSelection = (...a) => depsRef.current.zoomToSelection(...a);
 
+  // Listener gắn MỘT lần và gọi handler của lượt render mới nhất qua ref. Effect
+  // không có mảng deps chạy sau mỗi lượt commit, nên handler luôn đọc state và
+  // hàm (undo, nudgeSelection, createLinkedNode…) hiện hành — không còn danh
+  // sách deps phải giữ tay, thứ mà quên một state là phím tắt đọc giá trị cũ.
+  const onKeyDownRef = useRef(null);
   useEffect(() => {
-    function onKeyDown(e) {
+    onKeyDownRef.current = function onKeyDown(e) {
       const tag = (e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
       const key = e.key.toLowerCase();
@@ -111,14 +116,13 @@ export function useBoardKeyboard({
       else if (key === "arrowright") { if (role === "viewer") return; e.preventDefault(); nudgeSelection(e.shiftKey ? 10 : 1, 0); }
       else if (key === "arrowup") { if (role === "viewer") return; e.preventDefault(); nudgeSelection(0, e.shiftKey ? -10 : -1); }
       else if (key === "arrowdown") { if (role === "viewer") return; e.preventDefault(); nudgeSelection(0, e.shiftKey ? 10 : 1); }
-    }
+    };
+  });
+  useEffect(() => {
+    const onKeyDown = (e) => onKeyDownRef.current?.(e);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // selectedDrawingIds PHẢI có trong danh sách này: chọn riêng mấy nét vẽ mà
-    // không đụng tới thẻ/khung thì effect không chạy lại, và handler còn giữ
-    // closure của lượt render cũ — Delete sẽ đọc một vùng chọn rỗng và không
-    // xoá gì. Cùng lý do với mọi state khác trong hàm này.
-  }, [board, past, future, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, linkMode, colorMenu, badgeUI, edgeMenu, commentsFor, focusId, presentIndex, role, editingId, mode, placeTool]);
+  }, []);
 
   function nudgeSelection(dx, dy) {
     if (selectedIds.size === 0 && selectedGroupIds.size === 0 && selectedDrawingIds.size === 0) return;

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   gameDesignType, normalizeABTests, normalizeAcceptanceCriteria, normalizeAnalyticsEvents, normalizeDecisionLog,
   normalizeDelivery, normalizeFollowUpTasks, normalizeGameDesignDetails, normalizeLiveOps, normalizePlaytestSession,
-  normalizePostLaunchReview, normalizeReview, normalizeTeamHandoff, normalizeTechnicalNotes
+  normalizePostLaunchReview, normalizeReview, normalizeTeamHandoff
 } from "../../lib/game-design.js";
+import { designNodeToSave, formFromNode } from "../../lib/game-design-form.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { SpecSection } from "./sections/SpecSection.jsx";
 import { CardVariantSection, RelatedCardSection } from "./sections/CardActionSections.jsx";
@@ -50,49 +51,44 @@ export default function GameDesignPanel({
   const panelRef = useRef(null);
   const template = gameDesignType(node.type);
 
+  // Nạp form từ thẻ khi đổi sang thẻ khác, và khi thẻ/board đổi lúc form chưa
+  // có gì sửa dở. Đang sửa dở (dirty) cùng một thẻ thì KHÔNG nạp lại: `nodes`
+  // là mảng mới sau mỗi lần board đổi (kể cả gói board:update của người khác),
+  // nạp lại lúc đó là xoá chữ đang gõ. Đọc dirty qua ref để bấm Lưu (dirty về
+  // false) không tự kích hoạt một lần nạp nữa.
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  // Thẻ đúng như lúc form nạp nó: Lưu so với bản này để biết trường nào mình
+  // đã sửa (R21-4, lib/game-design-form.js).
+  const loadedRef = useRef(node);
   useEffect(() => {
-    setTitle(node.title);
-    setDesc(node.desc || "");
-    setDesign({ ...(node.design || {}) });
-    setCriteria(normalizeAcceptanceCriteria(node.design?.acceptanceCriteria));
-    setDetails(normalizeGameDesignDetails(node.design));
-    setPlaytestSession(normalizePlaytestSession(node.design?.playtestSession, nodes));
-    setDecisionLog(normalizeDecisionLog(node.design?.decisionLog, nodes));
-    setTeamHandoff(normalizeTeamHandoff(node.design?.teamHandoff));
-    setReview(normalizeReview(node.design?.review));
-    setDelivery(normalizeDelivery(node.design?.delivery));
-    setAnalyticsEvents(normalizeAnalyticsEvents(node.design?.analyticsEvents));
-    setABTests(normalizeABTests(node.design?.abTests));
-    setLiveOps(normalizeLiveOps(node.design?.liveOps));
-    setPostLaunchReview(normalizePostLaunchReview(node.design?.postLaunchReview, nodes));
-    setFollowUpTasks(normalizeFollowUpTasks(node.design?.followUpTasks, nodes));
+    if (dirtyRef.current && loadedRef.current.id === node.id) return;
+    loadedRef.current = node;
+    const form = formFromNode(node, nodes);
+    setTitle(form.title);
+    setDesc(form.desc);
+    setDesign(form.design);
+    setCriteria(form.criteria);
+    setDetails(form.details);
+    setPlaytestSession(form.playtestSession);
+    setDecisionLog(form.decisionLog);
+    setTeamHandoff(form.teamHandoff);
+    setReview(form.review);
+    setDelivery(form.delivery);
+    setAnalyticsEvents(form.analyticsEvents);
+    setABTests(form.abTests);
+    setLiveOps(form.liveOps);
+    setPostLaunchReview(form.postLaunchReview);
+    setFollowUpTasks(form.followUpTasks);
     setDirty(false);
-  }, [node.id, nodes]);
+  }, [node, nodes]);
 
   function save() {
-    const nextCriteria = criteria.filter((item) => item.text.trim()).map((item) => ({ ...item, text: item.text.trim() }));
-    onSave({
-      ...node,
-      title: title.trim() || template.label,
-      desc: desc.trim(),
-      design: {
-        ...node.design,
-        ...design,
-        technicalNotes: normalizeTechnicalNotes(design.technicalNotes),
-        acceptanceCriteria: nextCriteria,
-        ...normalizeGameDesignDetails(details),
-        playtestSession: normalizePlaytestSession(playtestSession, nodes),
-        decisionLog: normalizeDecisionLog(decisionLog, nodes),
-        teamHandoff: normalizeTeamHandoff(teamHandoff),
-        review: normalizeReview(review),
-        delivery: normalizeDelivery(delivery),
-        analyticsEvents: normalizeAnalyticsEvents(analyticsEvents),
-        abTests: normalizeABTests(abTests),
-        liveOps: normalizeLiveOps(liveOps),
-        postLaunchReview: normalizePostLaunchReview(postLaunchReview, nodes),
-        followUpTasks: normalizeFollowUpTasks(followUpTasks, nodes)
-      }
-    });
+    const form = {
+      title, desc, design, criteria, details, playtestSession, decisionLog, teamHandoff, review, delivery,
+      analyticsEvents, abTests, liveOps, postLaunchReview, followUpTasks
+    };
+    onSave(designNodeToSave({ node, loaded: loadedRef.current, form, nodes, fallbackTitle: template.label }));
     setDirty(false);
   }
 

@@ -22,6 +22,7 @@ export function useBoardSync({
     const view = camera ? centerToCamera(camera, viewportSize) : { panX: 0, panY: 0, scale: 1 };
     workspaceCameraRef.current = { controller: workspace.controller, hydration: workspace.hydration, ...viewportSize, applying: view };
     setView(view);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đặt camera khi board vừa tải, đổi controller/hydration hay đổi cỡ khung nhìn; theo workspace.state.camera thì nó ghi đè camera đang lia bằng bản vừa tự lưu (L-1).
   }, [workspace.ready, workspace.hydration, workspace.controller, viewportSize, board != null]);
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function useBoardSync({
       return;
     }
     workspace.update({ camera: cameraToCenter(view, viewportSize) });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ghi camera theo view; `board`/`workspace` là object mới sau mỗi lần sửa hay mỗi snapshot, chỉ cần biết board đã tải và controller nào (L-1).
   }, [view, board != null, workspace.ready, workspace.controller, viewportSize]);
 
   useEffect(() => {
@@ -41,6 +43,7 @@ export function useBoardSync({
       : inspector.type === "design" ? board.kind === "game-design" && board.nodes.some((item) => item.id === inspector.id)
       : inspector.type === "snapshots" || board.kind === "game-design";
     if (!valid) workspace.update({ inspector: null });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đọc nodes/groups/kind của board; `workspace` là object mới ở mỗi snapshot, controller đủ định danh nó (L-1).
   }, [workspace.ready, workspace.controller, inspector, board?.nodes, board?.groups, board?.kind]);
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export function useBoardSync({
     listBoardSnapshots(boardId).then((result) => { if (!cancelled) setSnapshots(result.snapshots || []); })
       .catch(() => { if (!cancelled) setSaveError(true); }).finally(() => { if (!cancelled) setSnapshotsLoading(false); });
     return () => { cancelled = true; };
-  }, [snapshotsOpen, boardId]);
+  }, [snapshotsOpen, boardId, setSnapshots, setSnapshotsLoading, setSaveError]);
 
   useEffect(() => {
     if (!workspace.ready || !board || pendingJumpRef.current == null) return;
@@ -60,6 +63,7 @@ export function useBoardSync({
     setFlashId(id);
     zoomToNodes([id]);
     setTimeout(() => setFlashId(null), 1600);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- nhảy tới thẻ ?card= MỘT lần, khi board tải xong và workspace sẵn sàng; không chạy lại theo từng lần sửa board (L-1).
   }, [board != null, workspace.ready]);
 
   useEffect(() => {
@@ -69,6 +73,7 @@ export function useBoardSync({
     if (next === current) return;
     store.preview(next);
     saveNow(next);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ xếp lại cây khoá khi kích thước thẻ đổi; đọc board qua boardRef, theo `board` thì mỗi lần lưu lại kích hoạt một lần xếp + lưu nữa (L-1).
   }, [frameCardSize]);
 
 }
