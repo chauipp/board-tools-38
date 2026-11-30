@@ -1,8 +1,10 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { normalizeABTests, normalizeAnalyticsEvents, normalizeDelivery, normalizeFollowUpTasks, normalizePlaytestSession, normalizePostLaunchReview } from "../../lib/game-design.js";
 
-function title(node) { return node.title || `Thẻ ${node.id}`; }
+function title(node, untitled) { return node.title || untitled(node.id); }
 
 export default function GameDesignInsightsPanel({ nodes, onOpenCard, onClose, outsideRef }) {
+  const { t } = useLingui();
   const today = new Date().toISOString().slice(0, 10);
   const allNodes = Array.isArray(nodes) ? nodes : [];
   const cards = allNodes.map((node) => {
@@ -22,23 +24,25 @@ export default function GameDesignInsightsPanel({ nodes, onOpenCard, onClose, ou
   const needsIteration = cards.filter((item) => item.postLaunch.status === "needs-iteration");
   const open = (node) => onOpenCard(node.id);
 
-  return <aside className="gd-panel gd-insights-panel" ref={outsideRef} aria-label="Game design insights">
-    <div className="gd-panel-head"><div><span className="gd-kicker">Board health</span><h2>Insights</h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label="Đóng Insights">×</button></div>
+  return <aside className="gd-panel gd-insights-panel" ref={outsideRef} aria-label={t`Game design insights`}>
+    <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Board health</Trans></span><h2><Trans>Insights</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Insights`}>×</button></div>
     <div className="gd-insight-grid">
-      <div><strong>{blocked.length}</strong><span>Blocked</span></div><div><strong>{overdue.length}</strong><span>Quá hạn</span></div>
-      <div><strong>{runningTests.length}</strong><span>A/B đang chạy</span></div><div><strong>{playtests.length}</strong><span>Playtest</span></div>
-      <div><strong>{analytics}</strong><span>Analytics events</span></div><div><strong>{needsIteration.length}</strong><span>Cần lặp lại</span></div>
+      <div><strong>{blocked.length}</strong><span><Trans>Blocked</Trans></span></div><div><strong>{overdue.length}</strong><span><Trans>Quá hạn</Trans></span></div>
+      <div><strong>{runningTests.length}</strong><span><Trans>A/B đang chạy</Trans></span></div><div><strong>{playtests.length}</strong><span><Trans>Playtest</Trans></span></div>
+      <div><strong>{analytics}</strong><span><Trans>Analytics events</Trans></span></div><div><strong>{needsIteration.length}</strong><span><Trans>Cần lặp lại</Trans></span></div>
     </div>
-    <InsightList title="Cần xử lý trước" empty="Không có blocker, quá hạn hay follow-up mở." items={[
-      ...blocked.map((item) => ({ node: item.node, text: item.delivery.blocker || "Blocked" })),
-      ...overdue.map((item) => ({ node: item.node, text: `Quá hạn ${item.delivery.deadline}` })),
+    <InsightList title={t`Cần xử lý trước`} empty={t`Không có blocker, quá hạn hay follow-up mở.`} items={[
+      ...blocked.map((item) => ({ node: item.node, text: item.delivery.blocker || t`Blocked` })),
+      ...overdue.map((item) => ({ node: item.node, text: t`Quá hạn ${item.delivery.deadline}` })),
       ...pendingTasks.slice(0, 8).map((item) => ({ node: item.node, text: item.text + (item.deadline ? ` · ${item.deadline}` : "") }))
     ]} onOpen={open} />
-    <InsightList title="Thử nghiệm đang chạy" empty="Chưa có A/B test ở trạng thái Running." items={runningTests.map((item) => ({ node: item.node, text: item.hypothesis }))} onOpen={open} />
-    <InsightList title="Post-launch cần iteration" empty="Chưa có review cần lặp lại." items={needsIteration.map((item) => ({ node: item.node, text: item.postLaunch.nextDecision || item.postLaunch.outcome || "Needs iteration" }))} onOpen={open} />
+    <InsightList title={t`Thử nghiệm đang chạy`} empty={t`Chưa có A/B test ở trạng thái Running.`} items={runningTests.map((item) => ({ node: item.node, text: item.hypothesis }))} onOpen={open} />
+    <InsightList title={t`Post-launch cần iteration`} empty={t`Chưa có review cần lặp lại.`} items={needsIteration.map((item) => ({ node: item.node, text: item.postLaunch.nextDecision || item.postLaunch.outcome || t`Needs iteration` }))} onOpen={open} />
   </aside>;
 }
 
 function InsightList({ title: label, empty, items, onOpen }) {
-  return <section className="gd-insight-list"><h3>{label}</h3>{items.length === 0 ? <p className="gd-help">{empty}</p> : items.map((item, index) => <button className="gd-insight-item" key={`${item.node.id}-${index}`} type="button" onClick={() => onOpen(item.node)}><strong>{title(item.node)}</strong><span>{item.text}</span></button>)}</section>;
+  const { t } = useLingui();
+  const untitled = (id) => t`Thẻ ${id}`;
+  return <section className="gd-insight-list"><h3>{label}</h3>{items.length === 0 ? <p className="gd-help">{empty}</p> : items.map((item, index) => <button className="gd-insight-item" key={`${item.node.id}-${index}`} type="button" onClick={() => onOpen(item.node)}><strong>{title(item.node, untitled)}</strong><span>{item.text}</span></button>)}</section>;
 }

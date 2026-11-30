@@ -1,27 +1,29 @@
+import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 
 export const DETAIL_SECTIONS = [
   {
-    key: "examples", title: "Examples", addLabel: "Thêm ví dụ", itemLabel: "Ví dụ", identity: "title", limit: 20,
-    fields: [["title", "Tên ví dụ", "input"], ["scenario", "Tình huống", "textarea"], ["expectedResult", "Kết quả mong đợi", "textarea"]]
+    key: "examples", title: msg`Examples`, addLabel: msg`Thêm ví dụ`, itemLabel: msg`Ví dụ`, emptyText: msg`Chưa có ví dụ.`, identity: "title", limit: 20,
+    fields: [["title", msg`Tên ví dụ`, "input"], ["scenario", msg`Tình huống`, "textarea"], ["expectedResult", msg`Kết quả mong đợi`, "textarea"]]
   },
   {
-    key: "failureStates", title: "Failure States", addLabel: "Thêm failure state", itemLabel: "Failure state", identity: "condition", limit: 20,
+    key: "failureStates", title: msg`Failure States`, addLabel: msg`Thêm failure state`, itemLabel: msg`Failure state`, emptyText: msg`Chưa có failure state.`, identity: "condition", limit: 20,
     fields: [
-      ["condition", "Điều kiện thất bại", "input"],
-      ["playerFeedback", "Phản hồi cho người chơi", "textarea"],
-      ["recovery", "Cách phục hồi", "textarea"]
+      ["condition", msg`Điều kiện thất bại`, "input"],
+      ["playerFeedback", msg`Phản hồi cho người chơi`, "textarea"],
+      ["recovery", msg`Cách phục hồi`, "textarea"]
     ]
   },
   {
-    key: "tuningParameters", title: "Tuning Parameters", addLabel: "Thêm parameter", itemLabel: "Parameter", identity: "name", limit: 30,
+    key: "tuningParameters", title: msg`Tuning Parameters`, addLabel: msg`Thêm parameter`, itemLabel: msg`Parameter`, emptyText: msg`Chưa có parameter.`, identity: "name", limit: 30,
     fields: [
-      ["name", "Tên parameter", "input"],
-      ["defaultValue", "Giá trị mặc định", "input"],
-      ["min", "Tối thiểu", "input"],
-      ["max", "Tối đa", "input"],
-      ["unit", "Đơn vị", "input"],
-      ["note", "Ghi chú", "textarea"]
+      ["name", msg`Tên parameter`, "input"],
+      ["defaultValue", msg`Giá trị mặc định`, "input"],
+      ["min", msg`Tối thiểu`, "input"],
+      ["max", msg`Tối đa`, "input"],
+      ["unit", msg`Đơn vị`, "input"],
+      ["note", msg`Ghi chú`, "textarea"]
     ]
   }
 ];
@@ -32,13 +34,14 @@ function newDetailItem(section) {
 }
 
 export function DetailSection({ section, items, canEdit, collapsed, onToggle, onAdd, onChange }) {
+  const { i18n } = useLingui();
   return (
     <ListEditor
-      title={section.title}
+      title={i18n._(section.title)}
       items={items}
-      itemLabel={section.itemLabel}
-      emptyText={`Chưa có ${section.itemLabel.toLowerCase()}.`}
-      addLabel={section.addLabel}
+      itemLabel={i18n._(section.itemLabel)}
+      emptyText={i18n._(section.emptyText)}
+      addLabel={i18n._(section.addLabel)}
       limit={section.limit}
       newItem={() => newDetailItem(section)}
       canEdit={canEdit}

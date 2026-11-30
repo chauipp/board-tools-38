@@ -1,11 +1,14 @@
 import { useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 
-function timestamp(value) {
+function timestamp(value, unknown) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? unknown : date.toLocaleString();
 }
 
 export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCreate, onRestore, onClose, outsideRef }) {
+  const { t } = useLingui();
+  const at = (value) => timestamp(value, t`Unknown time`);
   const [label, setLabel] = useState("");
   const [creating, setCreating] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
@@ -22,7 +25,7 @@ export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCre
   }
 
   async function restore(snapshot) {
-    if (restoringId || !window.confirm(`Khôi phục snapshot “${snapshot.label || timestamp(snapshot.createdAt)}”? Các thay đổi hiện tại trên board sẽ bị thay thế.`)) return;
+    if (restoringId || !window.confirm(t`Khôi phục snapshot “${snapshot.label || at(snapshot.createdAt)}”? Các thay đổi hiện tại trên board sẽ bị thay thế.`)) return;
     setRestoringId(snapshot.id);
     try {
       await onRestore(snapshot.id);
@@ -32,19 +35,19 @@ export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCre
   }
 
   return (
-    <aside className="gd-panel snapshot-panel" ref={outsideRef} aria-label="Version snapshots">
-      <div className="gd-panel-head"><div><span className="gd-kicker">Version history</span><h2>Snapshots</h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label="Đóng Snapshots">×</button></div>
-      <p className="gd-help">Lưu tối đa 30 mốc an toàn cho board. Khôi phục sẽ thay toàn bộ nội dung board và đồng bộ cho mọi người đang xem.</p>
+    <aside className="gd-panel snapshot-panel" ref={outsideRef} aria-label={t`Version snapshots`}>
+      <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Version history</Trans></span><h2><Trans>Snapshots</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Snapshots`}>×</button></div>
+      <p className="gd-help"><Trans>Lưu tối đa 30 mốc an toàn cho board. Khôi phục sẽ thay toàn bộ nội dung board và đồng bộ cho mọi người đang xem.</Trans></p>
       {canEdit && <div className="snapshot-create">
-        <input value={label} maxLength={160} placeholder="Tên mốc, ví dụ: Trước playtest 03" onChange={(event) => setLabel(event.target.value)} />
-        <button className="btn primary" type="button" disabled={creating} onClick={create}>{creating ? "Đang lưu…" : "Tạo snapshot"}</button>
+        <input value={label} maxLength={160} placeholder={t`Tên mốc, ví dụ: Trước playtest 03`} onChange={(event) => setLabel(event.target.value)} />
+        <button className="btn primary" type="button" disabled={creating} onClick={create}>{creating ? t`Đang lưu…` : t`Tạo snapshot`}</button>
       </div>}
-      {loading ? <p className="gd-help">Đang tải snapshots…</p> : snapshots.length === 0 ? <p className="gd-help">Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn.</p> : <div className="snapshot-list">
+      {loading ? <p className="gd-help"><Trans>Đang tải snapshots…</Trans></p> : snapshots.length === 0 ? <p className="gd-help"><Trans>Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn.</Trans></p> : <div className="snapshot-list">
         {snapshots.map((snapshot) => <article className="snapshot-item" key={snapshot.id}>
-          <strong>{snapshot.label || "Snapshot không tên"}</strong>
-          <span>{timestamp(snapshot.createdAt)}</span>
+          <strong>{snapshot.label || t`Snapshot không tên`}</strong>
+          <span>{at(snapshot.createdAt)}</span>
           <small>{snapshot.createdBy}</small>
-          {canEdit && <button className="btn ghost small" type="button" disabled={restoringId === snapshot.id} onClick={() => restore(snapshot)}>{restoringId === snapshot.id ? "Đang khôi phục…" : "Khôi phục"}</button>}
+          {canEdit && <button className="btn ghost small" type="button" disabled={restoringId === snapshot.id} onClick={() => restore(snapshot)}>{restoringId === snapshot.id ? t`Đang khôi phục…` : t`Khôi phục`}</button>}
         </article>)}
       </div>}
     </aside>

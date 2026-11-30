@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { emptyGameDesignBrief, normalizeGameDesignBrief } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 
@@ -7,6 +8,7 @@ function newStage() {
 }
 
 export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, outsideRef }) {
+  const { t } = useLingui();
   const [localBrief, setLocalBrief] = useState(() => normalizeGameDesignBrief(brief));
   const [dirty, setDirty] = useState(false);
   const panelRef = useRef(null);
@@ -19,27 +21,27 @@ export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, 
 
   return <div className="gd-brief-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head">
-      <div><span className="gd-kicker">Game context</span><h2>Game brief</h2></div>
-      <button className="btn ghost icon" type="button" onClick={onClose} aria-label="Đóng Game brief">×</button>
+      <div><span className="gd-kicker"><Trans>Game context</Trans></span><h2><Trans>Game brief</Trans></h2></div>
+      <button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Game brief`}>×</button>
     </div>
-    <label>Genre
+    <label><Trans>Genre</Trans>
       <input value={localBrief.genre} disabled={!canEdit} onChange={(event) => change({ genre: event.target.value })} />
     </label>
-    <label>Target audience
+    <label><Trans>Target audience</Trans>
       <textarea rows={2} value={localBrief.targetAudience} disabled={!canEdit} onChange={(event) => change({ targetAudience: event.target.value })} />
     </label>
-    <label>Player fantasy
+    <label><Trans>Player fantasy</Trans>
       <textarea rows={2} value={localBrief.playerFantasy} disabled={!canEdit} onChange={(event) => change({ playerFantasy: event.target.value })} />
     </label>
-    <div className="gd-journey-head"><span>Player journey</span>{canEdit && <button className="btn ghost gd-add-journey" type="button" onClick={() => change({ playerJourney: [...localBrief.playerJourney, newStage()] })}>+ Thêm giai đoạn</button>}</div>
+    <div className="gd-journey-head"><span><Trans>Player journey</Trans></span>{canEdit && <button className="btn ghost gd-add-journey" type="button" onClick={() => change({ playerJourney: [...localBrief.playerJourney, newStage()] })}><Trans>+ Thêm giai đoạn</Trans></button>}</div>
     <div className="gd-journey-list">
       {localBrief.playerJourney.map((stage, index) => <section className="gd-journey-stage" key={stage.id}>
-        <div className="gd-journey-stage-head"><strong>Giai đoạn {index + 1}</strong>{canEdit && <button className="gd-journey-remove danger" type="button" onClick={() => change({ playerJourney: localBrief.playerJourney.filter((item) => item.id !== stage.id) })}>Xóa</button>}</div>
-        <label>Title<input value={stage.title} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, title: event.target.value } : item) })} /></label>
-        <label>Experience<textarea rows={2} value={stage.experience} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, experience: event.target.value } : item) })} /></label>
-        <label>Emotion<input value={stage.emotion} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, emotion: event.target.value } : item) })} /></label>
+        <div className="gd-journey-stage-head"><strong><Trans>Giai đoạn {index + 1}</Trans></strong>{canEdit && <button className="gd-journey-remove danger" type="button" onClick={() => change({ playerJourney: localBrief.playerJourney.filter((item) => item.id !== stage.id) })}><Trans>Xóa</Trans></button>}</div>
+        <label><Trans>Title</Trans><input value={stage.title} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, title: event.target.value } : item) })} /></label>
+        <label><Trans>Experience</Trans><textarea rows={2} value={stage.experience} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, experience: event.target.value } : item) })} /></label>
+        <label><Trans>Emotion</Trans><input value={stage.emotion} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, emotion: event.target.value } : item) })} /></label>
       </section>)}
     </div>
-    {canEdit && <button className="btn gd-save" type="button" onClick={save}>Lưu Game brief</button>}
+    {canEdit && <button className="btn gd-save" type="button" onClick={save}><Trans>Lưu Game brief</Trans></button>}
   </div>;
 }

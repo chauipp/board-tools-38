@@ -1,13 +1,15 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
 
 const DECISION_FIELDS = [
-  ["decision", "Quyết định", "textarea"],
-  ["rationale", "Lý do", "textarea"],
-  ["evidence", "Evidence / Playtest", "textarea"],
-  ["alternatives", "Phương án đã cân nhắc", "textarea"],
-  ["owner", "Người quyết định", "textarea"],
-  ["date", "Ngày quyết định", "textarea"]
+  ["decision", msg`Quyết định`, "textarea"],
+  ["rationale", msg`Lý do`, "textarea"],
+  ["evidence", msg`Evidence / Playtest`, "textarea"],
+  ["alternatives", msg`Phương án đã cân nhắc`, "textarea"],
+  ["owner", msg`Người quyết định`, "textarea"],
+  ["date", msg`Ngày quyết định`, "textarea"]
 ];
 
 function newDecision() {
@@ -18,13 +20,14 @@ function newDecision() {
 }
 
 export function DecisionLogSection({ decisions, nodes, canEdit, collapsed, onToggle, onChange }) {
+  const { t } = useLingui();
   return (
     <ListEditor
-      title="Decision log"
+      title={t`Decision log`}
       items={decisions}
-      itemLabel="Quyết định"
-      emptyText="Chưa có quyết định được ghi lại."
-      addLabel="Thêm quyết định"
+      itemLabel={t`Quyết định`}
+      emptyText={t`Chưa có quyết định được ghi lại.`}
+      addLabel={t`Thêm quyết định`}
       limit={30}
       newItem={newDecision}
       canEdit={canEdit}
@@ -34,10 +37,10 @@ export function DecisionLogSection({ decisions, nodes, canEdit, collapsed, onTog
       renderItem={(item, patch) => <>
         <ItemFields fields={DECISION_FIELDS} item={item} canEdit={canEdit} onPatch={patch} />
         <label>
-          Trạng thái
+          <Trans>Trạng thái</Trans>
           <select value={item.status} disabled={!canEdit} onChange={(event) => patch({ status: event.target.value })}>
-            <option value="active">Đang áp dụng</option>
-            <option value="replaced">Đã thay thế</option>
+            <option value="active">{t`Đang áp dụng`}</option>
+            <option value="replaced">{t`Đã thay thế`}</option>
           </select>
         </label>
         <RelatedCards value={item.cardIds} nodes={nodes} canEdit={canEdit} onChange={(cardIds) => patch({ cardIds })} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   gameDesignType, normalizeABTests, normalizeAcceptanceCriteria, normalizeAnalyticsEvents, normalizeDecisionLog,
   normalizeDelivery, normalizeFollowUpTasks, normalizeGameDesignDetails, normalizeLiveOps, normalizePlaytestSession,
@@ -20,6 +21,7 @@ import { LiveOpsSection } from "./sections/LiveOpsSection.jsx";
 import { PostLaunchReviewSection } from "./sections/PostLaunchReviewSection.jsx";
 import { FollowUpSection } from "./sections/FollowUpSection.jsx";
 import { BalanceLinksSection } from "./sections/BalanceLinksSection.jsx";
+import { typeLabel } from "./labels.js";
 
 const ALL_COLLAPSED = {
   examples: true, failureStates: true, tuningParameters: true, playtest: true, decisions: true, handoff: true, review: true,
@@ -29,6 +31,7 @@ const ALL_COLLAPSED = {
 export default function GameDesignPanel({
   node, nodes, balance, canEdit, onSave, onClose, onOpenBalance, onOpenImpact, onCreateRelated, onDuplicate, outsideRef
 }) {
+  const { i18n } = useLingui();
   const [title, setTitle] = useState(node.title);
   const [desc, setDesc] = useState(node.desc || "");
   const [design, setDesign] = useState({ ...(node.design || {}) });
@@ -114,14 +117,14 @@ export default function GameDesignPanel({
   return (
     <div className="gd-panel" ref={panelRef}>
       <div className="gd-panel-head">
-        <div><span className="gd-kicker">{template.label}</span><h2>Chi tiết thiết kế</h2></div>
+        <div><span className="gd-kicker">{typeLabel(i18n, template.id)}</span><h2><Trans>Chi tiết thiết kế</Trans></h2></div>
         <div className="gd-panel-actions">
-          {onOpenImpact && <button className="btn ghost" type="button" onClick={onOpenImpact}>Impact</button>}
+          {onOpenImpact && <button className="btn ghost" type="button" onClick={onOpenImpact}><Trans>Impact</Trans></button>}
           <button className="btn ghost icon" onClick={onClose}>×</button>
         </div>
       </div>
-      <label>Tên thẻ<input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} disabled={!canEdit} /></label>
-      <label>Tóm tắt<textarea value={desc} onChange={(e) => { setDesc(e.target.value); setDirty(true); }} disabled={!canEdit} rows={2} /></label>
+      <label><Trans>Tên thẻ</Trans><input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} disabled={!canEdit} /></label>
+      <label><Trans>Tóm tắt</Trans><textarea value={desc} onChange={(e) => { setDesc(e.target.value); setDirty(true); }} disabled={!canEdit} rows={2} /></label>
       <SpecSection
         template={template}
         design={design}
@@ -173,7 +176,7 @@ export default function GameDesignPanel({
           onOpenBalance={onOpenBalance}
         />
       </div>
-      {canEdit && <button className="btn gd-save" onClick={save}>Lưu chi tiết</button>}
+      {canEdit && <button className="btn gd-save" onClick={save}><Trans>Lưu chi tiết</Trans></button>}
     </div>
   );
 }

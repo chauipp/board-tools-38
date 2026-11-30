@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_TYPES } from "../lib/game-design.js";
+import { typeLabel } from "./game-design/labels.js";
 
 // Icon là inline SVG, không phải emoji: nó theo được currentColor nên tự đúng ở
 // nền sáng và nền tối, cùng cách ColorMenu.jsx đang làm.
@@ -56,7 +57,7 @@ export default function ToolRail({
   mode, tool, placeTool, canEdit, linkMode,
   gameDesign, onGameTemplate, onMode, onTool, onPlace, onToggleLink, onCapture
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [gameMenuOpen, setGameMenuOpen] = useState(false);
   return (
     // Bấm vào thanh không được lọt xuống canvas thành một cú quét chọn. Handler
@@ -153,7 +154,7 @@ export default function ToolRail({
                 <div className="tool-gd-title"><Trans>Thêm thẻ Game Design</Trans></div>
                 {GAME_DESIGN_TYPES.map((item) => (
                   <button key={item.id} type="button" onClick={() => { onGameTemplate(item.id); setGameMenuOpen(false); }}>
-                    {item.label}
+                    {typeLabel(i18n, item.id)}
                   </button>
                 ))}
               </div>

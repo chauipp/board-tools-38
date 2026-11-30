@@ -1,3 +1,5 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+
 // Khung dùng chung cho các mục của Chi tiết thiết kế. Mọi mục đều có cùng một
 // đầu mục (nút thu/mở + bộ đếm + nút hành động bên phải) và phần lớn là "danh
 // sách item, mỗi item vài field" — gom về đây để từng mục chỉ khai báo field.
@@ -16,11 +18,12 @@ export function CollapsibleSection({ className, title, count, collapsed, onToggl
   );
 }
 
-// fields: [key, nhãn, "input" | "textarea"]
+// fields: [key, nhãn (msg descriptor của Lingui), "input" | "textarea"]
 export function ItemFields({ fields, item, canEdit, maxLength = 4000, onPatch }) {
+  const { i18n } = useLingui();
   return fields.map(([field, label, control]) => (
     <label key={field}>
-      {label}
+      {i18n._(label)}
       {control === "textarea"
         ? <textarea rows={2} maxLength={maxLength} value={item[field]} disabled={!canEdit} onChange={(event) => onPatch({ [field]: event.target.value })} />
         : <input maxLength={maxLength} value={item[field]} disabled={!canEdit} onChange={(event) => onPatch({ [field]: event.target.value })} />}
@@ -49,7 +52,7 @@ export function ListEditor({
             <strong>{itemLabel} {index + 1}</strong>
             {canEdit && (
               <button className="gd-detail-remove danger" type="button" onClick={() => onChange(items.filter((entry) => entry.id !== item.id))}>
-                Xóa
+                <Trans>Xóa</Trans>
               </button>
             )}
           </div>
