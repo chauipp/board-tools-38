@@ -181,3 +181,27 @@ test("remote-mirror: tải lại hỏng thì hẹn thử lại", async () => {
   assert.equal(delivered.length, 1);
   assert.equal(delivered[0].bg, "z");
 });
+
+test("remote-mirror: tải lại được mà vẫn không lấp được lệch thì hẹn giờ, không tải liên tục; quá số lần thì thôi (R30-1)", async () => {
+  // Server trả một bản CŨ hơn gói đang chờ (restore snapshot đua với một PUT):
+  // mỗi lần tải về, gói vẫn lệch mốc.
+  const { mirror, fetches, timers } = setup({ server: () => full(content({ bg: "old" }), 4) });
+  mirror.loaded(full(content(), 1));
+  mirror.receive(diff(content(), content({ bg: "y" }), 5, 6));
+  for (let i = 0; i < 5; i++) await tick();
+  // Lần tải đầu không lấp được lệch: KHÔNG tải ngay lần nữa, chỉ hẹn giờ.
+  assert.equal(fetches.length, 1);
+  assert.equal(timers.length, 1);
+  let fired = 0;
+  while (fired < timers.length && fired < 20) {
+    timers[fired++]();
+    for (let i = 0; i < 5; i++) await tick();
+  }
+  assert.equal(fetches.length, 5, "dừng sau MAX_RESYNC_RETRIES lần");
+  assert.equal(mirror.peek().buffered, 0, "bỏ gói không lấp được");
+  // Gói kế tiếp đắp đúng mốc của bản đã tải thì vẫn chạy bình thường.
+  mirror.receive(diff(content({ bg: "old" }), content({ bg: "new" }), 4, 7));
+  await tick();
+  assert.equal(fetches.length, 5);
+  assert.equal(mirror.peek().state.bg, "new");
+});

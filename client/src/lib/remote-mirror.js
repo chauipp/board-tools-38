@@ -92,16 +92,25 @@ export function createRemoteMirror({
     request
       .then((board) => {
         resyncing = false;
-        failures = 0;
         if (disposed || !board) return;
         if (adoptFull(board)) emit(mirror.state, board);
-        drain();
+        // Chỉ coi là khỏi khi lần tải này thật sự lấp được lệch (R30-1).
+        if (drain(true)) failures = 0;
       }, () => {
         resyncing = false;
-        failures++;
-        if (failures >= MAX_RESYNC_RETRIES) { failures = 0; buffer = []; return; }
-        scheduleRetry();
+        resyncFailed();
       });
+  }
+
+  // Tải lại hỏng, hoặc tải được mà vẫn không lấp được lệch (bản tải về cũ hơn
+  // gói đang chờ, ví dụ restore snapshot đua với một PUT): hẹn thử lại thay vì
+  // tải tiếp ngay — không thì client tải cả board liên tục cho tới khi có người
+  // lưu tiếp (R30-1). Quá MAX_RESYNC_RETRIES lần liền thì bỏ các gói đang chờ;
+  // gói kế tiếp bắt đầu lại từ đầu.
+  function resyncFailed() {
+    failures++;
+    if (failures >= MAX_RESYNC_RETRIES) { failures = 0; buffer = []; return; }
+    scheduleRetry();
   }
 
   // Thử đắp một gói phần chênh. "ok" | "stale" | "gap".
@@ -120,19 +129,23 @@ export function createRemoteMirror({
 
   // Đắp các gói đang chờ theo thứ tự mốc. Lệch mốc mà còn PUT của mình bay thì
   // đợi: rất có thể gói đó dựng trên chính cú PUT ấy, mà phản hồi chưa về.
-  function drain() {
-    if (resyncing || !mirror) return;
+  // `afterResync`: gọi ngay sau một lần tải lại — còn lệch thì không tải lại
+  // ngay mà hẹn giờ. Trả true khi đắp hết hàng chờ.
+  function drain(afterResync = false) {
+    if (resyncing || !mirror) return false;
     buffer.sort((a, b) => msOf(a.updatedAt) - msOf(b.updatedAt));
     while (buffer.length) {
       const result = tryApply(buffer[0]);
       if (result === "gap") {
-        if (inFlight > 0 && buffer.length <= MAX_BUFFER) return;
-        resync();
-        return;
+        if (inFlight > 0 && buffer.length <= MAX_BUFFER) return false;
+        if (afterResync) resyncFailed();
+        else resync();
+        return false;
       }
       if (result === "stale") stats.dropped++;
       buffer.shift();
     }
+    return true;
   }
 
   return {
