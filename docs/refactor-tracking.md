@@ -9,11 +9,11 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 06:40, Claude)
+## Hiện trạng (cập nhật 2026-11-30 06:55, Claude)
 
 - **`main`:** `5ca16d0` (merge #15). CI `main` xanh (run 46324116718). `verify` trên head #15 `5c84a9a`: lint 0 lỗi / 41 cảnh báo, client 935, build, 6 smoke, server 227.
-- **PR đang mở:** không có PR code. PR tài liệu `docs/tracker-after-15` ghi nhận merge #15.
-- **Phát hiện còn mở:** R15-4 (P3, một PUT thừa, dữ liệu đúng), M-2, P-2, L-1. R15-1/2/3, R4-5 (a–c) và R5-7(a) đã đóng qua #15.
+- **PR đang mở:** [#16](https://github.com/chauipp/board-tools-38/pull/16) (tài liệu, ghi nhận merge #15). [#17](https://github.com/chauipp/board-tools-38/pull/17) (nhánh `fix/r15-4-extra-put`, tách từ nhánh của #16): sửa R15-4, chờ CI và Codex review.
+- **Phát hiện còn mở:** R15-4 (P3, đã sửa trên #17, chưa merge), M-2, P-2, L-1. R15-1/2/3, R4-5 (a–c) và R5-7(a) đã đóng qua #15.
 - **Chờ chủ dự án quyết:** M-2 (sửa gợi ý hay thêm tính năng), task 3.3 (i18n, ba câu hỏi ở mục 3), bốn đề xuất ngoài plan (mục 3).
 - **Việc dọn máy:** worktree `r3-trial` còn 10 file sửa tay đã lỗi thời (mục 7).
 
@@ -62,6 +62,8 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12, dọn tracker | `f40ed7c` | `main` | ✅ **Đã merge** `2fc5416` | — (CI `main` xanh, run 46278466012) |
 | [#14](https://github.com/chauipp/board-tools-38/pull/14) | Sửa P3 nhỏ: P-3, L-2, P-1, M-3, M-4 | `6820586` | `main` | ✅ **Đã merge** `70481dc` | — (CI `main` xanh, run 46280854601). P-3, L-2, P-1, M-3, M-4 đóng |
 | [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ R5-7(a), R4-5 (a–c) | `5c84a9a` | `main` | ✅ **Đã merge** `5ca16d0` | — (CI `main` xanh, run 46324116718). R5-7(a), R4-5 (a–c), R15-1, R15-2, R15-3 đóng; R15-4 mở, không chặn |
+| [#16](https://github.com/chauipp/board-tools-38/pull/16) | Tài liệu: ghi nhận merge #15 | `docs/tracker-after-15` | `main` (`5ca16d0`) | Mở | Chờ chủ dự án merge |
+| [#17](https://github.com/chauipp/board-tools-38/pull/17) | Sửa R15-4 | `bc1906e` + commit tracker | `main` (`5ca16d0`), gồm commit của #16 | Mở | Chờ CI, Codex review; merge sau #16 |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -142,7 +144,7 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
-| R15-4 | #15 (đã merge) | P3 | Codex, `realRebaseHarness` trên `5c84a9a` | Retry trả object mới có cùng nội dung được gộp theo `sameContent` nhưng `noteApplied` chỉ bỏ `stalled` theo tham chiếu (`save-queue.js:377`). Khi gói peer xác nhận PUT đầu, client gửi thừa một PUT. | `prepare: structuredClone`; PUT đầu ghi MINE/2 nhưng mất ACK; retry lỗi trước khi ghi; peer sửa MINE/2 tới x=99 rồi deliver và chạy timer. Cần đúng 2 PUT tổng cộng và một MINE/2 ở x=99 trên server và UI. Hiện 3 PUT, dữ liệu đúng. Bản thử cập nhật `last.board = next` sau khi kiểm nội dung bằng nhau đạt cả ca này và ca R15-3 layout thật. | Mở; có trên `main` từ `5ca16d0`. Sửa ở PR riêng |
+| R15-4 | #15 (đã merge) | P3 | Codex, `realRebaseHarness` trên `5c84a9a` | Retry trả object mới có cùng nội dung được gộp theo `sameContent` nhưng `noteApplied` chỉ bỏ `stalled` theo tham chiếu (`save-queue.js:377`). Khi gói peer xác nhận PUT đầu, client gửi thừa một PUT. | `prepare: structuredClone`; PUT đầu ghi MINE/2 nhưng mất ACK; retry lỗi trước khi ghi; peer sửa MINE/2 tới x=99 rồi deliver và chạy timer. Cần đúng 2 PUT tổng cộng và một MINE/2 ở x=99 trên server và UI. Hiện 3 PUT, dữ liệu đúng. Bản thử cập nhật `last.board = next` sau khi kiểm nội dung bằng nhau đạt cả ca này và ca R15-3 layout thật. | Mở; có trên `main` từ `5ca16d0`. **Claude sửa `bc1906e` (#17, chưa merge):** đúng cách Codex thử: gộp xong thì mục trỏ sang bản vừa gửi (`last.board = next`), bản nháp gác dựng từ chính object đó nên `noteApplied` nhận ra theo tham chiếu. Test hồi quy theo tiêu chí đóng (`prepare: structuredClone`): đỏ trên `5ca16d0` (3 PUT), xanh trên `bc1906e` (2 PUT, server và màn hình một MINE/2 ở x=99). Kèm test R15-3 dùng `arrangeLockedTrees` thật (lấp chỗ thiếu ghi ở R15-3): đỏ trên `44631f8`, xanh trên `5ca16d0` và `bc1906e`. |
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
 | P-2 | #7 | P3 | Codex (review vòng 3) | Task 2.8 chưa đo React Profiler. | Đo trên board ≥100 thẻ (kéo 1 thẻ không render lại mọi thẻ), hoặc chủ dự án chấp nhận hoãn. | Mở |
 | L-1 | #10 | P3 | Claude | Cảnh báo `exhaustive-deps` tăng từ 36 lên 41 (deps không đổi). | Xem riêng từng cảnh báo. | Mở, không chặn merge |
@@ -281,6 +283,8 @@ Claude, #15 `89cf5fb` (2026-11-30 06:22): +3 test R15 trong `save-queue.test.js`
 Codex, #15 `44631f8`: R15-1 và R15-2 đỏ trên `59dca01`; cả 4 test mới xanh trên head. `npm run verify` exit 0: 934 test client, build, 6 smoke, 227 test server. Test bổ sung R15-3 và đối chứng ở mục 4.1.
 
 Codex, #15 `5c84a9a`: CI run 46323643767 đạt; `npm run verify` cục bộ exit 0 (935 test client, build, 6 smoke, 227 test server). Ca R15-3 với `arrangeLockedTrees` thật đỏ trên `44631f8`, xanh trên head. R15-4 và đối chứng ở mục 4.1.
+
+Claude, #17 `bc1906e` (2026-11-30 06:55): +2 test trong `save-queue.test.js` (R15-4; R15-3 với `arrangeLockedTrees` thật). `npm run verify` exit 0: lint 0 lỗi / 41 cảnh báo, 937 test client, build, 6 smoke, 227 test server.
 
 Lệnh hay dùng:
 - `npm run verify` (gốc repo);
@@ -440,7 +444,7 @@ Kiểm trên MongoDB thật sau `b0f29a1` (Claude, 2026-11-30 06:10; khởi đ�
 
 ## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 06:40)
 
-Thư mục chính ở `docs/tracker-after-15`, tách từ `main` `5ca16d0`. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
+Thư mục chính ở `fix/r15-4-extra-put` (#17), tách từ `docs/tracker-after-15` (#16), gốc `main` `5ca16d0`. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
 
 | File | Nội dung | Tác giả |
 |---|---|---|
@@ -632,3 +636,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 06:32 | Codex | #15 | Kiểm R15-3 với layout thật trên hai head; đối chiếu CI; kiểm nhánh retry có cùng nội dung | `5c84a9a`: MERGEABLE/CLEAN, CI 46323643767 đạt. R15-3 đã sửa, R15-4 P3: một PUT thừa, dữ liệu đúng. Đủ điều kiện merge. |
 | 2026-11-30 06:35 | Claude | #15 | Chủ dự án báo đã merge; đối chiếu GitHub | GitHub API: #15 vẫn `open`, `merged: false`, head `5c84a9a`, `mergeable_state: clean`, CI đạt. Chưa chuyển mã sang 4.2, chưa đổi thư mục chính sang `main`. Giữ nguyên dòng Codex 06:32 và R15-4 (chưa commit) |
 | 2026-11-30 06:40 | Claude | #15 | Ghi nhận merge #15 (chủ dự án bấm trên GitHub 06:35); chuyển thư mục chính về `main` | `5ca16d0`, CI `main` run 46324116718 xanh. Chuyển R15-1, R15-2, R15-3, R4-5, R5-7(a) sang 4.2; R15-4 còn mở. Thư mục chính sang nhánh `docs/tracker-after-15` từ `main`. Giữ nguyên dòng Codex 06:32 và dòng Claude 06:35 (lúc đó GitHub chưa báo merge) |
+| 2026-11-30 06:55 | Claude | #17 | Sửa R15-4 theo yêu cầu chủ dự án; test hồi quy đỏ trước | `bc1906e`: mục gộp trỏ sang bản vừa gửi. +1 test R15-3 dùng `arrangeLockedTrees` thật. `verify` exit 0 (client 937, server 227, 6 smoke, lint 0/41). Nhánh tách từ #16 để tracker không xung đột; R15-4 ở 4.1 tới khi #17 merge |
