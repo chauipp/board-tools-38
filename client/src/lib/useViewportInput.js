@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { drawingsHitBy } from "./shape.js";
 import { isDragGesture } from "./multi-click.js";
 import { useInk } from "./useInk.js";
@@ -85,6 +85,44 @@ export function useViewportInput({
       && (el.classList.contains("ink-capture") || el.classList.contains("laser-capture"));
   }
 
+  // Bảng chỉ hiểu MỘT con trỏ mỗi lúc (không có pinch/xoay hai ngón): con trỏ
+  // thứ hai chạm xuống bị chặn ngay ở pha BẮT của .shell, trước khi tới bất kỳ
+  // handler nào bắt đầu một lượt kéo hay một nét mực.
+  //
+  // Không dựa riêng vào `isPrimary` (R28-1): MỖI loại con trỏ có con trỏ chính
+  // riêng, nên lòng bàn tay chạm xuống giữa lúc bút đang vẽ (hay ngón tay giữa
+  // lúc chuột đang kéo) vẫn là isPrimary. Vì vậy nhớ pointerId đang giữ, bất kể
+  // loại: con trỏ khác chạm xuống khi nó chưa nhấc thì bị chặn. Cùng pointerId
+  // bấm thêm (chuột bấm nút thứ hai giữa cú kéo) vẫn đi qua như trước.
+  const activePointerRef = useRef(null);
+  useEffect(() => {
+    const release = (ev) => { if (ev.pointerId === activePointerRef.current) activePointerRef.current = null; };
+    // Trình duyệt có lúc nuốt mất pointerup (menu chuột phải mở trên ô nhập,
+    // thả chuột ngoài cửa sổ…). Con trỏ đang giữ mà di chuyển với `buttons`
+    // = 0 thì chắc chắn đã nhả: bỏ chốt, đừng chặn bút/cảm ứng tới lần nhả sau.
+    const releaseIfUp = (ev) => { if (ev.buttons === 0) release(ev); };
+    // Mất focus cửa sổ cũng có thể nuốt mất pointerup.
+    const reset = () => { activePointerRef.current = null; };
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("pointermove", releaseIfUp, true);
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", release, true);
+      window.removeEventListener("pointermove", releaseIfUp, true);
+      window.removeEventListener("blur", reset);
+    };
+  }, []);
+  function handleSecondaryPointerDownCapture(e) {
+    const active = activePointerRef.current;
+    if (e.isPrimary === false || (active != null && e.pointerId != null && e.pointerId !== active)) {
+      e.stopPropagation();
+      return;
+    }
+    if (e.pointerId != null) activePointerRef.current = e.pointerId;
+  }
+
   // Ghi mốc ở pha BẮT (capture): nó chạy trước mọi handler con, nên một lớp phủ
   // gọi stopPropagation cũng không giấu được cú bấm khỏi bộ đếm.
   function handleViewportMouseDownCapture(e) {
@@ -169,24 +207,24 @@ export function useViewportInput({
   // gắn window vì thả chuột ngoài khung nhìn mà không nhận được `mouseup` là
   // nét vẽ treo lại vĩnh viễn và không bao giờ được lưu. Ở đây lượt chỉ chẳng
   // có gì để commit, mà .laser-capture lại phủ kín khung nhìn — rời khỏi nó là
-  // rời khỏi bảng, nên `onMouseLeave` đủ để đóng lượt. Đổi lại: không có
+  // rời khỏi bảng, nên `onPointerLeave` (và `onPointerCancel`) đủ để đóng lượt. Đổi lại: không có
   // listener nào sống sót ra ngoài lượt, nên không có đường nào rò như bẫy
   // "blur giữa nét" mà useInk.js phải dựng cả một cleanupRef để chặn.
   function handleLaserMouseMove(e) {
-    if (!laserDownRef.current) return;
+    if (!laserDownRef.current || e.isPrimary === false) return;
     if (!viewportRef.current || !boardRef.current) return;
     const p = eventToCanvas(e);
     laser.track(p.x, p.y, laserPrefs);
   }
 
-  function handleLaserMouseUp() {
-    if (!laserDownRef.current) return;
+  function handleLaserMouseUp(e) {
+    if (!laserDownRef.current || e?.isPrimary === false) return;
     laserDownRef.current = false;
     laser.end();
   }
 
   return {
-    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp,
+    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleSecondaryPointerDownCapture, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp,
     bind: (d) => { depsRef.current = d; }
   };
 }

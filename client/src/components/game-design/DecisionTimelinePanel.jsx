@@ -13,7 +13,7 @@ export default function DecisionTimelinePanel({ nodes, onOpenCard, onClose, outs
   // lib đặt sẵn "Thẻ <id>" cho thẻ không tên (dùng cả để sắp xếp); ở đây dịch lại.
   const untitled = useMemo(() => new Set((Array.isArray(nodes) ? nodes : []).filter((node) => !node.title).map((node) => String(node.id))), [nodes]);
   useCloseOnOutside(outsideRef || panelRef, onClose);
-  return <section className="gd-panel gd-timeline-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>
+  return <section className="gd-panel gd-timeline-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Decision history</Trans></span><h2><Trans>Decisions</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Decisions`}>×</button></div>
     <p className="gd-handoff-help"><Trans>Tổng hợp quyết định từ tất cả card, mới nhất ở trên. Bấm card nguồn để mở spec.</Trans></p>
     <div className="gd-timeline-list">

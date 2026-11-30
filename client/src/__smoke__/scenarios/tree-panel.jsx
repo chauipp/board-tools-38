@@ -1,6 +1,6 @@
 // Bảng Xếp cây và dock Chi tiết thiết kế không được mở chồng nhau.
 import { act } from "react-dom/test-utils";
-import { mountBoard } from "../harness.jsx";
+import { mountBoard, mouse } from "../harness.jsx";
 
 export async function run(log) {
   const root = await mountBoard();
@@ -21,9 +21,9 @@ export async function run(log) {
   await click(document.querySelector(".gd-panel-head .btn.icon"));
   const draggedCard = document.querySelector('.idea-card[data-id="1"]');
   await act(async () => {
-    draggedCard.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 100, clientY: 100, button: 0 }));
-    window.dispatchEvent(new window.MouseEvent("mousemove", { bubbles: true, clientX: 180, clientY: 150, button: 0 }));
-    window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true, clientX: 180, clientY: 150, button: 0 }));
+    mouse("mousedown", 100, 100, draggedCard);
+    mouse("mousemove", 180, 150);
+    mouse("mouseup", 180, 150);
     draggedCard.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 180, clientY: 150, button: 0 }));
   });
   if (document.querySelector(".gd-panel")) throw new Error("kéo thẻ không được mở Chi tiết thiết kế");

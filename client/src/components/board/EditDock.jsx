@@ -56,7 +56,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
             const hasCycle = dependency?.cycleEdgeIds.has(edge.id);
             const isBlocked = dependency?.blockedNodeIds.has(String(edge.from));
             return (
-              <div className="edge-inspector" onMouseDown={(e) => e.stopPropagation()}>
+              <div className="edge-inspector" onPointerDown={(e) => e.stopPropagation()}>
                 <div className="gd-kicker">Quan hệ edge</div>
                 <h2>Liên kết thẻ</h2>
                 <label>Loại quan hệ
@@ -79,7 +79,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
           {/* Quét trúng cả khung/nét vẽ cũng cần edit dock; nút chỉ có nghĩa
               với thẻ thì tự ẩn khi không có thẻ nào trong vùng chọn. */}
           {(selectedIds.size + selectedGroupIds.size >= 2 || selectedGroupIds.size >= 1 || selectedDrawingIds.size >= 1) && (
-            <div className="bulk-bar" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="bulk-bar" onPointerDown={(e) => e.stopPropagation()}>
           <span className="bb-count mono">
             {selectedIds.size > 0 && <Trans>{selectedIds.size} thẻ</Trans>}
             {selectedIds.size > 0 && selectedGroupIds.size > 0 && " · "}

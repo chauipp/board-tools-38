@@ -23,7 +23,7 @@ export default function OutlinePanel({ board, exportMarkdown, exportPng, frameCa
           );
         };
         return (
-          <div className="outline-panel" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="outline-panel" onPointerDown={(e) => e.stopPropagation()}>
             <div className="op-head">
               <span className="op-count mono">{board.nodes.length}</span>
               <button className="btn ghost small" onClick={exportMarkdown}><Trans>Xuất MD</Trans></button>

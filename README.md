@@ -67,7 +67,7 @@ cd client
 $env:SMOKE_ONLY="tree-panel"; node smoke-run.mjs
 ```
 
-Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `tree-panel`, `workspace`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
+Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
 
 ## Code map
 
@@ -79,7 +79,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `lib/use<Domain>.js` - one hook per area: `useBoardSelection`, `useBoardFilters`, `useBadgesAndPalette`, `useEdgeInteractions`, `useGroupInteractions`, `useNodeInteractions`, `useNodeMedia`, `useDrawingSelection` (owns `useInk`), `useTextTool`, `useTreeLayout`, `usePresentation`, `useGameDesignBoard`, `useBoardKeyboard`, `useSelectionActions`, `useViewportInput`, `useEdgeLayerHandlers`, `useBoardItemHandlers`, `useBoardImportExport`.
 - Board plumbing hooks: `useWorkspaceInspectors` (panel/inspector flags from the per-user workspace state), `useBoardUiState` (plain UI state), `useBoardRefs` (shared refs), `useBoardDerived` (render-only derived values), `useBoardSync` (workspace camera/inspector sync, snapshots list, `?card=` jump), `usePresenceSync` (selection/edge-draft/camera broadcasts), `useViewportGestures` (page-level DOM listeners).
 - `lib/bind-all.js` - gives every domain hook the IdeaMap functions/refs it needs but that exist only after it is called.
-- `lib/drag-session.js` - `startDrag()` for every mouse drag; `lib/useStableHandlers.js` - fixed-identity handler objects for memoized cards and frames.
+- `lib/drag-session.js` - `startDrag()` for every pointer drag (Pointer Events: mouse, pen and touch share one path; `pointercancel` ends the drag); `lib/useStableHandlers.js` - fixed-identity handler objects for memoized cards and frames.
 - `lib/board-context.js` - read-only `{ store, selection, camera }` context for the board components.
 - `lib/game-design/` - game-design logic by domain; `lib/game-design.js` re-exports it.
 - `lib/api.js` - HTTP calls go through `request()` (exceptions: `logout`, which only needs the network round trip, and the PDF upload in `lib/useNodeMedia.js`).

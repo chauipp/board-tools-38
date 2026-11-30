@@ -25,7 +25,7 @@ export default function CommentsPopover({ x, y, comments, onAdd, onDelete, onClo
   }
 
   return (
-    <div className="badge-editor comments-pop" ref={ref} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="badge-editor comments-pop" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       {comments.length > 0 && (
         <div className="cmt-list">
           {comments.map((c, i) => (

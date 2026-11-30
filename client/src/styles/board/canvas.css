@@ -2,6 +2,12 @@
 .viewport {
   position: absolute; inset: 0; overflow: hidden; cursor: default;
   background: var(--board-pattern), var(--board-bg);
+  /* Mọi cử chỉ trên bảng (kéo thẻ, quét chọn, vẽ, lia…) đi qua Pointer Events,
+     nên ngón tay/bút chạm vào bảng không được để trình duyệt hiểu thành cuộn
+     hay phóng trang — nếu không nó bắn pointercancel ngay giữa cú kéo. Panel có
+     vùng cuộn riêng nằm trong bảng vẫn cuộn được bằng tay: touch-action chỉ
+     tính tới vùng cuộn gần nhất. */
+  touch-action: none;
 }
 .viewport.panning { cursor: grabbing; }
 /* will-change: giữ .canvas trên một lớp compositor riêng, nên lia/thu phóng

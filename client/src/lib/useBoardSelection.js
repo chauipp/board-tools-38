@@ -139,7 +139,10 @@ export function useBoardSelection({ board, frameCardSize }) {
       if (!dragging) { if (!additive) clearSelection(); return; }
       setMarquee(null);
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    // pointercancel: giữ nguyên những gì đã quét được, chỉ bỏ khung quét — và
+    // KHÔNG coi là một cú bấm ra nền trống (bỏ chọn hết).
+    function onCancel() { setMarquee(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   return {

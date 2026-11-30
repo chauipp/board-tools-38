@@ -2,6 +2,7 @@ import { memo, useRef } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { colorVar } from "../lib/badges.js";
 import { boundsOf, fitTransform, toMini, toCanvas, unionRect, viewRect } from "../lib/minimap.js";
+import { startDrag } from "../lib/drag-session.js";
 
 // Khung minimap cố định, không co theo nội dung: một cái hộp đổi kích thước
 // theo bảng là một cái hộp nhảy nhót mỗi lần thêm thẻ.
@@ -37,19 +38,15 @@ function MiniMap({ shapes, view, viewportSize, onGoTo, onClose }) {
     if (ev.button !== 0) return;
     ev.stopPropagation();
     goTo(ev);
-    function onMove(e) { goTo(e); }
-    function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    }
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    // Không gộp theo khung hình (throttle: false), đúng như bản cũ tự gắn
+    // listener: mỗi nhịp di là một lần goTo. pointercancel: dừng tại chỗ.
+    startDrag(ev, { onMove: goTo, throttle: false });
   }
 
   return (
-    <div className="minimap" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="minimap" onPointerDown={(e) => e.stopPropagation()}>
       <button className="mini-close" onClick={onClose} title={t`Ẩn bản đồ thu nhỏ`}>×</button>
-      <svg ref={ref} width={MINI_W} height={MINI_H} onMouseDown={onDown}>
+      <svg ref={ref} width={MINI_W} height={MINI_H} onPointerDown={onDown}>
         {shapes.groups.map((g) => (
           <rect key={"g" + g.id} className="mini-frame" {...box(g)}
             style={g.color ? { stroke: colorVar(g.color) } : undefined} />

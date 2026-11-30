@@ -151,6 +151,9 @@
   color: var(--ink-dim); white-space: nowrap;
 }
 .fb-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Chip và ô màu kéo được lên thẻ (Pointer Events) — chạm kéo bằng tay không
+   được biến thành cuộn/phóng trang giữa chừng. */
+.fb-chips .chip-toggle, .fb-chips .pal-swatch { touch-action: none; }
 
 .fb-tail { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 0 2px; }
 .fb-count { font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; }

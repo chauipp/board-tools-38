@@ -26,7 +26,7 @@ export default function EdgeMenu({ x, y, edge, onStyleToggle, onArrowToggle, onR
   const isDirected = edge.arrow !== "none";
 
   return (
-    <div className="badge-editor edge-menu" ref={ref} style={pos} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="badge-editor edge-menu" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       <input
         className="be-name"
         type="text"

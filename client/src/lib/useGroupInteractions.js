@@ -72,7 +72,9 @@ export function useGroupInteractions({
       createGroupAt(drawn ? last : { x: a.x - 240, y: a.y - 160, w: 480, h: 320 });
       enterMode("select");
     }
-    startDrag(e, { onMove, onEnd: onUp, throttle: false });
+    // pointercancel: bỏ khung nháp, không tạo khung nào, vẫn ở mode Đặt.
+    function onCancel() { paint.cancel(); setPlaceDraft(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, throttle: false });
   }
 
   function groupSelectedCards() {

@@ -33,7 +33,7 @@ export default function GameDesignBalancePanel({ balance, nodes, canEdit, onSave
   };
   const close = () => { if (dirty && canEdit) save(); onClose(); };
   useCloseOnOutside(outsideRef || panelRef, close);
-  return <section className="gd-balance-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>
+  return <section className="gd-balance-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Balance & progression</Trans></span><h2><Trans>Balance sheet</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose}>×</button></div>
     <p className="gd-handoff-help"><Trans>Công thức nhận số, key và + − × ÷. Ví dụ: <code>damage * 1.2</code>.</Trans></p>
     {health.length > 0 && <section className="gd-balance-health"><strong><Trans>Balance health</Trans></strong>{health.map((warning) => <p className="gd-balance-warning" key={warning}>⚠ {balanceText(i18n, warning)}</p>)}</section>}

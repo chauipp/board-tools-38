@@ -12,7 +12,7 @@ export default function PresentBar({ board, exitPresentation, presentIndex }) {
         const idx = Math.min(presentIndex, Math.max(0, board.groups.length - 1));
         const group = board.groups[idx];
         return (
-          <div className="present-bar" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="present-bar" onPointerDown={(e) => e.stopPropagation()}>
             <span className="pb-step mono">{group ? `${idx + 1}/${board.groups.length}` : "0/0"}</span>
             {group && <span className="pb-title">{group.title}</span>}
             <button className="pb-exit" onClick={exitPresentation}>×</button>

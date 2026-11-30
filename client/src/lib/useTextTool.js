@@ -91,7 +91,7 @@ export function useTextTool({
     const hit = drawingsHitBy(current.drawings || [], p, 0)
       .map((id) => current.drawings.find((d) => d.id === id))
       .find((d) => d && d.kind === "text");
-    if (hit) { startTextDrag(hit, p); return; }
+    if (hit) { startTextDrag(hit, p, e); return; }
     const fresh = { id: null, x: Math.round(p.x), y: Math.round(p.y), value: "", size: penPrefs.size, color: penPrefs.color };
     setTextEdit(fresh);
     beginLiveText(fresh);
@@ -100,7 +100,7 @@ export function useTextTool({
   // Bấm trúng một text: MỘT cú bấm phục vụ hai việc. Di dưới ngưỡng thì coi như
   // chỉ bấm → mở ra sửa; di quá ngưỡng thì là kéo → dời chỗ. Không cần bấm đúp,
   // và không có cách nào bấm nhầm sang việc kia.
-  function startTextDrag(el, start) {
+  function startTextDrag(el, start, downEvent = null) {
     const offX = start.x - el.pts[0];
     const offY = start.y - el.pts[1];
     let moved = false;
@@ -148,9 +148,10 @@ export function useTextTool({
       store.commit(next, { from: current });
     }
 
-    // Không có sự kiện chuột ở đây (start là toạ độ canvas đã tính sẵn), và
-    // ngưỡng kéo tính theo đơn vị canvas trong onMove — nên không truyền event.
-    startDrag(null, { onMove, onEnd: finish, onCancel: cancel, throttle: false, blur: "cancel" });
+    // start là toạ độ canvas đã tính sẵn và ngưỡng kéo tính theo đơn vị canvas
+    // trong onMove (threshold của startDrag để 0). Cú bấm gốc, nếu có, chỉ để
+    // startDrag theo đúng con trỏ đó (pointerId) và bắt con trỏ cho bút/ngón tay.
+    startDrag(downEvent, { onMove, onEnd: finish, onCancel: cancel, throttle: false, blur: "cancel" });
   }
 
   // Cùng kỷ luật refs-only như commitStroke (xem ghi chú dài ở đó): gõ một đoạn

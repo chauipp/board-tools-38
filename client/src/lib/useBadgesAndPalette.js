@@ -65,7 +65,9 @@ export function useBadgesAndPalette({
       setDropTargetId(null);
       if (targetId !== null) applyChipToNodes(dropIdsFor("node", targetId), kind, value);
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    // pointercancel: bỏ bóng chip, không gán gì.
+    function onCancel() { setChipDrag(null); setDropTargetId(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   function openBadgeMenu(e, kind, def) {
@@ -226,7 +228,8 @@ export function useBadgesAndPalette({
         store.commit(applyColorTo(board, target, token));
       }
     }
-    startDrag(e, { onMove, onEnd: onUp, release: "cancel" });
+    function onCancel() { setColorDrag(null); setDropTargetId(null); }
+    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
   return {
