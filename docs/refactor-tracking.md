@@ -53,15 +53,15 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#4](https://github.com/chauipp/board-tools-38/pull/4) | Phase 0: sửa/tách smoke, `verify`, CI, mojibake | `73fb0ea` | `main` | ✅ **Đã merge** `96b2018` | — |
 | [#6](https://github.com/chauipp/board-tools-38/pull/6) | Track D: tách CSS (4.1), API client (5.1) | `61fd73d` | `main` | ✅ **Đã merge** `c780045` | — |
 | [#5](https://github.com/chauipp/board-tools-38/pull/5) | Track A: tách server (1.1–1.4) | `f45cec9` | `main` | ✅ **Đã merge** `d19eb75` | — |
-| [#7](https://github.com/chauipp/board-tools-38/pull/7) | Track B: tách IdeaMap (2.1–2.9) | `43f8ffa` | `main` | ✅ **Đã merge** `c143cdb` | — (CI `main` xanh, run 46237993709). P-1, P-2 hoãn theo chủ dự án; R5-3 và R5-7(b) đã vào #12; R5-7(a) còn mở |
+| [#7](https://github.com/chauipp/board-tools-38/pull/7) | Track B: tách IdeaMap (2.1–2.9) | `43f8ffa` | `main` | ✅ **Đã merge** `c143cdb` | — (CI `main` xanh, run 46237993709). P-1, P-2 hoãn theo chủ dự án; R5-3 và R5-7(b) đã vào #12; R5-7(a) còn mở lúc merge. Sau đó: P-1 đóng ở #14, R5-7(a) ở #15, P-2 ở #19 |
 | [#8](https://github.com/chauipp/board-tools-38/pull/8) | Track C: tách game-design (3.1, 3.2) | `2d7c509` | `main` | ✅ **Đã merge** `89ae2e7` | — (CI `main` xanh, run 46239957760) |
-| [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3 còn mở; D-1 đã đóng ở #11 |
-| [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở, không chặn |
+| [#9](https://github.com/chauipp/board-tools-38/pull/9) | Phase 6–7: `shared/`, ESLint, tài liệu | `c6a76ab` | `main` | ✅ **Đã merge** `c2df206` | — (CI `main` xanh, run 46241912571). P-3 còn mở lúc merge (đóng ở #14); D-1 đã đóng ở #11 |
+| [#10](https://github.com/chauipp/board-tools-38/pull/10) | 2.9 tiếp: IdeaMap < 400 dòng | `1b1863d` | `main` (đổi base 2026-11-29 18:52) | ✅ **Đã merge** `7101cd5` | — (CI `main` xanh, run 46260491257). L-1, L-2 mở lúc merge, không chặn. Sau đó: L-2 đóng ở #14, L-1 sửa ở #21 |
 | [#11](https://github.com/chauipp/board-tools-38/pull/11) | D-1: hợp nhất tài liệu theo dõi | `d6201a6` | `main` | ✅ **Đã merge** `71d96d5` | — (CI `main` xanh, run 46261409416) |
 | [#12](https://github.com/chauipp/board-tools-38/pull/12) | Undo/Redo nhiều editor | `e35364d` | `main` | ✅ **Đã merge** `48b4f6c` | — (CI `main` xanh, run 46275699524). R12-1…R12-12, R5-3, R5-7(b) đóng |
 | [#13](https://github.com/chauipp/board-tools-38/pull/13) | Tài liệu: đóng các phát hiện đã sửa bởi #11/#12, dọn tracker | `f40ed7c` | `main` | ✅ **Đã merge** `2fc5416` | — (CI `main` xanh, run 46278466012) |
 | [#14](https://github.com/chauipp/board-tools-38/pull/14) | Sửa P3 nhỏ: P-3, L-2, P-1, M-3, M-4 | `6820586` | `main` | ✅ **Đã merge** `70481dc` | — (CI `main` xanh, run 46280854601). P-3, L-2, P-1, M-3, M-4 đóng |
-| [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ R5-7(a), R4-5 (a–c) | `5c84a9a` | `main` | ✅ **Đã merge** `5ca16d0` | — (CI `main` xanh, run 46324116718). R5-7(a), R4-5 (a–c), R15-1, R15-2, R15-3 đóng; R15-4 mở, không chặn |
+| [#15](https://github.com/chauipp/board-tools-38/pull/15) | Đồng bộ R5-7(a), R4-5 (a–c) | `5c84a9a` | `main` | ✅ **Đã merge** `5ca16d0` | — (CI `main` xanh, run 46324116718). R5-7(a), R4-5 (a–c), R15-1, R15-2, R15-3 đóng; R15-4 mở lúc merge, không chặn (đóng ở #17) |
 | [#16](https://github.com/chauipp/board-tools-38/pull/16) | Tài liệu: ghi nhận merge #15 | `f13aa3b` | `main` | ✅ **Đã merge** `c6554ca` | — (CI `main` xanh, run 46326950358) |
 | [#17](https://github.com/chauipp/board-tools-38/pull/17) | Sửa R15-4 | `4a73226` (code `bc1906e`) | `main` | ✅ **Đã merge** `06b6658` | — (CI `main` xanh, run 46326968176). R15-4 đóng |
 | [#18](https://github.com/chauipp/board-tools-38/pull/18) | Tài liệu: ghi nhận merge #16, #17 | `4f2cd7a` | `main` | ✅ **Đã merge** `6457dae` | — (CI `main` xanh, run 46328841645) |
@@ -124,10 +124,10 @@ Cổng kiểm cho mọi PR: `npm run verify` ở gốc repo. PR đụng UI phả
 | 0.1–0.4 | Sửa smoke (B3), tách smoke, `verify` + CI, mojibake (B2) | #4 | ✅ trên `main` |
 | 1.1–1.4 | Một nguồn field board, tách `index.js`, `boards.js`, `board-payload.js`; sửa B1 | #5 | ✅ trên `main` |
 | 4.1 | Tách `idea-map.css` thành 23 file, build CSS giống từng byte | #6 | ✅ trên `main` |
-| 5.1 | `lib/api.js` có `request()`, 27 test | #6 | ⚠️ Còn P-1 |
+| 5.1 | `lib/api.js` có `request()`, 27 test | #6 | ✅ (P-1 đóng ở #14) |
 | 2.1–2.7 | Tách phần stateless, save-queue, history, useBoardStore, camera, drag helper, hook theo miền | #7 (+ #12 cho Undo/Redo) | ✅ Trên `main` |
 | 2.8 | Tách JSX thành component | #7 | ✅ (P-2 đóng qua #19) |
-| 2.9 | Dọn cuối, lazy chunk; IdeaMap < 400 dòng | #7 + #10 | ✅ Trên `main`, 395 dòng. Còn L-2 (P3) |
+| 2.9 | Dọn cuối, lazy chunk; IdeaMap < 400 dòng | #7 + #10 | ✅ Trên `main`, 391 dòng (đối chiếu #21). L-2 đóng ở #14 |
 | 3.1–3.2 | Tách `lib/game-design.js`, panel game-design | #8 | ✅ Trên `main` tại `89ae2e7` |
 | 3.3 | i18n panel game-design (~260 chuỗi) | — | ⏸ Chưa làm, chờ chủ dự án chốt: có dịch file xuất Markdown/JSON không; nhãn tiếng Anh xen kẽ giữ hay dịch; có đổi chữ bản `vi` không |
 | 6.1 | `shared/` | #9 | ✅ Trên `main` tại `c2df206` |
@@ -665,3 +665,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 07:32 | Codex | #20 | Review tài liệu trên `a933b4b` | Đóng P-2 đúng; cây #19 trùng head đã review. CI main #18/#19 và verify #20 xanh. P3 mục 6: bỏ dòng P-2 trong “Chưa kiểm”; phép đo bằng bộ đếm render đã mô tả ở đoạn ngay dưới. Đủ điều kiện merge. |
 | 2026-11-30 07:35 | Claude | #20 | Ghi nhận merge #20 (`3465f0d`, 07:34, chủ dự án bấm); sửa góp ý P3 của Codex 07:32 | Bỏ dòng P-2 khỏi danh sách "Chưa kiểm" ở mục 6 (phép đo đã ghi ở đoạn "Đo P-2"). CI `main` của #19 xanh lúc 07:30:07 (46329097911); của #20 (46329714708) còn chạy lúc 07:34:44. Thư mục chính về `main` `3465f0d`. Chưa commit: gộp vào commit tracker của việc kế tiếp, không mở PR tài liệu riêng. Giữ nguyên dòng Codex 07:32 |
 | 2026-11-30 07:42 | Claude | #21 | Sửa L-1 theo yêu cầu chủ dự án | `9f36292`: 41 → 0 cảnh báo (sửa 25, giữ 16 kèm lý do). `verify` exit 0 (client 937, server 227, 6 smoke). CI `main` của #19, #20 xanh. Commit tracker gồm luôn dòng Codex 07:32 và dòng Claude 07:35 (chưa commit trước đó); L-1 ở 4.1 tới khi #21 merge |
+| 2026-11-30 07:45 | Claude | #21 | Rà mục 1–3 theo câu hỏi của chủ dự án ("cập nhật hết vào tracker chưa") | Bảng plan còn ghi task 5.1 "Còn P-1" và 2.9 "Còn L-2", dù cả hai đã đóng ở #14; ghi chú của #7, #9, #10, #15 trong bảng PR còn ghi mã "còn mở". Đã sửa bảng plan, giữ ghi chú cũ và ghi thêm nơi đóng. Theo tracker, sau #21 chỉ còn M-2, task 3.3, bốn đề xuất ngoài plan (đều chờ chủ dự án) và việc dọn máy |
