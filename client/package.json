@@ -10,6 +10,7 @@
     "test": "node --test \"src/lib/*.test.js\"",
     "test:smoke": "vite build -c smoke.vite.config.js && node smoke-run.mjs",
     "i18n:extract": "lingui extract --clean",
+    "i18n:check": "node i18n-check.mjs",
     "lint": "eslint ."
   },
   "dependencies": {
