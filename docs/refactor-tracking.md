@@ -9,7 +9,7 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 07:35, Claude)
+## Hiện trạng (cập nhật 2026-11-30 07:16, Claude)
 
 - **`main`:** `06b6658` (merge #17, sau #16 `c6554ca`). CI `main` xanh cho cả hai (run 46326968176, 46326950358). `verify` trên head #17 `4a73226`: lint 0 lỗi / 41 cảnh báo, client 937, build, 6 smoke, server 227 (Claude và Codex).
 - **PR đang mở:** [#18](https://github.com/chauipp/board-tools-38/pull/18) (tài liệu, ghi nhận merge #16, #17). [#19](https://github.com/chauipp/board-tools-38/pull/19) (nhánh `fix/p2-card-memo`, tách từ nhánh của #18): sửa P-2, chờ CI và Codex review. Merge #18 trước.
@@ -292,7 +292,7 @@ Claude, #17 `bc1906e` (2026-11-30 06:55): +2 test trong `save-queue.test.js` (R1
 
 Codex, #17 `4a73226` (code `bc1906e`). Verify cục bộ đạt với 937 test client, build, 6 smoke, 227 test server, lint 0 lỗi / 41 cảnh báo. Cùng hai test trên ba phiên bản: R15-3 đỏ trên `44631f8` (110 thay vì 190), R15-4 đỏ trên `5ca16d0` (3 PUT thay vì 2), cả hai xanh trên head.
 
-Claude, #19 `5276bf0` (2026-11-30 07:35): smoke `board` đếm lượt render `IdeaCard` lúc kéo thẻ 1 (hook DevTools cài trong `smoke-run.mjs`); đỏ khi bỏ bản sửa (`{"1":2,"2":2,"3":2}`), xanh sau sửa (`{"1":2}`). `npm run verify` exit 0: lint 0 lỗi / 41 cảnh báo, 937 test client, build, 6 smoke, 227 test server.
+Claude, #19 `5276bf0` (2026-11-30 07:16): smoke `board` đếm lượt render `IdeaCard` lúc kéo thẻ 1 (hook DevTools cài trong `smoke-run.mjs`); đỏ khi bỏ bản sửa (`{"1":2,"2":2,"3":2}`), xanh sau sửa (`{"1":2}`). `npm run verify` exit 0: lint 0 lỗi / 41 cảnh báo, 937 test client, build, 6 smoke, 227 test server.
 
 Lệnh hay dùng:
 - `npm run verify` (gốc repo);
@@ -450,9 +450,9 @@ Kiểm trên MongoDB thật sau `b0f29a1` (Claude, 2026-11-30 06:10; khởi đ�
 - xuất/nhập JSON, PNG, nhập nhanh;
 - React Profiler (P-2).
 
-Đo P-2 (Claude, 2026-11-30 07:20–07:30; app dev cổng 7155 + `server-manual-test`, DB thử nghiệm, tài khoản thử nghiệm chủ board): tạo board "P-2 đo render" 120 thẻ qua API, thêm bộ đếm tạm vào `IdeaCard` và `BoardCanvas`, kéo một thẻ bằng chuột trong Browser pane. Trước sửa: 6 lượt `BoardCanvas`, 720 lượt `IdeaCard` (120 thẻ × 6; dev có StrictMode nên số gấp đôi lượt thật). Sau sửa: 6 lượt `BoardCanvas`, 4 lượt `IdeaCard`, đều của thẻ đang kéo. Thẻ vẫn dời đúng (480,320 → 585,446 trên server). Đã bỏ bộ đếm tạm và xoá board thử. Mở chi tiết thiết kế bằng click thẻ và nút `gd-card-btn` có smoke `tree-panel` phủ.
+Đo P-2 (Claude, 2026-11-30 07:05–07:15; app dev cổng 7155 + `server-manual-test`, DB thử nghiệm, tài khoản thử nghiệm chủ board): tạo board "P-2 đo render" 120 thẻ qua API, thêm bộ đếm tạm vào `IdeaCard` và `BoardCanvas`, kéo một thẻ bằng chuột trong Browser pane. Trước sửa: 6 lượt `BoardCanvas`, 720 lượt `IdeaCard` (120 thẻ × 6; dev có StrictMode nên số gấp đôi lượt thật). Sau sửa: 6 lượt `BoardCanvas`, 4 lượt `IdeaCard`, đều của thẻ đang kéo. Thẻ vẫn dời đúng (480,320 → 585,446 trên server). Đã bỏ bộ đếm tạm và xoá board thử. Mở chi tiết thiết kế bằng click thẻ và nút `gd-card-btn` có smoke `tree-panel` phủ.
 
-## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 07:35)
+## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 07:16)
 
 Thư mục chính ở `fix/p2-card-memo` (#19), tách từ `docs/tracker-after-17` (#18), gốc `main` `06b6658`. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
 
@@ -651,4 +651,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 06:55 | Claude | #17 | Sửa R15-4 theo yêu cầu chủ dự án; test hồi quy đỏ trước | `bc1906e`: mục gộp trỏ sang bản vừa gửi. +1 test R15-3 dùng `arrangeLockedTrees` thật. `verify` exit 0 (client 937, server 227, 6 smoke, lint 0/41). Nhánh tách từ #16 để tracker không xung đột; R15-4 ở 4.1 tới khi #17 merge |
 | 2026-11-30 07:02 | Codex | #16, #17 | Review code `bc1906e`, chạy hai test đối chứng và verify trên head `4a73226` | R15-4 đã xác nhận, chờ merge để đóng. Hai PR CLEAN, CI #16 46324513083 và #17 46326220733 xanh. Merge #16 trước, rồi #17. |
 | 2026-11-30 07:10 | Claude | #16, #17 | Ghi nhận merge #16 (`c6554ca`, 07:06) và #17 (`06b6658`, 07:07), chủ dự án bấm trên GitHub; chuyển thư mục chính về `main` | Chuyển R15-4 sang 4.2. CI `main` run 46326950358 và 46326968176 đang chạy lúc ghi, chưa xác nhận xanh. Commit nguyên văn dòng Codex 07:02 |
-| 2026-11-30 07:35 | Claude | #19 | Đo P-2 theo yêu cầu chủ dự án, sửa nguyên nhân, thêm smoke đếm render | Board 120 thẻ: trước sửa mọi thẻ render lại ở mỗi lượt kéo (720 lượt), sau sửa chỉ thẻ đang kéo. `5276bf0`. `verify` exit 0 (client 937, server 227, 6 smoke, lint 0/41). CI `main` của #16, #17 đã xanh. Nhánh tách từ #18; P-2 ở 4.1 tới khi #19 merge |
+| 2026-11-30 07:16 | Claude | #19 | Đo P-2 theo yêu cầu chủ dự án, sửa nguyên nhân, thêm smoke đếm render | Board 120 thẻ: trước sửa mọi thẻ render lại ở mỗi lượt kéo (720 lượt), sau sửa chỉ thẻ đang kéo. `5276bf0`. `verify` exit 0 (client 937, server 227, 6 smoke, lint 0/41). CI `main` của #16, #17 đã xanh. Nhánh tách từ #18; P-2 ở 4.1 tới khi #19 merge |
