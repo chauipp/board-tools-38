@@ -5,6 +5,7 @@ import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } 
 import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
 import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
+import { forgetBoardState } from "../realtime/board-state-cache.js";
 import { syncBoardRefs } from "../pdf-quota.js";
 import { convertInlineImages, hasInlineImages, inlineImageErrorResponse } from "../inline-images.js";
 
@@ -138,6 +139,9 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
     recentSaveFrom: recentSaveFromOf(after),
     updatedAt: updatedAt.toISOString()
   };
+  // Board bị thay hẳn, ngoài đường PUT: bản server nhớ để tính phần chênh không
+  // còn đúng. Phát cả board (như trước); cú PUT kế tiếp cũng phát cả board.
+  forgetBoardState(found.board._id);
   await broadcastBoardUpdate(req, found.board._id, payload);
   res.json({ ok: true, board: payload });
   syncBoardRefs(found.board._id, picked.nodes).catch(() => {});
