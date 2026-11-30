@@ -158,7 +158,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
               balance={board.gameDesignBalance}
               blocked={dependency?.blockedNodeIds.has(String(liveNode.id))}
               dependencyCycle={dependency?.cycleNodeIds.has(String(liveNode.id))}
-              onDesign={() => setDesignEditId(liveNode.id)}
+              onDesign={setDesignEditId}
               h={cardHandlers}
             />
           );

@@ -290,6 +290,41 @@ if (SCENARIO === "source-checks") {
   process.exit(0);
 }
 
+// Đếm lượt render THẬT của từng thẻ (P-2): React gọi hook của DevTools sau mỗi
+// commit, kể cả bản production. Thẻ bọc memo() bị bỏ qua thì fiber giữ NGUYÊN
+// object props cũ, nên props đổi danh tính nghĩa là hàm IdeaCard đã chạy. Nhận
+// thẻ theo hình props (node + h + observeCard), không theo tên hàm. Phải cài
+// TRƯỚC khi nạp bundle: react-dom chỉ đọc hook lúc khởi động.
+const cardProps = new Map();
+const cardRenders = new Map();
+globalThis.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+  supportsFiber: true,
+  isDisabled: false,
+  renderers: new Map(),
+  inject() { return 1; },
+  checkDCE() {},
+  onScheduleFiberRoot() {},
+  onCommitFiberUnmount() {},
+  onPostCommitFiberRoot() {},
+  onCommitFiberRoot(_id, root) {
+    const stack = [root.current];
+    while (stack.length) {
+      const f = stack.pop();
+      const p = f.memoizedProps;
+      if (p && p.node && p.h && p.observeCard && cardProps.get(p.node.id) !== p) {
+        cardProps.set(p.node.id, p);
+        cardRenders.set(p.node.id, (cardRenders.get(p.node.id) || 0) + 1);
+      }
+      if (f.sibling) stack.push(f.sibling);
+      if (f.child) stack.push(f.child);
+    }
+  }
+};
+globalThis.__cardRenders = {
+  reset() { cardRenders.clear(); },
+  counts() { return Object.fromEntries(cardRenders); }
+};
+
 const { scenarios } = await import("./smoke-dist/smoke.js");
 const run = scenarios[SCENARIO];
 try {

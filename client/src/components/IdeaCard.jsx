@@ -155,7 +155,7 @@ function IdeaCard({
         ...tintStyle
       }}
       onMouseDown={(e) => h.mouseDown(e, node.id)}
-      onClick={(e) => { h.click(node.id); if (gameDesign && h.isClick(e)) onDesign(); }}
+      onClick={(e) => { h.click(node.id); if (gameDesign && h.isClick(e)) onDesign(node.id); }}
       onContextMenu={(e) => h.contextMenu(e, node.id)}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => h.dropImage(e, node.id)}
@@ -169,7 +169,7 @@ function IdeaCard({
         <div className="title">{node.title}</div>
         <div className="card-actions">
           {gameDesign && (
-            <button className="icon-btn gd-card-btn" title={t`Mở chi tiết Game Design`} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDesign(); }}>
+            <button className="icon-btn gd-card-btn" title={t`Mở chi tiết Game Design`} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDesign(node.id); }}>
               GD
             </button>
           )}
