@@ -108,7 +108,7 @@ export function useBoardStore(boardId) {
   }
   // Đọc roleRef chứ không đọc `role`: saveNow là chốt chặn cuối, nó phải đúng kể
   // cả khi được gọi từ một closure cũ. Handler nào gắn với deps [] (listener
-  // paste, .then() của readImageFile…) đóng gói `role` lúc mount — khi đó board
+  // paste, phần chạy sau cú tải ảnh lên…) đóng gói `role` lúc mount — khi đó board
   // chưa tải xong nên role vẫn null và chốt chặn sẽ hở. Ref thì luôn mới.
   saveHooksRef.current = {
     canSave: () => roleRef.current !== "viewer",

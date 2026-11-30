@@ -7,6 +7,7 @@ import { run as gameDesignPanels } from "./scenarios/game-design-panels.jsx";
 import { run as pointerInput } from "./scenarios/pointer-input.jsx";
 import { run as treePanel } from "./scenarios/tree-panel.jsx";
 import { run as workspace } from "./scenarios/workspace.jsx";
+import { run as cardImages } from "./scenarios/card-images.jsx";
 
 export const scenarios = {
   board,
@@ -14,5 +15,6 @@ export const scenarios = {
   "game-design-panels": gameDesignPanels,
   "pointer-input": pointerInput,
   "tree-panel": treePanel,
-  workspace
+  workspace,
+  "card-images": cardImages
 };
