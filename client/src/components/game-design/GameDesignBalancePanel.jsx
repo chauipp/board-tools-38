@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BALANCE_TEMPLATES, appendBalanceTemplate, balanceCurveTable, balanceHealth, balanceWarnings, evaluateBalanceFormula, normalizeGameDesignBalance } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
+import { mergeEditedKeys } from "../../lib/game-design-form.js";
 
 function newMetric() { return { id: globalThis.crypto?.randomUUID?.() || `metric-${Date.now()}`, key: "", name: "", value: "", min: "", max: "", unit: "", formula: "", cardIds: [] }; }
 function newCurve(metrics) { return { id: globalThis.crypto?.randomUUID?.() || `curve-${Date.now()}`, name: "Level progression", metricKey: metrics[0]?.key || "", start: "1", end: "10", steps: 10, mode: "linear" }; }
@@ -8,12 +9,25 @@ function newCurve(metrics) { return { id: globalThis.crypto?.randomUUID?.() || `
 export default function GameDesignBalancePanel({ balance, nodes, canEdit, onSave, onClose, outsideRef }) {
   const [local, setLocal] = useState(() => normalizeGameDesignBalance(balance, nodes));
   const [dirty, setDirty] = useState(false); const panelRef = useRef(null);
-  useEffect(() => { setLocal(normalizeGameDesignBalance(balance, nodes)); setDirty(false); }, [balance, nodes]);
+  // Đang sửa dở thì không nạp lại khi board đổi (R21-5); Lưu chỉ ghi phần mình
+  // đã sửa so với bản nạp — xem GameDesignFlowPanel, lib/game-design-form.js.
+  const dirtyRef = useRef(false); dirtyRef.current = dirty;
+  const loadedRef = useRef(balance);
+  useEffect(() => {
+    if (dirtyRef.current) return;
+    loadedRef.current = balance;
+    setLocal(normalizeGameDesignBalance(balance, nodes));
+    setDirty(false);
+  }, [balance, nodes]);
   const vars = Object.fromEntries(local.metrics.map((item) => [item.key, item.value]));
   const health = balanceHealth(local, nodes);
   const change = (id, patch) => { setLocal((current) => ({ ...current, metrics: current.metrics.map((item) => item.id === id ? { ...item, ...patch } : item) })); setDirty(true); };
   const changeCurve = (id, patch) => { setLocal((current) => ({ ...current, curves: current.curves.map((item) => item.id === id ? { ...item, ...patch } : item) })); setDirty(true); };
-  const save = () => { onSave(normalizeGameDesignBalance(local, nodes)); setDirty(false); };
+  const save = () => {
+    const norm = (value) => normalizeGameDesignBalance(value, nodes);
+    onSave(mergeEditedKeys({ mine: norm(local), loaded: norm(loadedRef.current), current: norm(balance) }));
+    setDirty(false);
+  };
   const close = () => { if (dirty && canEdit) save(); onClose(); };
   useCloseOnOutside(outsideRef || panelRef, close);
   return <section className="gd-balance-panel" ref={panelRef} onMouseDown={(event) => event.stopPropagation()}>

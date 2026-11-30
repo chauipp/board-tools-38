@@ -80,3 +80,17 @@ export function designNodeToSave({ node, loaded, form, nodes, fallbackTitle }) {
     design
   };
 }
+
+// Cùng ý với designNodeToSave, cho tài liệu cấp board (Game flow, Balance):
+// panel không nạp lại khi đang sửa dở (R21-5), nên lúc Lưu chỉ khoá nào mình
+// đã sửa (khác bản nạp) mới lấy từ form, khoá còn lại lấy từ bản hiện hành.
+// Cả ba bản phải chuẩn hoá cùng một cách trước khi gọi. Đơn vị so là khoá cấp
+// một (playerLoop / progressionMap, metrics / curves): hai người cùng sửa một
+// danh sách thì người lưu sau thắng.
+export function mergeEditedKeys({ mine, loaded, current }) {
+  const out = { ...current };
+  for (const key of new Set([...Object.keys(mine), ...Object.keys(loaded)])) {
+    if (!sameContent(mine[key], loaded[key])) out[key] = mine[key];
+  }
+  return out;
+}
