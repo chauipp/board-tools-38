@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 // Thứ tự chạy. Tên phải khớp khoá trong `scenarios` của src/__smoke__/entry.jsx;
 // riêng "source-checks" chạy ngay trong file này (đọc file CSS/JSX nguồn).
-const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "tree-panel", "workspace"];
+const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace"];
 const SCENARIO = process.env.SMOKE_SCENARIO;
 
 if (!SCENARIO) {
@@ -123,6 +123,16 @@ globalThis.__resize = (el, w, h) => {
 // Nó KHÔNG kiểm được phép hit-test (việc đó thuộc trình duyệt), nhưng kiểm được
 // đúng thứ đáng lo ở đây: thả vào một thẻ rồi thì NHỮNG THẺ NÀO nhận. Trả null
 // khi chưa đặt gì, giống hệt lúc thả ra vùng trống.
+// jsdom 28 có PointerEvent nhưng KHÔNG có setPointerCapture/releasePointerCapture/
+// hasPointerCapture. Bản thay thế chỉ GHI LẠI con trỏ nào đang bị phần tử nào
+// bắt (không giả lập việc đổi đích sự kiện — listener kéo của app nằm trên
+// window nên không cần), để bài kiểm bút/ngón tay soi được qua __pointerCaptures.
+const pointerCaptures = new Map(); // pointerId -> Element
+window.Element.prototype.setPointerCapture ??= function (id) { pointerCaptures.set(id, this); };
+window.Element.prototype.releasePointerCapture ??= function (id) { if (pointerCaptures.get(id) === this) pointerCaptures.delete(id); };
+window.Element.prototype.hasPointerCapture ??= function (id) { return pointerCaptures.get(id) === this; };
+globalThis.__pointerCaptures = pointerCaptures;
+
 let hitTarget = null;
 window.document.elementFromPoint = () => hitTarget;
 globalThis.__hitAt = (el) => { hitTarget = el; };
@@ -266,6 +276,17 @@ if (SCENARIO === "source-checks") {
     process.exit(1);
   }
   console.log("  ·", "CSS: `.tool-group` bật lại pointer-events và mang mặt kính (nền/viền/đổ bóng)");
+
+  // Cử chỉ trên bảng đi qua Pointer Events. Thiếu `touch-action: none` trên
+  // .viewport thì kéo bằng ngón tay/bút bị trình duyệt hiểu là cuộn/phóng
+  // trang: nó bắn pointercancel ngay sau vài pixel và cú kéo nào cũng đứt.
+  // jsdom không nạp CSS nên kịch bản pointer-input không thấy được lỗi này.
+  const viewportRule = css.match(/^\.viewport\s*\{([^}]*)\}/m);
+  if (!viewportRule || !/touch-action\s*:\s*none/.test(viewportRule[1])) {
+    console.log("\n❌ SMOKE FAIL: rule `.viewport` trong styles/board/*.css không khai `touch-action: none` — kéo thẻ/vẽ/quét chọn bằng ngón tay hay bút sẽ bị trình duyệt cướp thành cuộn/phóng trang (pointercancel giữa cú kéo)");
+    process.exit(1);
+  }
+  console.log("  ·", "CSS: `.viewport` khai touch-action: none (kéo bằng ngón tay/bút không bị cướp thành cuộn trang)");
 
   // Cùng loại "chỉ đọc được từ nguồn" như mấy bài CSS trên, nhưng lý do khác:
   // đây là bài kiểm HIỆU NĂNG, mà hiệu năng thì jsdom không đo được — nó không
