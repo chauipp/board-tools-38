@@ -42,9 +42,12 @@ export function useBoardSelection({ board, frameCardSize }) {
   //
   // Phụ thuộc cả `frameCardSize`: chiều cao thẻ do ResizeObserver đo, thẻ vừa
   // được đo lại (ảnh tải xong, chữ xuống dòng) thì hộp phải ôm lại theo.
+  // selectionBounds chỉ đọc ba mảng này; đưa đúng ba mảng (L-1) để memo không
+  // phụ thuộc cả board.
+  const selNodes = board?.nodes, selGroups = board?.groups, selDrawings = board?.drawings;
   const selBounds = useMemo(
-    () => selectionBounds(board, selectionSet, frameCardSize),
-    [board?.nodes, board?.groups, board?.drawings, selectionSet, frameCardSize]
+    () => selectionBounds(selNodes ? { nodes: selNodes, groups: selGroups, drawings: selDrawings } : null, selectionSet, frameCardSize),
+    [selNodes, selGroups, selDrawings, selectionSet, frameCardSize]
   );
 
   useEffect(() => {

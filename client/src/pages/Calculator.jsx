@@ -130,6 +130,7 @@ export default function Calculator() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- undo/redo dựng lại mỗi lượt render và chỉ đọc calc/past/future, đã có trong deps (L-1).
   }, [calc, past, future]);
 
   if (loadError) {

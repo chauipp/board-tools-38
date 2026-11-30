@@ -5,7 +5,10 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 function cardTitle(node) { return node?.title || `Thẻ ${node?.id}`; }
 
 export default function GameDesignImpactPanel({ board, initialCardId, onOpenCard, onClose, outsideRef }) {
-  const nodes = Array.isArray(board?.nodes) ? board.nodes : [];
+  // useMemo: không có thì board thiếu `nodes` cho ra một mảng MỚI mỗi lượt
+  // render, và effect bên dưới chạy lại ở mọi lượt (L-1).
+  const boardNodes = board?.nodes;
+  const nodes = useMemo(() => (Array.isArray(boardNodes) ? boardNodes : []), [boardNodes]);
   const [cardId, setCardId] = useState(() => String(initialCardId ?? nodes[0]?.id ?? ""));
   useEffect(() => { setCardId(String(initialCardId ?? nodes[0]?.id ?? "")); }, [initialCardId, nodes]);
   const nodeById = useMemo(() => new Map(nodes.map((node) => [String(node.id), node])), [nodes]);

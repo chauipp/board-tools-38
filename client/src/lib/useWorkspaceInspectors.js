@@ -59,7 +59,9 @@ export function useWorkspaceInspectors({
   const setReportsOpen = useMemo(() => workspaceSetters.inspector("reports"), [workspaceSetters]);
   const setImpactOpen = useMemo(() => workspaceSetters.inspector("impact"), [workspaceSetters]);
   const impactCardId = inspector?.type === "impact" ? inspector.id ?? null : null;
-  const setImpactCardId = useCallback((id) => workspace.update({ inspector: { type: "impact", ...(id != null ? { id } : {}) } }), [workspace.controller]);
+  // workspace.update là controller.update: cùng định danh với controller (L-1).
+  const workspaceUpdate = workspace.update;
+  const setImpactCardId = useCallback((id) => workspaceUpdate({ inspector: { type: "impact", ...(id != null ? { id } : {}) } }), [workspaceUpdate]);
   const setPlaytestsOpen = useMemo(() => workspaceSetters.inspector("playtests"), [workspaceSetters]);
 
   return {

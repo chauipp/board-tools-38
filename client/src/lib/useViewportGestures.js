@@ -8,6 +8,9 @@ import { isBoardBg, isBoardGrid, isColorPack } from "./board-theme.js";
 export function useViewportGestures({
   board, boardRef, camera, viewportRef, wheelReaderRef, spacePanRef, searchInputRef, searchOpen, setViewportSize, stopFollow, wheelMode
 }) {
+  // Khung nhìn chỉ có trong cây khi board đã tải ("Đang tải…" trước đó), nên
+  // các listener gắn vào nó chạy lại theo cờ này, không theo từng lần sửa board.
+  const boardLoaded = board != null;
 
   // Mở ô tìm là để gõ ngay, không phải để rồi bấm thêm một cú vào nó. Đặt ở
   // effect chứ không ở toggleSearch: Ctrl+F lúc ô đang đóng thì ô nhập chưa nằm
@@ -16,7 +19,7 @@ export function useViewportGestures({
     if (!searchOpen) return;
     const el = searchInputRef.current;
     if (el) { el.focus(); el.select(); }
-  }, [searchOpen]);
+  }, [searchOpen, searchInputRef]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -35,7 +38,7 @@ export function useViewportGestures({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [board != null]);
+  }, [boardLoaded, viewportRef, setViewportSize]);
 
   // Nền và bộ màu là DỮ LIỆU BOARD, nhưng thuộc tính lại đặt trên <html> — cùng
   // chỗ với data-theme (thiết lập của người dùng). Hai lý do: chip nhãn/trạng
@@ -95,7 +98,8 @@ export function useViewportGestures({
     // sẽ không được gắn nếu chỉ phụ thuộc [].
     // wheelMode chỉ đổi khi người dùng bấm trong panel Giao diện — gắn lại
     // listener khi đó thì rẻ, và rẻ hơn hẳn một ref nữa phải đồng bộ tay.
-  }, [board != null, stopFollow, wheelMode]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `camera` là object mới mỗi lượt render (panBy/zoomAt chỉ gọi setView dạng hàm), ghi vào thì listener gắn lại ở mọi lượt; các ref còn lại ổn định (L-1).
+  }, [boardLoaded, stopFollow, wheelMode]);
 
   useEffect(() => {
     function down(e) {
@@ -109,7 +113,7 @@ export function useViewportGestures({
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
-  }, []);
+  }, [spacePanRef]);
 
   // ── Chặn thao tác mặc định của trình duyệt trên cả trang bảng ──────────────
   //

@@ -34,6 +34,7 @@ export function useTreeLayout({
     treeControllerRef.current = workspace.controller;
     treeMembersRef.current = { rootKey: edgeKey(treeUI.kind, treeUI.id), members: opts.groupMembers || {} };
     treeLastRef.current = null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chụp board làm gốc MỘT lần khi mở bảng cây cho một thẻ/khung; theo `board` thì mỗi lần kéo thanh trượt (có lưu) chụp lại gốc và cây trôi dần (L-1).
   }, [treeUI?.kind, treeUI?.id, workspace.controller, board != null]);
 
   function startLockedTreeSwap(e, sourceKey) {

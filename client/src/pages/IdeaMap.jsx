@@ -132,9 +132,11 @@ export default function IdeaMap() {
   const {
     treeSizeRef, viewportRef, canvasRef, editDockRef, searchInputRef, socketRef, selectedIdsRef, suppressContextMenuRef, spacePanRef, multiClickRef, cardDragClickGuardRef, clickAnchorRef, laserDownRef, pendingJumpRef, measureCtxRef, wheelReaderRef, workspaceCameraRef, cardKeysRef
   } = refs;
+  // treeLockOwners chỉ đọc nodes/groups/edges (L-1).
+  const lockNodes = board?.nodes, lockGroups = board?.groups, lockEdges = board?.edges;
   const layoutOwners = useMemo(
-    () => board ? treeLockOwners(board, frameCardSize) : new Map(),
-    [board?.nodes, board?.groups, board?.edges, frameCardSize]
+    () => lockNodes ? treeLockOwners({ nodes: lockNodes, groups: lockGroups, edges: lockEdges }, frameCardSize) : new Map(),
+    [lockNodes, lockGroups, lockEdges, frameCardSize]
   );
 
   // Dây nối: chế độ nối, kéo từ connector/đầu dây, menu dây — lib/useEdgeInteractions.js.

@@ -35,6 +35,7 @@ export function useNodeMedia({
     }
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- listener gắn MỘT lần; applyImageToNode/createImageNode chỉ đọc ref (xem ghi chú bên dưới), nên closure cũ vẫn đúng (L-1).
   }, []);
 
   // Ảnh dán/thả vào thẻ: applyImageToNode phải đọc boardRef.current (không phải

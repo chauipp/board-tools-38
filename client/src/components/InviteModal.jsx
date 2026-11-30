@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { getMembers, inviteMember, updateMemberRole, removeMember } from "../lib/api.js";
 
@@ -17,11 +17,11 @@ export default function InviteModal({ boardId, onClose }) {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function reload() {
+  const reload = useCallback(() => {
     getMembers(boardId).then(setMembers).catch(() => setMembers([]));
-  }
+  }, [boardId]);
 
-  useEffect(() => { reload(); }, [boardId]);
+  useEffect(() => { reload(); }, [reload]);
 
   async function handleInvite(e) {
     e.preventDefault();

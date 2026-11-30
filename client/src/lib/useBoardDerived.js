@@ -19,14 +19,19 @@ export function useBoardDerived({
   // hiển thị (thẻ, khung, dây, tay cầm dây) phải đọc từ đây, còn handler tương
   // tác vẫn đọc `board` gốc — nếu không, phép tính kéo sẽ lấy vị trí tạm của
   // người khác làm mốc.
+  //
+  // Các memo dưới đây phụ thuộc TỪNG mảng của board, không phải cả board: đổi
+  // tên board hay bảng màu không được dựng lại thẻ, dây, minimap (L-1).
+  const nodes = board?.nodes, groups = board?.groups, edges = board?.edges, drawings = board?.drawings;
+  const statuses = board?.statuses, tags = board?.tags;
   const liveNodes = useMemo(
-    () => (board ? applyGeomOverlay(board.nodes, geomOverlay, "node:") : EMPTY_ARRAY),
-    [board?.nodes, geomOverlay]
+    () => (nodes ? applyGeomOverlay(nodes, geomOverlay, "node:") : EMPTY_ARRAY),
+    [nodes, geomOverlay]
   );
 
   const liveGroups = useMemo(
-    () => (board ? applyGeomOverlay(board.groups, geomOverlay, "group:") : EMPTY_ARRAY),
-    [board?.groups, geomOverlay]
+    () => (groups ? applyGeomOverlay(groups, geomOverlay, "group:") : EMPTY_ARRAY),
+    [groups, geomOverlay]
   );
 
   // Chỉ mục tra cứu O(1) cho lớp dây và lớp peer. Trước đây mỗi đầu dây quét
@@ -37,8 +42,8 @@ export function useBoardDerived({
   const groupById = useMemo(() => new Map(liveGroups.map((g) => [g.id, g])), [liveGroups]);
 
   const edgeRoutes = useMemo(
-    () => buildEdgeRoutes(board?.edges || EMPTY_ARRAY, nodeById, groupById, frameCardSize),
-    [board?.edges, nodeById, groupById, frameCardSize]
+    () => buildEdgeRoutes(edges || EMPTY_ARRAY, nodeById, groupById, frameCardSize),
+    [edges, nodeById, groupById, frameCardSize]
   );
 
   const edgeRoutesRef = useRef(edgeRoutes);
@@ -46,19 +51,19 @@ export function useBoardDerived({
   edgeRoutesRef.current = edgeRoutes;
 
   const statusDefById = useMemo(
-    () => (board ? new Map(board.statuses.map((s) => [s.id, s])) : EMPTY_MAP),
-    [board?.statuses]
+    () => (statuses ? new Map(statuses.map((s) => [s.id, s])) : EMPTY_MAP),
+    [statuses]
   );
 
   const tagDefById = useMemo(
-    () => (board ? new Map(board.tags.map((tg) => [tg.id, tg])) : EMPTY_MAP),
-    [board?.tags]
+    () => (tags ? new Map(tags.map((tg) => [tg.id, tg])) : EMPTY_MAP),
+    [tags]
   );
 
   const paletteStyle = useMemo(() => paletteCss(board?.palette ?? EMPTY_ARRAY), [board?.palette]);
 
   const inkDrawings = useMemo(() => {
-    const list = board?.drawings ?? EMPTY_ARRAY;
+    const list = drawings ?? EMPTY_ARRAY;
     const dragged = !textDrag
       ? list
       : list.map((d) => (d.id === textDrag.id ? { ...d, pts: [textDrag.x, textDrag.y] } : d));
@@ -66,7 +71,7 @@ export function useBoardDerived({
     // InkLayer, để đối xứng với liveNodes/liveGroups: mọi thứ hiển thị đọc từ
     // bản đã đắp overlay, còn handler tương tác vẫn đọc `board` gốc.
     return applyInkMoves(dragged, inkLive.liveStrokes);
-  }, [board?.drawings, textDrag, inkLive.liveStrokes]);
+  }, [drawings, textDrag, inkLive.liveStrokes]);
 
   // Trạng thái HIỆN TẠI của các nét đang bị thao tác, dạng gói live. Chỉ mang
   // phần hình học — kiểu dáng thì người nhận đã có trong board của họ.
@@ -95,20 +100,20 @@ export function useBoardDerived({
   // chen vào nhau và không ai biết cái nào của cái nào; ở đó việc cần làm là kéo
   // cả cụm, mà hộp bao vùng chọn đã lo (xem selBounds).
   const editShape = useMemo(() => {
-    if (!board || selectedDrawingIds.size !== 1) return null;
+    if (!drawings || selectedDrawingIds.size !== 1) return null;
     if (selectedIds.size || selectedGroupIds.size) return null;
     const id = Array.from(selectedDrawingIds)[0];
-    const d = (board.drawings || []).find((x) => x.id === id);
+    const d = drawings.find((x) => x.id === id);
     if (!d) return null;
     const handles = shapeHandles(d);
     return handles.length ? { d, handles } : null;
-  }, [board?.drawings, selectedDrawingIds, selectedIds, selectedGroupIds]);
+  }, [drawings, selectedDrawingIds, selectedIds, selectedGroupIds]);
 
   // Hình khối cho minimap. Tính lại khi NỘI DUNG đổi, không phải khi camera đổi:
   // lia bảng là chuyện xảy ra liên tục, mà lia thì mấy cái hộp này không hề khác.
   const miniShapes = useMemo(
-    () => (board ? rectsOf(board, CARD_W, drawingBox) : null),
-    [board?.nodes, board?.groups, board?.drawings]
+    () => (nodes ? rectsOf({ nodes, groups, drawings }, CARD_W, drawingBox) : null),
+    [nodes, groups, drawings]
   );
 
   return {

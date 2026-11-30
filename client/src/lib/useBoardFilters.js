@@ -25,14 +25,16 @@ export function useBoardFilters({ board }) {
     [filterStatus, filterTags, filterFav, search]
   );
 
+  // Theo từng mảng, không theo cả board (L-1): đổi tên board không lọc lại.
+  const nodes = board?.nodes, edges = board?.edges;
   const focusSet = useMemo(
-    () => (board ? focusNeighborhood(board.nodes, board.edges, focusId) : null),
-    [board?.nodes, board?.edges, focusId]
+    () => (nodes ? focusNeighborhood(nodes, edges, focusId) : null),
+    [nodes, edges, focusId]
   );
 
   const matches = useMemo(
-    () => (board ? board.nodes.filter(passesFilter).sort((a, b) => a.y - b.y || a.x - b.x) : EMPTY_ARRAY),
-    [board?.nodes, passesFilter]
+    () => (nodes ? nodes.filter(passesFilter).sort((a, b) => a.y - b.y || a.x - b.x) : EMPTY_ARRAY),
+    [nodes, passesFilter]
   );
 
   useEffect(() => { setMatchIdx(-1); }, [search]);

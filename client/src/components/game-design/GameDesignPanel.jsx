@@ -67,6 +67,7 @@ export default function GameDesignPanel({
     setPostLaunchReview(normalizePostLaunchReview(node.design?.postLaunchReview, nodes));
     setFollowUpTasks(normalizeFollowUpTasks(node.design?.followUpTasks, nodes));
     setDirty(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- nạp lại form khi đổi sang thẻ khác (node.id), không theo từng lần sửa nội dung thẻ: theo cả node thì gói board:update của người khác xoá chữ đang gõ (L-1).
   }, [node.id, nodes]);
 
   function save() {

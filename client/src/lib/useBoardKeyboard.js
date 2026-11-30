@@ -118,6 +118,7 @@ export function useBoardKeyboard({
     // không đụng tới thẻ/khung thì effect không chạy lại, và handler còn giữ
     // closure của lượt render cũ — Delete sẽ đọc một vùng chọn rỗng và không
     // xoá gì. Cùng lý do với mọi state khác trong hàm này.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deps là các STATE mà phím tắt đọc; các hàm (undo, nudgeSelection, createLinkedNode…) dựng lại mỗi lượt render, ghi vào thì listener gắn lại ở mọi lượt. Chúng được làm mới mỗi khi state ở đây đổi (L-1).
   }, [board, past, future, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, linkMode, colorMenu, badgeUI, edgeMenu, commentsFor, focusId, presentIndex, role, editingId, mode, placeTool]);
 
   function nudgeSelection(dx, dy) {
