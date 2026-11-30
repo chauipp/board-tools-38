@@ -120,18 +120,22 @@ export default function Calculator() {
     applyFieldChange(nextState);
   }
 
+  // Listener gắn một lần, gọi undo/redo của lượt render mới nhất qua ref.
+  const onKeyDownRef = useRef(null);
   useEffect(() => {
-    function onKeyDown(e) {
+    onKeyDownRef.current = function onKeyDown(e) {
       if (!e.ctrlKey && !e.metaKey) return;
       const key = e.key.toLowerCase();
       if (key !== "z" && key !== "y") return;
       e.preventDefault();
       if (key === "y" || (key === "z" && e.shiftKey)) redo(); else undo();
-    }
+    };
+  });
+  useEffect(() => {
+    const onKeyDown = (e) => onKeyDownRef.current?.(e);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- undo/redo dựng lại mỗi lượt render và chỉ đọc calc/past/future, đã có trong deps (L-1).
-  }, [calc, past, future]);
+  }, []);
 
   if (loadError) {
     return <LoadError code={loadError} />;

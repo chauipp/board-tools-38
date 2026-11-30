@@ -50,7 +50,17 @@ export default function GameDesignPanel({
   const panelRef = useRef(null);
   const template = gameDesignType(node.type);
 
+  // Nạp form từ thẻ khi đổi sang thẻ khác, và khi thẻ/board đổi lúc form chưa
+  // có gì sửa dở. Đang sửa dở (dirty) cùng một thẻ thì KHÔNG nạp lại: `nodes`
+  // là mảng mới sau mỗi lần board đổi (kể cả gói board:update của người khác),
+  // nạp lại lúc đó là xoá chữ đang gõ. Đọc dirty qua ref để bấm Lưu (dirty về
+  // false) không tự kích hoạt một lần nạp nữa.
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  const loadedIdRef = useRef(node.id);
   useEffect(() => {
+    if (dirtyRef.current && loadedIdRef.current === node.id) return;
+    loadedIdRef.current = node.id;
     setTitle(node.title);
     setDesc(node.desc || "");
     setDesign({ ...(node.design || {}) });
@@ -67,8 +77,7 @@ export default function GameDesignPanel({
     setPostLaunchReview(normalizePostLaunchReview(node.design?.postLaunchReview, nodes));
     setFollowUpTasks(normalizeFollowUpTasks(node.design?.followUpTasks, nodes));
     setDirty(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- nạp lại form khi đổi sang thẻ khác (node.id), không theo từng lần sửa nội dung thẻ: theo cả node thì gói board:update của người khác xoá chữ đang gõ (L-1).
-  }, [node.id, nodes]);
+  }, [node, nodes]);
 
   function save() {
     const nextCriteria = criteria.filter((item) => item.text.trim()).map((item) => ({ ...item, text: item.text.trim() }));

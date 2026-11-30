@@ -6,12 +6,18 @@ function cardTitle(node) { return node?.title || `Thẻ ${node?.id}`; }
 
 export default function GameDesignImpactPanel({ board, initialCardId, onOpenCard, onClose, outsideRef }) {
   // useMemo: không có thì board thiếu `nodes` cho ra một mảng MỚI mỗi lượt
-  // render, và effect bên dưới chạy lại ở mọi lượt (L-1).
+  // render, và nodeById bên dưới dựng lại ở mọi lượt (L-1).
   const boardNodes = board?.nodes;
   const nodes = useMemo(() => (Array.isArray(boardNodes) ? boardNodes : []), [boardNodes]);
-  const [cardId, setCardId] = useState(() => String(initialCardId ?? nodes[0]?.id ?? ""));
-  useEffect(() => { setCardId(String(initialCardId ?? nodes[0]?.id ?? "")); }, [initialCardId, nodes]);
   const nodeById = useMemo(() => new Map(nodes.map((node) => [String(node.id), node])), [nodes]);
+  // Thẻ người dùng chọn trong ô select. Chỉ đặt lại khi panel được mở cho một
+  // thẻ khác (initialCardId đổi), KHÔNG theo `nodes`: mảng đó mới sau mỗi lần
+  // board đổi, đặt lại theo nó là ô select nhảy về thẻ cũ giữa lúc đang xem.
+  // Thẻ đang chọn bị xoá thì rơi về thẻ đầu tiên.
+  const [pickedId, setPickedId] = useState(() => String(initialCardId ?? ""));
+  useEffect(() => { if (initialCardId != null) setPickedId(String(initialCardId)); }, [initialCardId]);
+  const cardId = nodeById.has(pickedId) ? pickedId : String(nodes[0]?.id ?? "");
+  const setCardId = setPickedId;
   const impact = useMemo(() => dependencyImpact(board, cardId), [board, cardId]);
   const open = (id) => onOpenCard(nodeById.get(String(id))?.id);
   return <section className="gd-panel gd-impact-panel" ref={outsideRef} aria-label="Dependency impact map">

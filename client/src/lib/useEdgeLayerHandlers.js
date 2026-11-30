@@ -31,9 +31,10 @@ export function useEdgeLayerHandlers({
     setSelectedDrawingIds(EMPTY_SET);
   }, [setColorMenu, setCommentsFor, setEdgeMenu, setDesignEditId, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds]);
 
-  // Các setter đều ổn định (useState; setDesignEditId theo controller của
-  // workspace, cố định suốt đời IdeaMap vì nó có key={boardId}): ghi vào deps
-  // không làm handler đổi định danh (L-1).
+  // Các setter useState ổn định; setDesignEditId đổi theo controller của
+  // workspace (useWorkspaceState: email, boardId, profile — profile đổi khi cửa
+  // sổ vượt một ngưỡng bề rộng). Ghi vào deps nên handler chỉ đổi định danh
+  // đúng lúc đó, và luôn gọi setter của controller hiện hành (L-1).
   const kind = board?.kind;
   const onEdgeContextMenu = useMemo(() => (e, id) => {
     e.preventDefault();
