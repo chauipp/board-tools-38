@@ -159,6 +159,30 @@ export async function run(log) {
   log(`bút vẽ: nét bị pointercancel → PUT thêm ${putsAfterCancelInk} (phải 0) · nét trọn vẹn → nét ${drawingsBeforeInk} → ${drawingsNow()} (phải +1)`);
   if (putsAfterCancelInk !== 0) throw new Error("nét bị pointercancel giữa chừng không được lưu");
   if (drawingsNow() !== drawingsBeforeInk + 1) throw new Error("vẽ một nét bằng bút phải lưu đúng 1 nét");
+
+  // ── 5b. R28-1: lòng bàn tay chạm xuống giữa nét bút. Mỗi loại con trỏ có
+  // con trỏ chính riêng, nên ngón tay này cũng isPrimary=true — vẫn phải bị bỏ
+  // qua: nét bút không bị đặt lại hay trộn điểm của ngón tay.
+  const xSpan = (d) => { const xs = d.pts.filter((_, i) => i % 2 === 0); return Math.max(...xs) - Math.min(...xs); };
+  const refSpan = xSpan(lastPut().drawings[lastPut().drawings.length - 1]);
+  const p3 = { pointerType: "pen", pointerId: 53 };
+  const palm = { pointerType: "touch", pointerId: 54, isPrimary: true };
+  const drawingsBeforePalm = drawingsNow();
+  await act(async () => {
+    pointer("pointerdown", 1500, 1300, capture, p3);
+    for (let i = 1; i <= 3; i++) pointer("pointermove", 1500 + i * 20, 1300 + i * 7, null, p3);
+    pointer("pointerdown", 300, 1300, capture, palm);
+    pointer("pointermove", 320, 1320, null, palm);
+    for (let i = 4; i <= 6; i++) pointer("pointermove", 1500 + i * 20, 1300 + i * 7, null, p3);
+    pointer("pointerup", 320, 1320, null, palm);
+    await wait(30);
+    pointer("pointerup", 1620, 1342, null, p3);
+    await wait(60);
+  });
+  const palmStroke = lastPut().drawings[lastPut().drawings.length - 1];
+  log(`bút vẽ + lòng bàn tay chạm giữa nét: nét ${drawingsBeforePalm} → ${drawingsNow()} (phải +1) · bề ngang nét ${xSpan(palmStroke)} (nét mẫu ${refSpan})`);
+  if (drawingsNow() !== drawingsBeforePalm + 1) throw new Error("lòng bàn tay chạm giữa nét bút: phải lưu đúng 1 nét");
+  if (Math.abs(xSpan(palmStroke) - refSpan) > 1) throw new Error("lòng bàn tay chạm giữa nét bút đã trộn/đặt lại nét (R28-1)");
   await act(async () => { press("v"); await wait(30); });
 
   // ── 6. Chuột vẫn chạy y như cũ sau tất cả những điều trên ─────────────────
@@ -172,6 +196,29 @@ export async function run(log) {
   });
   log(`chuột kéo thẻ 2 sau đó: x ${mx} → ${nodeX(2)}`);
   if (!near(nodeX(2) - mx, 50 / scale)) throw new Error("chuột không còn kéo được thẻ sau các cú kéo bằng bút/ngón tay");
+
+  // ── 7. R28-1: ngón tay (isPrimary=true) chạm nền giữa lúc chuột kéo thẻ: không
+  // mở lượt quét chọn, không bỏ chọn, cú kéo chuột vẫn đi tiếp.
+  const mx2 = nodeX(2);
+  const finger = { pointerType: "touch", pointerId: 71, isPrimary: true };
+  const viewport = document.querySelector(".viewport");
+  await act(async () => {
+    mouse("mousedown", 400, 100, card(2));
+    mouse("mousemove", 430, 100);
+    await wait(30);
+    pointer("pointerdown", 1200, 1200, viewport, finger);
+    pointer("pointermove", 1300, 1300, null, finger);
+    await wait(20);
+    pointer("pointerup", 1300, 1300, null, finger);
+    await wait(20);
+    mouse("mousemove", 460, 100);
+    await wait(30);
+    mouse("mouseup", 460, 100);
+    await wait(40);
+  });
+  log(`ngón tay chạm nền giữa cú kéo chuột: thẻ 2 x ${mx2} → ${nodeX(2)} · còn chọn: ${card(2).classList.contains("selected")} · khung quét: ${!!document.querySelector(".marquee, .selection-marquee")}`);
+  if (!near(nodeX(2) - mx2, 60 / scale)) throw new Error("ngón tay chạm nền đã cắt cú kéo chuột (R28-1)");
+  if (!card(2).classList.contains("selected")) throw new Error("ngón tay chạm nền giữa cú kéo chuột đã bỏ chọn thẻ (R28-1)");
 
   await act(async () => { root.unmount(); });
 }

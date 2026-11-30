@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { drawingsHitBy } from "./shape.js";
 import { isDragGesture } from "./multi-click.js";
 import { useInk } from "./useInk.js";
@@ -85,12 +85,36 @@ export function useViewportInput({
       && (el.classList.contains("ink-capture") || el.classList.contains("laser-capture"));
   }
 
-  // Bảng chỉ hiểu MỘT con trỏ mỗi lúc (không có pinch/xoay hai ngón): ngón tay
-  // thứ hai chạm xuống — giữa một cú kéo hay không — bị chặn ngay ở pha BẮT
-  // của .shell, trước khi tới bất kỳ handler nào bắt đầu một lượt kéo. Chuột
-  // luôn là con trỏ chính (isPrimary) nên không bao giờ bị chặn ở đây.
+  // Bảng chỉ hiểu MỘT con trỏ mỗi lúc (không có pinch/xoay hai ngón): con trỏ
+  // thứ hai chạm xuống bị chặn ngay ở pha BẮT của .shell, trước khi tới bất kỳ
+  // handler nào bắt đầu một lượt kéo hay một nét mực.
+  //
+  // Không dựa riêng vào `isPrimary` (R28-1): MỖI loại con trỏ có con trỏ chính
+  // riêng, nên lòng bàn tay chạm xuống giữa lúc bút đang vẽ (hay ngón tay giữa
+  // lúc chuột đang kéo) vẫn là isPrimary. Vì vậy nhớ pointerId đang giữ, bất kể
+  // loại: con trỏ khác chạm xuống khi nó chưa nhấc thì bị chặn. Cùng pointerId
+  // bấm thêm (chuột bấm nút thứ hai giữa cú kéo) vẫn đi qua như trước.
+  const activePointerRef = useRef(null);
+  useEffect(() => {
+    const release = (ev) => { if (ev.pointerId === activePointerRef.current) activePointerRef.current = null; };
+    // Mất focus cửa sổ có thể nuốt mất pointerup: đừng để con trỏ "ma" chặn mãi.
+    const reset = () => { activePointerRef.current = null; };
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", release, true);
+      window.removeEventListener("blur", reset);
+    };
+  }, []);
   function handleSecondaryPointerDownCapture(e) {
-    if (e.isPrimary === false) e.stopPropagation();
+    const active = activePointerRef.current;
+    if (e.isPrimary === false || (active != null && e.pointerId != null && e.pointerId !== active)) {
+      e.stopPropagation();
+      return;
+    }
+    if (e.pointerId != null) activePointerRef.current = e.pointerId;
   }
 
   // Ghi mốc ở pha BẮT (capture): nó chạy trước mọi handler con, nên một lớp phủ
