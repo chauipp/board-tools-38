@@ -140,6 +140,7 @@ globalThis.__hitAt = (el) => { hitTarget = el; };
 globalThis.__board = board;
 globalThis.__puts = [];
 globalThis.__uploads = [];
+globalThis.__gets = [];
 globalThis.__workspaceWrites = [];
 let workspaceState = SCENARIO === "workspace" ? { miniOpen: false, outlineOpen: true, inspector: { type: "tree", kind: "node", id: 1 }, camera: { x: 300, y: 200, scale: 1.2 } } : {};
 
@@ -165,7 +166,9 @@ globalThis.fetch = async (url, opts = {}) => {
     const file = opts.body.get("file");
     return json({ fileId: "99999999-8888-7777-6666-555555555555.png", name: file.name || "image.png", size: file.size });
   }
-  if (url.includes("/api/boards/b1") && method === "GET") return json(board);
+  // Đếm GET board: gói board:update dạng phần chênh lệch mốc làm client tải lại
+  // cả board (lib/remote-mirror.js) — kịch bản đếm được số lần đó.
+  if (url.includes("/api/boards/b1") && method === "GET") { globalThis.__gets.push(url); return json(board); }
   if (url.includes("/api/boards/b1") && method === "PUT") {
     const body = JSON.parse(opts.body);
     globalThis.__puts.push(body);

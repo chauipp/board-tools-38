@@ -94,7 +94,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `config.js` - loads `.env` once and checks required environment variables.
 - `app.js` - builds the Express app; API routers are mounted before static files.
 - `routes/` - `auth`, `calculator`, `boards`, `board-files`, `board-snapshots`, `board-members` (plus `workspace.js` at the root).
-- `realtime/` - Socket.IO handshake, presence, broadcasts, and the live ink / geometry / laser sanitizers.
+- `realtime/` - Socket.IO handshake, presence, broadcasts, and the live ink / geometry / laser sanitizers. `broadcast.js` + `board-state-cache.js`: `board:update` carries only the diff against the last broadcast state (full board when the server has no state at the exact previous `updatedAt`).
 - `validation/` - board payload and game-design validation (`board-payload.js` re-exports them).
 - `board-fields.js`, `board-templates.js`, `board-access.js`, `http.js` (`asyncRoute`) - shared server helpers.
 - `jobs/quota-cron.js` - PDF quota job.
@@ -104,6 +104,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 
 - `ink-kinds.js` - stroke/shape kinds; `game-design-limits.js` - game-design limits, relation ids and status lists. Edit these once; client and server both import them.
 - `board-files.js` - files attached to cards (PDFs and card images): allowed image types, size limit, fileId format, file URL.
+- `board-diff.js` - `board:update` diff format (compute/apply). Server computes it, client (`client/src/lib/remote-mirror.js`) applies it onto its mirror of the server board and re-fetches the full board on a version gap.
 - `board-fields.js` - board content fields. The server re-exports it (`server/board-fields.js`); the client only reads `MAX_RECENT_SAVE_IDS` from it (`client/src/lib/save-queue.js`).
 
 ## Deployment

@@ -173,7 +173,11 @@ function sameGeom(a, b) {
 // hết TTL lại về đúng chỗ. Đó chính là vòng vọng làm thẻ "giật đi giật lại giữa
 // hai vị trí". Chỉ người ĐANG THẬT SỰ kéo mới được phát; người nhận không bao
 // giờ phát lại, nên vòng lặp không thể hình thành.
-export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard) {
+//
+// `remoteMirror` (lib/remote-mirror.js): gói board:update đi qua gương để gói
+// dạng phần chênh được dựng lại thành board đầy đủ trước khi tới
+// handleBoardUpdate. Không truyền thì gói đi thẳng (chỉ hiểu gói đầy đủ).
+export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, remoteMirror = null) {
   const [geomOverlay, setGeomOverlay] = useState(EMPTY_MAP);
   const [textOverlay, setTextOverlay] = useState(EMPTY_MAP);
   const socketRef = useRef(socket);
@@ -260,9 +264,14 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
         return next;
       });
     }
-    function onBoardUpdate(incoming) {
+    function deliverBoard(incoming) {
       handleBoardUpdate(incoming, { boardRef, lastUpdatedAtRef, applyRemoteBoard, setGeomOverlay });
     }
+    function onBoardUpdate(incoming) {
+      if (remoteMirror) remoteMirror.receive(incoming);
+      else deliverBoard(incoming);
+    }
+    remoteMirror?.setDeliver(deliverBoard);
     socket.on("live:geom", onLiveGeom);
     socket.on("live:text", onLiveText);
     socket.on("board:update", onBoardUpdate);
@@ -270,12 +279,13 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
       socket.off("live:geom", onLiveGeom);
       socket.off("live:text", onLiveText);
       socket.off("board:update", onBoardUpdate);
+      remoteMirror?.setDeliver(null);
       // Mất kết nối thì mọi vị trí tạm của người khác thành vô nghĩa — xoá ngay
       // thay vì để chúng treo trên màn hình cho tới lúc hết hạn.
       setGeomOverlay(EMPTY_MAP);
       setTextOverlay(EMPTY_MAP);
     };
-  }, [socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, isLocallyDragged]);
+  }, [socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, isLocallyDragged, remoteMirror]);
 
   // Một interval duy nhất, và chỉ chạy khi thật sự có gì để dọn.
   const hasOverlay = geomOverlay.size > 0 || textOverlay.size > 0;
