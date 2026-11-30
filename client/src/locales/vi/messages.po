@@ -135,6 +135,10 @@ msgstr "Bấm để sửa màu — kéo thả vào thẻ / dây / badge để t�
 msgid "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 
+#: src/components/board/BoardHints.jsx:10
+msgid "Bấm nút Thêm ý tưởng (phím N) rồi bấm lên bảng để tạo ý tưởng đầu tiên."
+msgstr "Bấm nút Thêm ý tưởng (phím N) rồi bấm lên bảng để tạo ý tưởng đầu tiên."
+
 #. placeholder {0}: err.used
 #. placeholder {1}: err.limit
 #: src/lib/useNodeMedia.js:131
@@ -1032,10 +1036,6 @@ msgstr "Nhận thiết bị theo cách cuộn: touchpad thì lia bảng, nút l�
 #: src/components/board/EditDock.jsx:98
 msgid "Nhãn…"
 msgstr "Nhãn…"
-
-#: src/components/board/BoardHints.jsx:10
-msgid "Nhấp đúp vào khoảng trống để tạo ý tưởng đầu tiên."
-msgstr "Nhấp đúp vào khoảng trống để tạo ý tưởng đầu tiên."
 
 #: src/components/board/BoardTopBar.jsx:57
 msgid "Nhập JSON"

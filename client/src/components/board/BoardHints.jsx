@@ -7,7 +7,7 @@ export default function BoardHints({ board, focusSet, setFocusId }) {
     <>
       {board.nodes.length === 0 && (
         <div className="empty-hint">
-          <Trans>Nhấp đúp vào khoảng trống để tạo ý tưởng đầu tiên.</Trans><br />
+          <Trans>Bấm nút Thêm ý tưởng (phím N) rồi bấm lên bảng để tạo ý tưởng đầu tiên.</Trans><br />
           <Trans>Chuột trái kéo để bôi đen chọn thẻ, chuột phải kéo để lia sa bàn, cuộn để lia, giữ Ctrl/⌘ + cuộn để phóng to.</Trans>
         </div>
       )}
