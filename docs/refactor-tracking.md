@@ -9,12 +9,12 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-11-30 10:55, Claude)
+## Hiện trạng (cập nhật 2026-11-30 11:06, Claude)
 
-- **`main`:** `c242924` (merge #22). CI `main` sau #21 xanh (CI #80); sau #22 chưa xem.
-- **PR đang mở:** chưa có. R21-5 đã sửa trên nhánh `fix/r21-5-panel-reload` (từ `main` `c242924`), chưa push.
-- **Phát hiện còn mở:** R21-5 (P3, đã sửa trên nhánh, chưa push), M-2 (P3, chờ chủ dự án chọn).
-- **Sau R21-5:** mọi task trong plan refactor ✅ trừ 3.3 (chờ chủ dự án); còn M-2 và các việc ở **mục 3.1** (đều chờ chủ dự án quyết).
+- **`main`:** `59a5d6e` (merge #23). CI `main` sau #22 xanh (CI #82); sau #23 (CI #84) đang chạy lúc ghi.
+- **PR đang mở:** không có PR refactor nào.
+- **Phát hiện còn mở:** chỉ M-2 (P3, chờ chủ dự án chọn).
+- **Plan refactor:** mọi task ✅ trừ 3.3 (chờ chủ dự án). Việc còn lại đều ở **mục 3.1**, đều chờ chủ dự án quyết.
 
 Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 
@@ -68,6 +68,7 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#20](https://github.com/chauipp/board-tools-38/pull/20) | Tài liệu: ghi nhận merge #18, #19 | `a933b4b` | `main` | ✅ **Đã merge** `3465f0d` | — (CI `main` xanh, run 46329714708) |
 | [#21](https://github.com/chauipp/board-tools-38/pull/21) | Sửa L-1: 41 cảnh báo `exhaustive-deps`, kèm R21-1…R21-4 | `165cff8` | `main` | ✅ **Đã merge** `bcee037` | — L-1, R21-1…R21-4 đóng; R21-5, M-5 mở lúc merge, không chặn (PR riêng) |
 | [#22](https://github.com/chauipp/board-tools-38/pull/22) | Sửa M-5: 32 chuỗi Lingui thiếu, bước kiểm catalog trong `verify` | `82d16db` | `main` | ✅ **Đã merge** `c242924` | — M-5 đóng |
+| [#23](https://github.com/chauipp/board-tools-38/pull/23) | Sửa R21-5: panel Game flow, Balance giữ phần đang sửa | `3252722` | `main` | ✅ **Đã merge** `59a5d6e` | — R21-5 đóng (CI head #83 xanh) |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -96,7 +97,8 @@ Mọi merge đều là merge commit và mang tên tài khoản GitHub của ch�
 | #19 | 2026-11-30 07:28 · `aba74d3` | `6027809` | ✅ 46329097911 | CI head 46328568574; Codex xác nhận P-2 trước merge |
 | #20 | 2026-11-30 07:34 · `3465f0d` | `a933b4b` | ✅ 46329714708 | Chỉ tài liệu |
 | #21 | 2026-11-30 (trước 10:30) · `bcee037` | `165cff8` | ✅ CI #80 | Chủ dự án bấm; kiểm tay 6 ca trên build `165cff8` trước merge |
-| #22 | 2026-11-30 (trước 10:52) · `c242924` | `82d16db` | Chưa xem | Chủ dự án bấm |
+| #22 | 2026-11-30 (trước 10:52) · `c242924` | `82d16db` | ✅ CI #82 | Chủ dự án bấm |
+| #23 | 2026-11-30 (trước 11:04) · `59a5d6e` | `3252722` | CI #84 đang chạy lúc ghi | Chủ dự án bấm; CI head #83 xanh; chưa kiểm tay |
 
 Quy trình mỗi lần merge:
 1. Kiểm head, CI, mergeable trên GitHub.
@@ -187,7 +189,7 @@ Chi tiết cách sửa nằm trong commit message; bằng chứng test ở mục
 | Mã | PR | Mức | Nguồn | Vấn đề | Tiêu chí đóng | Trạng thái |
 |---|---|---|---|---|---|---|
 | M-2 | — (có sẵn) | P3 | Claude (kiểm tay) | Board trống ghi "Nhấp đúp vào khoảng trống để tạo ý tưởng", nhưng không có code tạo thẻ bằng nháy đúp (`components/board/BoardHints.jsx`). | Sửa gợi ý hoặc thêm tính năng. | Chờ chủ dự án chọn |
-| R21-5 | #21 (có sẵn) | P3 | Claude (review #21 lần hai) | `GameDesignFlowPanel` (dòng 56) và `GameDesignBalancePanel` (dòng 11) còn đúng mẫu của R21-1: effect nạp lại form theo `nodes` rồi `setDirty(false)`, nên board đổi (kể cả gói của người khác) xoá phần đang sửa dở. #21 chỉ sửa `GameDesignPanel`. Suy ra từ đọc code, chưa tái hiện. | Hai panel không nạp lại khi đang sửa dở; có kiểm chứng. Nên làm cùng cách với R21-4. | Mở. **Claude sửa `2e09079` trên nhánh `fix/r21-5-panel-reload` (từ `main` `c242924`; chưa push, chưa có PR):** hai panel không nạp lại khi đang sửa dở; Lưu dùng `mergeEditedKeys` (`lib/game-design-form.js`) chỉ ghi khoá mình đã sửa (playerLoop / progressionMap; metrics / curves), cùng khoá thì người lưu sau thắng. +3 test đơn vị; smoke `game-design-panels` thêm ca R21-5: đỏ khi bỏ bản sửa của từng panel, xanh sau sửa. `verify` đạt. Chưa kiểm tay. |
+| R21-5 | #21 (có sẵn) | P3 | Claude (review #21 lần hai) | `GameDesignFlowPanel` (dòng 56) và `GameDesignBalancePanel` (dòng 11) còn đúng mẫu của R21-1: effect nạp lại form theo `nodes` rồi `setDirty(false)`, nên board đổi (kể cả gói của người khác) xoá phần đang sửa dở. #21 chỉ sửa `GameDesignPanel`. Suy ra từ đọc code, chưa tái hiện. | Hai panel không nạp lại khi đang sửa dở; có kiểm chứng. Nên làm cùng cách với R21-4. | ✅ **Đóng**: `2e09079`, merge qua [#23](https://github.com/chauipp/board-tools-38/pull/23) (`59a5d6e`). **Claude sửa `2e09079` (nhánh `fix/r21-5-panel-reload` từ `main` `c242924`):** hai panel không nạp lại khi đang sửa dở; Lưu dùng `mergeEditedKeys` (`lib/game-design-form.js`) chỉ ghi khoá mình đã sửa (playerLoop / progressionMap; metrics / curves), cùng khoá thì người lưu sau thắng. +3 test đơn vị; smoke `game-design-panels` thêm ca R21-5: đỏ khi bỏ bản sửa của từng panel, xanh sau sửa. `verify` đạt. Chưa kiểm tay. |
 
 ### 4.2 Đã đóng
 
@@ -753,3 +755,10 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-11-30 10:50 | Claude | #22 | Xem head và CI của #22 | Head `82d16db`; so với `b871593` đã review chỉ khác `docs/refactor-tracking.md`. CI #81 trên PR #22 thành công (1m37s), xem bằng trình duyệt. Không còn gì chặn merge. Không sửa code; dòng này chưa commit |
 | 2026-11-30 10:55 | Chủ dự án | #22 | Merge #22; yêu cầu làm tiếp | `c242924` |
 | 2026-11-30 10:55 | Claude | — | Ghi nhận merge #22, đóng M-5; sửa R21-5 trên nhánh `fix/r21-5-panel-reload` từ `c242924` | Đổi mốc 10:55 (ghi nhầm) của hai dòng #22 thành 10:50 theo đồng hồ máy. R21-5: +3 test đơn vị, +1 ca smoke (đỏ khi bỏ bản sửa của từng panel). `npm run verify` exit 0: lint 0 cảnh báo, i18n khớp, client 945, build, 6 smoke, server 227. Chưa push, chưa có PR, chưa kiểm tay |
+| 2026-11-30 10:57 | Claude | R21-5 | Review `2e09079` trên `fix/r21-5-panel-reload` | Không có phát hiện. Đã đọc diff hai panel, `mergeEditedKeys` và đường Lưu (`saveGameDesignFlow`/`saveGameDesignBalance` luôn `store.commit`, nên form nạp lại sau Lưu). Chạy lại: 8 test `game-design-form`, smoke `game-design-panels`, eslint các file đổi, đều đạt. Không chạy lại `verify` đủ, chưa kiểm tay. Đề nghị push và mở PR. Không sửa code; dòng này chưa commit |
+| 2026-11-30 10:58 | Claude | R21-5 | Xem nhánh `fix/r21-5-panel-reload` trên GitHub | Nhánh chưa được push, chưa có PR và chưa có run CI nào. Chưa merge được. Dòng này chưa commit |
+| 2026-11-30 10:59 | Chủ dự án | #23 | Yêu cầu push và mở PR | — |
+| 2026-11-30 10:59 | Claude | #23 | Push `fix/r21-5-panel-reload` (`2e09079`, `3252722`), mở PR #23 qua trình duyệt | Base `main`. Tiêu đề lúc tạo bị GitHub lấy theo tên nhánh, đã sửa lại thành tiêu đề commit. Dòng này chưa commit: gộp vào commit tracker kế tiếp |
+| 2026-11-30 11:02 | Claude | #23 | Xem head và CI của #23 | Head `3252722`; so với `2e09079` đã review chỉ khác `docs/refactor-tracking.md`. CI #83 trên PR #23 thành công (1m42s), xem bằng trình duyệt. Không còn gì chặn merge; chưa kiểm tay trên app. Không sửa code; dòng này chưa commit |
+| 2026-11-30 11:04 | Chủ dự án | #23 | Merge #23 trên GitHub (giờ là lúc Claude fetch thấy) | `59a5d6e` trên `main` |
+| 2026-11-30 11:06 | Claude | #23 | Ghi nhận merge #23, đóng R21-5; xem CI `main` | CI #82 trên `c242924` (#22) xanh, 1m50s. CI #84 trên `59a5d6e` đang chạy lúc ghi. Tracker sửa trên nhánh `docs/tracker-23-merged` từ `origin/main` (gồm cả các dòng 10:57–11:02 chưa commit); `main` cục bộ lệch `origin/main` (8 commit cũ riêng), không đụng tới. `npm run verify` trên `59a5d6e` exit 0: lint, i18n khớp (346 chuỗi), client 945, build, 6 smoke, server 227. Không sửa code; chưa commit |
