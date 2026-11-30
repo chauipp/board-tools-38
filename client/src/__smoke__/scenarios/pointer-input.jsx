@@ -220,5 +220,27 @@ export async function run(log) {
   if (!near(nodeX(2) - mx2, 60 / scale)) throw new Error("ngón tay chạm nền đã cắt cú kéo chuột (R28-1)");
   if (!card(2).classList.contains("selected")) throw new Error("ngón tay chạm nền giữa cú kéo chuột đã bỏ chọn thẻ (R28-1)");
 
+  // ── 8. Trình duyệt nuốt mất pointerup của chuột (menu chuột phải trên ô
+  // nhập…): nhịp di kế tiếp với buttons = 0 phải bỏ chốt, để bút kéo được thẻ
+  // ngay, không phải chờ lần nhả chuột sau.
+  await act(async () => {
+    pointer("pointerdown", 400, 100, card(2), { button: 2 });
+    await wait(10);
+    // Không có pointerup. Chuột rê đi, không giữ nút nào.
+    pointer("pointermove", 700, 700, null, { buttons: 0 });
+    await wait(10);
+  });
+  const x3b = nodeX(3);
+  const penAfter = { pointerType: "pen", pointerId: 81 };
+  await act(async () => {
+    pointer("pointerdown", 100, 400, card(3), penAfter);
+    pointer("pointermove", 140, 400, null, penAfter);
+    await wait(30);
+    pointer("pointerup", 140, 400, null, penAfter);
+    await wait(40);
+  });
+  log(`pointerup của chuột bị nuốt, chuột rê với buttons=0, rồi bút kéo thẻ 3: x ${x3b} → ${nodeX(3)}`);
+  if (!near(nodeX(3) - x3b, 40 / scale)) throw new Error("mất pointerup của chuột: bút vẫn bị chặn sau khi chuột đã rê với buttons=0");
+
   await act(async () => { root.unmount(); });
 }

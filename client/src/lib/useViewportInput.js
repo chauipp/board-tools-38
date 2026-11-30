@@ -97,14 +97,20 @@ export function useViewportInput({
   const activePointerRef = useRef(null);
   useEffect(() => {
     const release = (ev) => { if (ev.pointerId === activePointerRef.current) activePointerRef.current = null; };
-    // Mất focus cửa sổ có thể nuốt mất pointerup: đừng để con trỏ "ma" chặn mãi.
+    // Trình duyệt có lúc nuốt mất pointerup (menu chuột phải mở trên ô nhập,
+    // thả chuột ngoài cửa sổ…). Con trỏ đang giữ mà di chuyển với `buttons`
+    // = 0 thì chắc chắn đã nhả: bỏ chốt, đừng chặn bút/cảm ứng tới lần nhả sau.
+    const releaseIfUp = (ev) => { if (ev.buttons === 0) release(ev); };
+    // Mất focus cửa sổ cũng có thể nuốt mất pointerup.
     const reset = () => { activePointerRef.current = null; };
     window.addEventListener("pointerup", release, true);
     window.addEventListener("pointercancel", release, true);
+    window.addEventListener("pointermove", releaseIfUp, true);
     window.addEventListener("blur", reset);
     return () => {
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointercancel", release, true);
+      window.removeEventListener("pointermove", releaseIfUp, true);
       window.removeEventListener("blur", reset);
     };
   }, []);
