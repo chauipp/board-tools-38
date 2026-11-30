@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
 
@@ -6,14 +7,15 @@ function newFollowUpTask() {
 }
 
 export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, onChange }) {
+  const { t } = useLingui();
   return (
     <ListEditor
-      title="Follow-up tasks"
+      title={t`Follow-up tasks`}
       count={tasks.filter((task) => !task.done).length}
       items={tasks}
-      itemLabel="Việc"
-      emptyText="Chưa có việc follow-up."
-      addLabel="Thêm việc"
+      itemLabel={t`Việc`}
+      emptyText={t`Chưa có việc follow-up.`}
+      addLabel={t`Thêm việc`}
       limit={20}
       newItem={newFollowUpTask}
       canEdit={canEdit}
@@ -22,21 +24,21 @@ export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, on
       onChange={onChange}
       renderItem={(task, patch) => <>
         <label className="gd-review-resolved">
-          <input type="checkbox" checked={task.done} disabled={!canEdit} onChange={(event) => patch({ done: event.target.checked })} /> Hoàn thành
+          <input type="checkbox" checked={task.done} disabled={!canEdit} onChange={(event) => patch({ done: event.target.checked })} /> <Trans>Hoàn thành</Trans>
         </label>
         <label>
-          Công việc
+          <Trans>Công việc</Trans>
           <input maxLength={4000} value={task.text} disabled={!canEdit} onChange={(event) => patch({ text: event.target.value })} />
         </label>
         <label>
-          Owner
+          <Trans>Owner</Trans>
           <input maxLength={4000} value={task.owner} disabled={!canEdit} onChange={(event) => patch({ owner: event.target.value })} />
         </label>
         <label>
-          Deadline
+          <Trans>Deadline</Trans>
           <input type="date" value={task.deadline} disabled={!canEdit} onChange={(event) => patch({ deadline: event.target.value })} />
         </label>
-        <RelatedCards value={task.cardIds} nodes={nodes} canEdit={canEdit} onChange={(cardIds) => patch({ cardIds })} label="Thẻ liên quan" />
+        <RelatedCards value={task.cardIds} nodes={nodes} canEdit={canEdit} onChange={(cardIds) => patch({ cardIds })} label={t`Thẻ liên quan`} />
       </>}
     />
   );

@@ -5,6 +5,12 @@ import { act } from "react-dom/test-utils";
 import GameDesignFlowPanel from "../../components/GameDesignFlowPanel.jsx";
 import GameDesignPanel from "../../components/GameDesignPanel.jsx";
 import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx";
+import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
+import { I18nProvider } from "@lingui/react";
+import { i18n, activateLocale } from "../../lib/i18n.js";
+
+// Các panel dùng Lingui (task 3.3) nên phải nằm trong I18nProvider như ở app.
+const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
 
 export async function run(log) {
   // Game Flow là inspector cấp board, nên thử riêng phần form: thêm một bước
@@ -14,7 +20,7 @@ export async function run(log) {
   const flowRoot = createRoot(flowHost);
   let savedFlow = null;
   await act(async () => {
-    flowRoot.render(<GameDesignFlowPanel flow={null} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(flow) => { savedFlow = flow; }} onClose={() => {}} />);
+    flowRoot.render(withI18n(<GameDesignFlowPanel flow={null} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(flow) => { savedFlow = flow; }} onClose={() => {}} />));
   });
   const flowAdd = flowHost.querySelector(".gd-flow-add");
   await act(async () => { flowAdd.click(); });
@@ -40,7 +46,7 @@ export async function run(log) {
   document.body.append(viewerHost);
   const viewerRoot = createRoot(viewerHost);
   await act(async () => {
-    viewerRoot.render(<GameDesignFlowPanel flow={savedFlow} nodes={[{ id: 1, title: "Dash" }]} canEdit={false} onSave={() => { throw new Error("viewer không được lưu Game Flow"); }} onClose={() => {}} />);
+    viewerRoot.render(withI18n(<GameDesignFlowPanel flow={savedFlow} nodes={[{ id: 1, title: "Dash" }]} canEdit={false} onSave={() => { throw new Error("viewer không được lưu Game Flow"); }} onClose={() => {}} />));
   });
   if (!viewerHost.querySelector("input")?.disabled || viewerHost.querySelector(".gd-flow-add, .gd-save, .gd-journey-remove")) {
     throw new Error("viewer Game Flow còn control chỉnh sửa");
@@ -59,9 +65,9 @@ export async function run(log) {
     progressionMap: Array.from({ length: steps }, (_, i) => ({ id: "p" + i, title: "Mốc " + (i + 1), objective: "", unlocks: "", description: "", emotion: "", cardIds: [] }))
   });
   const capAdds = () => Array.from(capHost.querySelectorAll(".gd-flow-add"));
-  await act(async () => { capRoot.render(<GameDesignFlowPanel flow={fullFlow(19, 29)} nodes={[]} canEdit onSave={() => {}} onClose={() => {}} />); });
+  await act(async () => { capRoot.render(withI18n(<GameDesignFlowPanel flow={fullFlow(19, 29)} nodes={[]} canEdit onSave={() => {}} onClose={() => {}} />)); });
   if (capAdds().length !== 2 || capAdds().some((b) => b.disabled)) throw new Error("dưới trần mà nút thêm Game Flow đã bị tắt");
-  await act(async () => { capRoot.render(<GameDesignFlowPanel flow={fullFlow(20, 30)} nodes={[]} canEdit onSave={() => {}} onClose={() => {}} />); });
+  await act(async () => { capRoot.render(withI18n(<GameDesignFlowPanel flow={fullFlow(20, 30)} nodes={[]} canEdit onSave={() => {}} onClose={() => {}} />)); });
   if (!capAdds().every((b) => b.disabled)) throw new Error("đủ 20 bước / 30 mốc mà nút thêm Game Flow vẫn bấm được");
   log("Game flow: nút thêm tắt đúng ở trần 20 bước / 30 mốc");
   await act(async () => { capRoot.unmount(); });
@@ -76,7 +82,7 @@ export async function run(log) {
   const detailNode = { id: "detail-card", title: "Dash", desc: "", type: "mechanic", design: {} };
   let savedDetails = null;
   await act(async () => {
-    detailsRoot.render(<GameDesignPanel node={detailNode} nodes={[detailNode]} canEdit onSave={(next) => { savedDetails = next; }} onClose={() => {}} />);
+    detailsRoot.render(withI18n(<GameDesignPanel node={detailNode} nodes={[detailNode]} canEdit onSave={(next) => { savedDetails = next; }} onClose={() => {}} />));
   });
   const detailAdd = Array.from(detailsHost.querySelectorAll(".gd-detail-add")).find((button) => button.textContent.includes("ví dụ"));
   await act(async () => { detailAdd.click(); });
@@ -110,7 +116,7 @@ export async function run(log) {
   document.body.append(detailViewerHost);
   const detailViewerRoot = createRoot(detailViewerHost);
   await act(async () => {
-    detailViewerRoot.render(<GameDesignPanel node={savedDetails} nodes={[savedDetails]} canEdit={false} onSave={() => { throw new Error("viewer không được lưu details"); }} onClose={() => {}} />);
+    detailViewerRoot.render(withI18n(<GameDesignPanel node={savedDetails} nodes={[savedDetails]} canEdit={false} onSave={() => { throw new Error("viewer không được lưu details"); }} onClose={() => {}} />));
   });
   await act(async () => { detailViewerHost.querySelector(".gd-detail-collapse").click(); });
   // "Mở Balance" mượn class .gd-detail-add cho giống nút nhưng chỉ là điều
@@ -138,7 +144,7 @@ export async function run(log) {
   document.body.append(reloadHost);
   const reloadRoot = createRoot(reloadHost);
   let reloadSaved = null;
-  const renderFlow = (flow) => reloadRoot.render(<GameDesignFlowPanel flow={flow} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { reloadSaved = next; }} onClose={() => {}} />);
+  const renderFlow = (flow) => reloadRoot.render(withI18n(<GameDesignFlowPanel flow={flow} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { reloadSaved = next; }} onClose={() => {}} />));
   await act(async () => { renderFlow(flow0); });
   const loopTitle = () => reloadHost.querySelector(".gd-flow-item input");
   await act(async () => { setInput(loopTitle(), "Đánh mạnh"); });
@@ -158,7 +164,7 @@ export async function run(log) {
   document.body.append(balanceHost);
   const balanceRoot = createRoot(balanceHost);
   let balanceSaved = null;
-  const renderBalance = (balance) => balanceRoot.render(<GameDesignBalancePanel balance={balance} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { balanceSaved = next; }} onClose={() => {}} />);
+  const renderBalance = (balance) => balanceRoot.render(withI18n(<GameDesignBalancePanel balance={balance} nodes={[{ id: 1, title: "Dash" }]} canEdit onSave={(next) => { balanceSaved = next; }} onClose={() => {}} />));
   await act(async () => { renderBalance(balance0); });
   const nameInput = () => Array.from(balanceHost.querySelectorAll(".gd-detail-item input")).find((el) => el.value === "HP" || el.value === "HP mới");
   await act(async () => { setInput(nameInput(), "HP mới"); });
@@ -172,6 +178,39 @@ export async function run(log) {
   await act(async () => { balanceRoot.unmount(); });
   balanceHost.remove();
   log("R21-5: Game flow, Balance giữ phần đang sửa khi board đổi; Lưu giữ phần người khác vừa sửa");
+
+  // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
+  // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi
+  // công thức Balance) phải ra tiếng Anh, rồi trả về `vi` thì đúng chữ cũ.
+  const localeHost = document.createElement("div");
+  document.body.append(localeHost);
+  const localeRoot = createRoot(localeHost);
+  const localeNode = { id: 7, title: "", desc: "", type: "mechanic", design: {} };
+  const brokenBalance = { metrics: [{ id: "x", key: "x", name: "X", value: "", min: "", max: "", unit: "", formula: "(1", cardIds: [] }], curves: [] };
+  const renderLocale = () => localeRoot.render(withI18n(<>
+    <GameDesignPanel node={localeNode} nodes={[localeNode]} canEdit onSave={() => {}} onClose={() => {}} />
+    <GameDesignBalancePanel balance={brokenBalance} nodes={[]} canEdit onSave={() => {}} onClose={() => {}} />
+    <BoardSnapshotsPanel snapshots={[]} loading={false} canEdit onCreate={() => {}} onRestore={() => {}} onClose={() => {}} />
+  </>));
+  const startLocale = i18n.locale;
+  const expectText = (label, pairs) => {
+    const text = localeHost.textContent;
+    const missing = pairs.filter((s) => !text.includes(s));
+    if (missing.length) throw new Error(`i18n ${label}: thiếu ${JSON.stringify(missing)}`);
+  };
+  try {
+    await act(async () => { activateLocale("en"); renderLocale(); });
+    expectText("en", ["Design details", "Mechanic / System", "Player goal", "Save details", "Examples", "+ Add example", "Mismatched parentheses.", "Save Balance sheet", "Create snapshot"]);
+    if (/Chi tiết thiết kế|Lưu chi tiết|Ngoặc không khớp|Tạo snapshot/.test(localeHost.textContent)) throw new Error("i18n en: panel Game Design còn chữ tiếng Việt");
+    if (localeHost.querySelector(".gd-add-criterion")?.textContent.trim() !== "+ Add criterion") throw new Error("i18n en: nút thêm tiêu chí chưa dịch");
+    await act(async () => { activateLocale("vi"); });
+    expectText("vi", ["Chi tiết thiết kế", "Mechanic / System", "Mục tiêu người chơi", "Lưu chi tiết", "Examples", "+ Thêm ví dụ", "Ngoặc không khớp.", "Lưu Balance sheet", "Tạo snapshot"]);
+  } finally {
+    await act(async () => { activateLocale(startLocale); });
+  }
+  log("i18n: panel Game Design hiện tiếng Anh khi bật en, về đúng chữ tiếng Việt khi bật lại vi");
+  await act(async () => { localeRoot.unmount(); });
+  localeHost.remove();
 
   return true;
 }

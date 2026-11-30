@@ -1,36 +1,38 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CollapsibleSection } from "./ListEditor.jsx";
 
 export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange }) {
+  const { t } = useLingui();
   const change = (patch) => onChange({ ...liveOps, ...patch });
   return (
-    <CollapsibleSection className="gd-live-ops-section" title="Live tuning & rollout" collapsed={collapsed} onToggle={onToggle}>
+    <CollapsibleSection className="gd-live-ops-section" title={t`Live tuning & rollout`} collapsed={collapsed} onToggle={onToggle}>
       <label>
-        Tuning notes
+        <Trans>Tuning notes</Trans>
         <textarea
           rows={3}
           maxLength={4000}
           value={liveOps.tuningNotes}
           disabled={!canEdit}
-          placeholder="Thay đổi cân bằng hoặc vận hành sẽ lên live…"
+          placeholder={t`Thay đổi cân bằng hoặc vận hành sẽ lên live…`}
           onChange={(event) => change({ tuningNotes: event.target.value })}
         />
       </label>
       <label>
-        Version / build
-        <input maxLength={4000} value={liveOps.version} disabled={!canEdit} placeholder="Ví dụ: 1.4.0" onChange={(event) => change({ version: event.target.value })} />
+        <Trans>Version / build</Trans>
+        <input maxLength={4000} value={liveOps.version} disabled={!canEdit} placeholder={t`Ví dụ: 1.4.0`} onChange={(event) => change({ version: event.target.value })} />
       </label>
       <label>
-        Feature flag
+        <Trans>Feature flag</Trans>
         <input
           maxLength={4000}
           value={liveOps.featureFlag}
           disabled={!canEdit}
-          placeholder="Ví dụ: dash_cooldown_v2"
+          placeholder={t`Ví dụ: dash_cooldown_v2`}
           onChange={(event) => change({ featureFlag: event.target.value })}
         />
       </label>
       <label>
-        Rollout (%)
+        <Trans>Rollout (%)</Trans>
         <input
           inputMode="numeric"
           maxLength={3}
@@ -41,33 +43,33 @@ export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange
         />
       </label>
       <label>
-        Audience / segment
+        <Trans>Audience / segment</Trans>
         <input
           maxLength={4000}
           value={liveOps.audience}
           disabled={!canEdit}
-          placeholder="Ví dụ: Người chơi mới"
+          placeholder={t`Ví dụ: Người chơi mới`}
           onChange={(event) => change({ audience: event.target.value })}
         />
       </label>
       <label>
-        Trạng thái
+        <Trans>Trạng thái</Trans>
         <select value={liveOps.status} disabled={!canEdit} onChange={(event) => change({ status: event.target.value })}>
-          <option value="planned">Planned</option>
-          <option value="running">Running</option>
-          <option value="paused">Paused</option>
-          <option value="full">Full rollout</option>
-          <option value="rolled-back">Rolled back</option>
+          <option value="planned">{t`Planned`}</option>
+          <option value="running">{t`Running`}</option>
+          <option value="paused">{t`Paused`}</option>
+          <option value="full">{t`Full rollout`}</option>
+          <option value="rolled-back">{t`Rolled back`}</option>
         </select>
       </label>
       <label>
-        Rollback plan
+        <Trans>Rollback plan</Trans>
         <textarea
           rows={2}
           maxLength={4000}
           value={liveOps.rollbackPlan}
           disabled={!canEdit}
-          placeholder="Điều kiện dừng và cách quay lại an toàn…"
+          placeholder={t`Điều kiện dừng và cách quay lại an toàn…`}
           onChange={(event) => change({ rollbackPlan: event.target.value })}
         />
       </label>

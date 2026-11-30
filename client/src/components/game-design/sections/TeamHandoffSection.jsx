@@ -1,43 +1,48 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { TEAM_HANDOFF_TEAMS } from "../../../lib/game-design.js";
+import { TEAM_LABELS, label } from "../labels.js";
 import { CollapsibleSection } from "./ListEditor.jsx";
 
-const HANDOFF_STATUS_LABELS = { draft: "Bản nháp", ready: "Sẵn sàng bàn giao", "handed-off": "Đã bàn giao" };
+const HANDOFF_STATUS_LABELS = { draft: msg`Bản nháp`, ready: msg`Sẵn sàng bàn giao`, "handed-off": msg`Đã bàn giao` };
 const ASSET_HANDOFF_FIELDS = [
-  ["brief", "Brief"],
-  ["requirements", "Asset requirements"],
-  ["references", "Reference"],
-  ["format", "Format"],
-  ["naming", "Naming convention"]
+  ["brief", msg`Brief`],
+  ["requirements", msg`Asset requirements`],
+  ["references", msg`Reference`],
+  ["format", msg`Format`],
+  ["naming", msg`Naming convention`]
 ];
 
 export function TeamHandoffSection({ handoff, canEdit, collapsed, onToggle, onChange }) {
+  const { t, i18n } = useLingui();
+  const DEV_FIELDS = [["notes", t`Ghi chú bàn giao`]];
   function replace(team, patch) { onChange({ ...handoff, [team.id]: { ...handoff[team.id], ...patch } }); }
   return (
-    <CollapsibleSection className="gd-team-handoff" bodyClassName="gd-team-handoff-list" title="Team handoff" collapsed={collapsed} onToggle={onToggle}>
-      <p className="gd-detail-empty">Brief riêng cho từng team. Chọn “Đã bàn giao” sau khi bạn đã gửi tài liệu.</p>
+    <CollapsibleSection className="gd-team-handoff" bodyClassName="gd-team-handoff-list" title={t`Team handoff`} collapsed={collapsed} onToggle={onToggle}>
+      <p className="gd-detail-empty"><Trans>Brief riêng cho từng team. Chọn “Đã bàn giao” sau khi bạn đã gửi tài liệu.</Trans></p>
       {TEAM_HANDOFF_TEAMS.map((team) => {
         const item = handoff[team.id];
-        const fields = team.id === "dev" ? [["notes", "Ghi chú bàn giao"]] : ASSET_HANDOFF_FIELDS;
+        const fields = team.id === "dev" ? DEV_FIELDS : ASSET_HANDOFF_FIELDS.map(([field, text]) => [field, i18n._(text)]);
         return (
           <article className="gd-team-handoff-item" key={team.id}>
             <div className="gd-team-handoff-head">
-              <strong>{team.label}</strong>
-              <span className={`gd-handoff-status status-${item.status}`}>{HANDOFF_STATUS_LABELS[item.status]}</span>
+              <strong>{label(i18n, TEAM_LABELS, team.id, team.label)}</strong>
+              <span className={`gd-handoff-status status-${item.status}`}>{HANDOFF_STATUS_LABELS[item.status] && i18n._(HANDOFF_STATUS_LABELS[item.status])}</span>
             </div>
             <label>
-              Trạng thái
+              <Trans>Trạng thái</Trans>
               <select value={item.status} disabled={!canEdit} onChange={(event) => replace(team, { status: event.target.value })}>
-                <option value="draft">Bản nháp</option>
-                <option value="ready">Sẵn sàng bàn giao</option>
-                <option value="handed-off">Đã bàn giao</option>
+                <option value="draft">{t`Bản nháp`}</option>
+                <option value="ready">{t`Sẵn sàng bàn giao`}</option>
+                <option value="handed-off">{t`Đã bàn giao`}</option>
               </select>
             </label>
             <label>
-              Người nhận
+              <Trans>Người nhận</Trans>
               <input maxLength={4000} value={item.owner} disabled={!canEdit} onChange={(event) => replace(team, { owner: event.target.value })} />
             </label>
             <label>
-              Ngày bàn giao
+              <Trans>Ngày bàn giao</Trans>
               <input
                 maxLength={4000}
                 value={item.handedOffAt}
@@ -46,9 +51,9 @@ export function TeamHandoffSection({ handoff, canEdit, collapsed, onToggle, onCh
                 onChange={(event) => replace(team, { handedOffAt: event.target.value })}
               />
             </label>
-            {fields.map(([field, label]) => (
+            {fields.map(([field, fieldLabel]) => (
               <label key={field}>
-                {label}
+                {fieldLabel}
                 <textarea rows={2} maxLength={4000} value={item[field]} disabled={!canEdit} onChange={(event) => replace(team, { [field]: event.target.value })} />
               </label>
             ))}

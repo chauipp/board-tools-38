@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_REPORTS, exportVersion, gameDesignReport, gameDesignReportNodeIds } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
+import { REPORT_DESCRIPTIONS, REPORT_LABELS, label } from "./labels.js";
 
 export default function GameDesignReportsPanel({ board, boardName, onClose, outsideRef }) {
+  const { t, i18n } = useLingui();
   const [reportId, setReportId] = useState("gdd");
   const [copied, setCopied] = useState(false);
   const report = GAME_DESIGN_REPORTS.find((item) => item.id === reportId) || GAME_DESIGN_REPORTS[0];
@@ -28,15 +31,15 @@ export default function GameDesignReportsPanel({ board, boardName, onClose, outs
   }
 
   return <section className="gd-handoff-panel gd-reports-panel">
-    <div className="gd-panel-head"><div><span className="gd-kicker">Documents</span><h2>Report Center</h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label="Đóng Reports">×</button></div>
-    <p className="gd-handoff-help">Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <code>{version}</code></p>
-    <label>Loại report
+    <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Documents</Trans></span><h2><Trans>Report Center</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Reports`}>×</button></div>
+    <p className="gd-handoff-help"><Trans>Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <code>{version}</code></Trans></p>
+    <label><Trans>Loại report</Trans>
       <select value={reportId} onChange={(event) => { setReportId(event.target.value); setCopied(false); }}>
-        {GAME_DESIGN_REPORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        {GAME_DESIGN_REPORTS.map((item) => <option key={item.id} value={item.id}>{label(i18n, REPORT_LABELS, item.id, item.label)}</option>)}
       </select>
     </label>
-    <p className="gd-handoff-help">{report.description} Phạm vi: <strong>{count}</strong> card.</p>
-    <label>Preview Markdown<textarea className="gd-handoff-preview" value={markdown} readOnly rows={16} /></label>
-    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}>Xuất Markdown</button><button className="btn ghost" type="button" onClick={copy}>{copied ? "Đã sao chép" : "Sao chép Markdown"}</button></div>
+    <p className="gd-handoff-help">{label(i18n, REPORT_DESCRIPTIONS, report.id, report.description)} <Trans>Phạm vi: <strong>{count}</strong> card.</Trans></p>
+    <label><Trans>Preview Markdown</Trans><textarea className="gd-handoff-preview" value={markdown} readOnly rows={16} /></label>
+    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}><Trans>Xuất Markdown</Trans></button><button className="btn ghost" type="button" onClick={copy}>{copied ? t`Đã sao chép` : t`Sao chép Markdown`}</button></div>
   </section>;
 }

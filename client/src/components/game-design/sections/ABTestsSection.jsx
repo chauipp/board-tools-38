@@ -1,12 +1,14 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 
 const AB_TEST_FIELDS = [
-  ["hypothesis", "Giả thuyết", "textarea"],
-  ["control", "Control", "input"],
-  ["variant", "Variant", "input"],
-  ["primaryMetric", "Primary metric", "input"],
-  ["successCriteria", "Tiêu chí thành công", "textarea"],
-  ["segment", "Phân khúc người chơi", "input"]
+  ["hypothesis", msg`Giả thuyết`, "textarea"],
+  ["control", msg`Control`, "input"],
+  ["variant", msg`Variant`, "input"],
+  ["primaryMetric", msg`Primary metric`, "input"],
+  ["successCriteria", msg`Tiêu chí thành công`, "textarea"],
+  ["segment", msg`Phân khúc người chơi`, "input"]
 ];
 
 function newABTest() {
@@ -17,14 +19,15 @@ function newABTest() {
 }
 
 export function ABTestsSection({ tests, canEdit, collapsed, onToggle, onChange }) {
+  const { t } = useLingui();
   return (
     <ListEditor
       className="gd-ab-tests-section"
-      title="A/B test hypotheses"
+      title={t`A/B test hypotheses`}
       items={tests}
-      itemLabel="A/B test"
-      emptyText="Chưa có giả thuyết A/B test."
-      addLabel="Thêm hypothesis"
+      itemLabel={t`A/B test`}
+      emptyText={t`Chưa có giả thuyết A/B test.`}
+      addLabel={t`Thêm hypothesis`}
       limit={20}
       newItem={newABTest}
       canEdit={canEdit}
@@ -34,12 +37,12 @@ export function ABTestsSection({ tests, canEdit, collapsed, onToggle, onChange }
       renderItem={(item, patch) => <>
         <ItemFields fields={AB_TEST_FIELDS} item={item} canEdit={canEdit} onPatch={patch} />
         <label>
-          Trạng thái
+          <Trans>Trạng thái</Trans>
           <select value={item.status} disabled={!canEdit} onChange={(event) => patch({ status: event.target.value })}>
-            <option value="draft">Draft</option>
-            <option value="running">Running</option>
-            <option value="concluded">Concluded</option>
-            <option value="rejected">Rejected</option>
+            <option value="draft">{t`Draft`}</option>
+            <option value="running">{t`Running`}</option>
+            <option value="concluded">{t`Concluded`}</option>
+            <option value="rejected">{t`Rejected`}</option>
           </select>
         </label>
       </>}
