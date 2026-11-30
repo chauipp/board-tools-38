@@ -2,10 +2,10 @@
 //
 // - rules-of-hooks: error. Gọi hook có điều kiện là lỗi thật (IdeaMap có nhánh
 //   `if (!board) return` ở giữa — xem các ghi chú "phải khai ở đây").
-// - exhaustive-deps: warn. Code đã có sẵn các `eslint-disable-line
-//   react-hooks/exhaustive-deps` có chủ đích. Mỗi cảnh báo còn lại là một thay
-//   đổi hành vi tiềm ẩn nếu "sửa" theo gợi ý, nên xử lý từng cái riêng, KHÔNG
-//   sửa hàng loạt (plan refactor, task 7.1).
+// - exhaustive-deps: warn. Từ L-1 (2026-11-30) code không còn cảnh báo nào:
+//   chỗ cố ý thiếu deps đều có `eslint-disable-next-line` kèm lý do. Cảnh báo
+//   MỚI là một thay đổi hành vi tiềm ẩn nếu "sửa" theo gợi ý, nên xử lý từng
+//   cái riêng, KHÔNG sửa hàng loạt (plan refactor, task 7.1).
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
