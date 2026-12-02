@@ -1740,6 +1740,31 @@ export async function run(log) {
     await new Promise((r) => setTimeout(r, 20));
   });
 
+  // U-8: gõ nhãn rồi bấm ra ngoài (không Enter) cũng phải lưu nhãn. Menu bị
+  // gỡ ngay lúc pointerdown, trước khi ô nhập kịp mất focus, nên onBlur không
+  // bao giờ chạy và nhãn vừa gõ mất.
+  await act(async () => {
+    edgeHit.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, clientX: 400, clientY: 400, button: 2 }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  const u8Input = document.querySelector(".edge-menu input.be-name");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(u8Input, "nhãn U-8");
+    u8Input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  await act(async () => {
+    document.querySelector(".viewport").dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, clientX: 900, clientY: 700, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" }));
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u8Label = Array.from(document.querySelectorAll(".edge-layer .edge-label")).some((el) => el.textContent === "nhãn U-8");
+  log(`U-8: gõ nhãn rồi bấm ra ngoài: menu ${document.querySelector(".edge-menu") ? "còn mở" : "đã đóng"} · nhãn ${u8Label ? "đã lưu" : "MẤT"}`);
+  if (document.querySelector(".edge-menu")) throw new Error("U-8: bấm ra ngoài không đóng menu dây");
+  if (!u8Label) throw new Error("U-8: gõ nhãn dây rồi bấm ra ngoài thì nhãn mất");
+  await act(async () => {
+    document.querySelector(".viewport").dispatchEvent(new window.PointerEvent("pointerup", { bubbles: true, clientX: 900, clientY: 700, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+
   // ── Bản đồ thu nhỏ ──────────────────────────────────────────────────────
   // Thứ chỉ dựng cả app lên mới thấy: ô "đang xem ở đây" có bám theo camera
   // không, và bấm vào bản đồ có dời camera mà KHÔNG đổi mức phóng, KHÔNG lưu

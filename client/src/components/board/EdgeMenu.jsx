@@ -9,7 +9,15 @@ export default function EdgeMenu({ x, y, edge, onStyleToggle, onArrowToggle, onR
   const { t } = useLingui();
   const ref = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
-  useCloseOnOutside(ref, onClose);
+  const labelRef = useRef(null);
+  // Đóng menu (bấm ra ngoài, Esc) thì lưu nhãn đang gõ (U-8). Không trông vào
+  // onBlur được: menu bị gỡ ngay lúc pointerdown, trước khi ô nhập mất focus,
+  // và React không chạy onBlur cho phần tử đang bị gỡ.
+  function closeMenu() {
+    if (labelRef.current) commitLabel(labelRef.current.value);
+    onClose();
+  }
+  useCloseOnOutside(ref, closeMenu);
 
   // Guard against a redundant second commit: Enter commits immediately, and a
   // later blur (e.g. clicking elsewhere) would otherwise push the same value
@@ -28,6 +36,7 @@ export default function EdgeMenu({ x, y, edge, onStyleToggle, onArrowToggle, onR
   return (
     <div className="badge-editor edge-menu" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()}>
       <input
+        ref={labelRef}
         className="be-name"
         type="text"
         autoFocus
