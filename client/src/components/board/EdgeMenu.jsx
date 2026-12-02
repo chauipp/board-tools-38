@@ -17,7 +17,7 @@ export default function EdgeMenu({ x, y, edge, onStyleToggle, onArrowToggle, onR
     if (labelRef.current) commitLabel(labelRef.current.value);
     onClose();
   }
-  useCloseOnOutside(ref, closeMenu);
+  useCloseOnOutside(ref, closeMenu, { capture: true });
 
   // Guard against a redundant second commit: Enter commits immediately, and a
   // later blur (e.g. clicking elsewhere) would otherwise push the same value

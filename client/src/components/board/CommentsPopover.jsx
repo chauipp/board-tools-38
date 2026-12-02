@@ -7,7 +7,7 @@ export default function CommentsPopover({ x, y, comments, onAdd, onDelete, onClo
   const { t } = useLingui();
   const ref = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
-  useCloseOnOutside(ref, onClose);
+  useCloseOnOutside(ref, onClose, { capture: true });
   const [text, setText] = useState("");
 
   function timeAgo(iso) {

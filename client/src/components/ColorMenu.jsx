@@ -31,7 +31,7 @@ export default function ColorMenu({ x, y, color, count = 1, kind = "card", onPic
   const { t } = useLingui();
   const ref = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
-  useCloseOnOutside(ref, onClose);
+  useCloseOnOutside(ref, onClose, { capture: true });
 
   // Bản sao của bảng nhãn trong ToolOptions.jsx — xem ghi chú ở đó về lý do
   // không gom chung vào lib.

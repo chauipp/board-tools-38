@@ -10,7 +10,7 @@ export default function BadgeEditor({ x, y, initialName, initialColor, submitLab
   const [color, setColor] = useState(initialColor || BADGE_PALETTE[0]);
   const ref = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
-  useCloseOnOutside(ref, onClose);
+  useCloseOnOutside(ref, onClose, { capture: true });
 
   function submit() {
     const trimmed = name.trim();

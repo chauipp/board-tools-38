@@ -8,7 +8,7 @@ export default function PaletteEditor({ x, y, hex, onPick, onDelete, onClose }) 
   const ref = useRef(null);
   const inputRef = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
-  useCloseOnOutside(ref, onClose);
+  useCloseOnOutside(ref, onClose, { capture: true });
 
   // Listener "change" thật, không dùng onChange của React: React map onChange
   // của input màu sang sự kiện "input", tức là mỗi bước kéo trong bộ chọn màu

@@ -14,7 +14,7 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 export default function TopMenu({ label, title, active, align = "left", wide, closeOnClick = true, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  useCloseOnOutside(ref, () => setOpen(false));
+  useCloseOnOutside(ref, () => setOpen(false), { capture: true });
   return (
     <div className="menubar-item" ref={ref}>
       <button

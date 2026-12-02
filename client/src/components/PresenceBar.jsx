@@ -47,8 +47,8 @@ export default function PresenceBar({
   const [openPeerId, setOpenPeerId] = useState(null);
   const menuRef = useRef(null);
   const peerMenuRef = useRef(null);
-  useCloseOnOutside(menuRef, () => setMenuOpen(false));
-  useCloseOnOutside(peerMenuRef, () => setOpenPeerId(null));
+  useCloseOnOutside(menuRef, () => setMenuOpen(false), { capture: true });
+  useCloseOnOutside(peerMenuRef, () => setOpenPeerId(null), { capture: true });
 
   const peers = usePeers(socket);
   // Avatar chỉ phụ thuộc danh tính, không phụ thuộc toạ độ con trỏ — dựng lại
