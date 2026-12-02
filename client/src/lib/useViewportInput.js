@@ -183,7 +183,10 @@ export function useViewportInput({
     //
     // Ctrl vẫn đi đường quét: ở đó Ctrl nghĩa là "đang cộng dồn lựa chọn", và
     // vùng quét mới hoàn toàn có thể bắt đầu từ bên trong vùng chọn cũ.
-    if (selBounds && !e.ctrlKey && !e.metaKey && pointInBounds(selBounds, p, SEL_GRAB_PAD / view.scale)) {
+    // Người chỉ xem không kéo được cụm (startDrawingDrag chặn viewer), nên với họ
+    // cú bấm này đi đường quét: bấm-không-kéo thì bỏ chọn, kéo thì quét lại. Trước
+    // đây nó rơi vào cú kéo bị chặn và không làm gì (P3 canvas).
+    if (role !== "viewer" && selBounds && !e.ctrlKey && !e.metaKey && pointInBounds(selBounds, p, SEL_GRAB_PAD / view.scale)) {
       startSelectionDrag(e);
       return;
     }

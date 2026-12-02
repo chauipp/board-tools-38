@@ -9,6 +9,7 @@ import { run as treePanel } from "./scenarios/tree-panel.jsx";
 import { run as workspace } from "./scenarios/workspace.jsx";
 import { run as cardImages } from "./scenarios/card-images.jsx";
 import { run as dialogs } from "./scenarios/dialogs.jsx";
+import { run as viewer } from "./scenarios/viewer.jsx";
 
 export const scenarios = {
   board,
@@ -18,5 +19,6 @@ export const scenarios = {
   "tree-panel": treePanel,
   workspace,
   "card-images": cardImages,
-  dialogs
+  dialogs,
+  viewer
 };
