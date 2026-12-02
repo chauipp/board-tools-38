@@ -148,22 +148,31 @@ export function useEdgeInteractions({
     startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
   }
 
+  // Đọc board MỚI NHẤT (boardRef), không phải `board` đóng gói (U-9): kéo dây
+  // gọi các hàm này từ onUp của lượt render lúc pointerdown, và board:update
+  // của người khác về giữa cú kéo thì `board` đó đã cũ — dựng `next` từ nó rồi
+  // PUT là đè mất thay đổi của người kia. Cùng kỷ luật với commitStroke.
+  const latest = () => store.boardRef.current ?? board;
+
   function toggleEdge(a, aKind, b, bKind) {
-    const existing = board.edges.find((e) => edgesMatch(e, a, aKind, b, bKind));
+    const current = latest();
+    const existing = current.edges.find((e) => edgesMatch(e, a, aKind, b, bKind));
     if (existing) {
-      store.commit({ ...board, edges: board.edges.filter((e) => e.id !== existing.id) });
+      store.commit({ ...current, edges: current.edges.filter((e) => e.id !== existing.id) }, { from: current });
     } else {
-      const edge = { id: board.nextEdgeId, from: a, fromKind: aKind, to: b, toKind: bKind, ...(board.kind === "game-design" ? { relation: "depends-on" } : {}) };
-      store.commit({ ...board, edges: [...board.edges, edge], nextEdgeId: board.nextEdgeId + 1 });
+      const edge = { id: current.nextEdgeId, from: a, fromKind: aKind, to: b, toKind: bKind, ...(current.kind === "game-design" ? { relation: "depends-on" } : {}) };
+      store.commit({ ...current, edges: [...current.edges, edge], nextEdgeId: current.nextEdgeId + 1 }, { from: current });
     }
   }
 
   function updateEdge(id, patch) {
-    store.commit({ ...board, edges: board.edges.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+    const current = latest();
+    store.commit({ ...current, edges: current.edges.map((e) => (e.id === id ? { ...e, ...patch } : e)) }, { from: current });
   }
 
   function deleteEdge(id) {
-    store.commit({ ...board, edges: board.edges.filter((e) => e.id !== id) });
+    const current = latest();
+    store.commit({ ...current, edges: current.edges.filter((e) => e.id !== id) }, { from: current });
     setEdgeMenu(null);
     setSelectedEdgeIds((prev) => { if (!prev.has(id)) return prev; const next = new Set(prev); next.delete(id); return next; });
   }

@@ -3963,4 +3963,73 @@ export async function run(log) {
   if (savedB?.title !== "U-5 tên B" || savedA?.title !== "U-5 tên mới") throw new Error("U-5: Thêm ý tưởng làm mất phần đang sửa của thẻ đang mở");
   if (u5Place.nodes.find((n) => String(n.id) === cardA)?.title !== "U-5 tên mới") throw new Error("U-5: thẻ mới dựng trên board cũ, ghi đè mất tên thẻ A vừa lưu");
   await act(async () => { document.querySelector(".idea-card .edit-form .cancel-btn")?.click(); await new Promise((r) => setTimeout(r, 20)); });
+
+  // U-9: kéo dây từ "+" của một thẻ mất vài giây; board:update của người khác
+  // về GIỮA cú kéo thì lúc thả phải nối dây trên board MỚI NHẤT. Trước đây
+  // onUp gọi toggleEdge của lượt render lúc pointerdown, dựng `next` từ board
+  // cũ, và PUT đè mất thay đổi của người kia.
+  const u9Base = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Source = String(u9Base.nodes[u9Base.nodes.length - 1].id);
+  const u9Dot = document.querySelector(`.idea-card[data-id="${u9Source}"] .connector-dot`);
+  if (!u9Dot) throw new Error("U-9: không thấy connector của thẻ vừa tạo");
+  await act(async () => {
+    mouse("mousedown", 500, 100, u9Dot);
+    mouse("mousemove", 530, 160);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u9Peer = {
+    ...u9Base,
+    nodes: u9Base.nodes.map((n) => (String(n.id) === cardB ? { ...n, title: "peer U-9" } : n)),
+    updatedAt: new Date(Date.now() + 60000).toISOString()
+  };
+  await act(async () => { globalThis.__deliver("board:update", u9Peer); await new Promise((r) => setTimeout(r, 30)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`)?.textContent.includes("peer U-9")) throw new Error("U-9: board:update của người khác không được áp lên màn hình (kiểm sai chỗ)");
+  globalThis.__hitAt(document.querySelector(`.idea-card[data-id="${cardA}"]`));
+  await act(async () => {
+    mouse("mousemove", 560, 260);
+    mouse("mouseup", 560, 260);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  globalThis.__hitAt(null);
+  const u9Put = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Edge = u9Put.edges.some((e) => String(e.from) === u9Source && String(e.to) === cardA);
+  const u9PeerTitle = u9Put.nodes.find((n) => String(n.id) === cardB)?.title;
+  log(`U-9: thả dây sau board:update giữa cú kéo: dây ${u9Source}→${cardA} ${u9Edge ? "có" : "KHÔNG có"} · thẻ ${cardB} tên "${u9PeerTitle}"`);
+  if (!u9Edge) throw new Error("U-9: thả dây lên thẻ không nối được dây");
+  if (u9PeerTitle !== "peer U-9") throw new Error("U-9: thả dây dựng board từ bản cũ, đè mất thay đổi của người khác");
+
+  // Cùng lỗi ở chip trạng thái: kéo chip vào thẻ, board:update về giữa cú kéo.
+  const u9StatusBtn = Array.from(document.querySelectorAll(".hud-bottom .island-btn")).find((btn) => btn.title === "Trạng thái");
+  const u9OpenedPanel = !document.querySelector(".chip-toggle.status[data-badge-kind=\"status\"]");
+  if (u9OpenedPanel) await act(async () => { u9StatusBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
+  const u9Chip = document.querySelector(".chip-toggle.status[data-badge-kind=\"status\"]");
+  if (!u9Chip) throw new Error("U-9: không thấy chip trạng thái ở thanh dưới");
+  const u9ChipStatus = Number(u9Chip.dataset.badgeId);
+  const u9Base2 = globalThis.__puts[globalThis.__puts.length - 1];
+  await act(async () => {
+    mouse("mousedown", 300, 700, u9Chip);
+    mouse("mousemove", 340, 640);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u9Peer2 = {
+    ...u9Base2,
+    nodes: u9Base2.nodes.map((n) => (String(n.id) === cardB ? { ...n, title: "peer U-9 chip" } : n)),
+    updatedAt: new Date(Date.now() + 120000).toISOString()
+  };
+  await act(async () => { globalThis.__deliver("board:update", u9Peer2); await new Promise((r) => setTimeout(r, 30)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`)?.textContent.includes("peer U-9 chip")) throw new Error("U-9 chip: board:update không được áp lên màn hình (kiểm sai chỗ)");
+  globalThis.__hitAt(document.querySelector(`.idea-card[data-id="${u9Source}"]`));
+  await act(async () => {
+    mouse("mousemove", 500, 300);
+    mouse("mouseup", 500, 300);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  globalThis.__hitAt(null);
+  const u9Put2 = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Status = u9Put2.nodes.find((n) => String(n.id) === u9Source)?.statusId;
+  const u9PeerTitle2 = u9Put2.nodes.find((n) => String(n.id) === cardB)?.title;
+  log(`U-9: thả chip trạng thái sau board:update giữa cú kéo: thẻ ${u9Source} statusId=${u9Status} (mong ${u9ChipStatus}) · thẻ ${cardB} tên "${u9PeerTitle2}"`);
+  if (u9Status !== u9ChipStatus) throw new Error("U-9: thả chip trạng thái không gán được trạng thái");
+  if (u9PeerTitle2 !== "peer U-9 chip") throw new Error("U-9: thả chip dựng board từ bản cũ, đè mất thay đổi của người khác");
+  if (u9OpenedPanel) await act(async () => { u9StatusBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
 }

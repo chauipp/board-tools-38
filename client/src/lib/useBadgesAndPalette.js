@@ -21,7 +21,12 @@ export function useBadgesAndPalette({
   const [paletteUI, setPaletteUI] = useState(null); // { mode: "create"|"edit", id?, hex, x, y } | null
   const [colorDrag, setColorDrag] = useState(null); // { token, x, y } | null
   const [badgeUI, setBadgeUI] = useState(null); // { mode: "create"|"edit", kind, def?, x, y }
+  // Cú thả chip/màu chạy trong onUp của lượt render lúc pointerdown: đọc board
+  // MỚI NHẤT (boardRef), không phải `board` đóng gói, kẻo board:update của
+  // người khác về giữa cú kéo bị PUT đè mất (U-9).
   function applyChipToNodes(nodeIds, kind, value) {
+    const board = boardRef.current;
+    if (!board) return;
     const ids = new Set(nodeIds.filter((id) => board.nodes.some((n) => n.id === id)));
     if (ids.size === 0) return;
     const nextVal = value === "none" ? null : Number(value);
@@ -32,7 +37,7 @@ export function useBadgesAndPalette({
     store.commit({
       ...board,
       nodes: board.nodes.map((n) => (ids.has(n.id) ? { ...n, [field]: nextVal } : n))
-    });
+    }, { from: board });
   }
 
   // Chip trạng thái/nhãn: click = lọc (đọc, người chỉ xem vẫn dùng được), nhưng
@@ -222,10 +227,12 @@ export function useBadgesAndPalette({
       // quả khác nhau.
       if (target.kind === "selection") { applyColorToSelection(token); return; }
       // Badge đi đường applyColorTo như cũ — nó không thuộc vùng chọn nào.
+      const current = boardRef.current;
+      if (!current) return;
       if (target.kind === "node" || target.kind === "edge" || target.kind === "drawing") {
-        store.commit(applyColorToMany(board, target.kind, dropIdsFor(target.kind, target.id), token));
+        store.commit(applyColorToMany(current, target.kind, dropIdsFor(target.kind, target.id), token), { from: current });
       } else {
-        store.commit(applyColorTo(board, target, token));
+        store.commit(applyColorTo(current, target, token), { from: current });
       }
     }
     function onCancel() { setColorDrag(null); setDropTargetId(null); }
