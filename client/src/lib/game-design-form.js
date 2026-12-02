@@ -94,3 +94,19 @@ export function mergeEditedKeys({ mine, loaded, current }) {
   }
   return out;
 }
+
+// Mục danh sách có nội dung nhưng thiếu ô chính (`identity`: giả thuyết A/B,
+// tên event, quyết định, tên ví dụ…) bị bộ chuẩn hoá bỏ khi lưu, và server cũng
+// bắt buộc ô đó. Hàm này cho UI biết để báo TRƯỚC khi mất (U-7). `blank` là một
+// mục vừa tạo: giá trị mặc định của nó (vd. status "draft") không tính là nội
+// dung người dùng nhập.
+export function dropsOnSave(item, identity, blank = {}) {
+  if (!item || typeof item !== "object") return false;
+  if (typeof item[identity] === "string" && item[identity].trim()) return false;
+  return Object.entries(item).some(([key, value]) => {
+    if (key === "id" || key === identity) return false;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === "string") return value.trim() !== "" && value !== blank[key];
+    return false;
+  });
+}

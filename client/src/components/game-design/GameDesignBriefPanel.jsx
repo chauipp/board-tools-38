@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { emptyGameDesignBrief, normalizeGameDesignBrief } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
+import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
 
 function newStage() {
@@ -56,6 +57,7 @@ export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, 
     <div className="gd-journey-list">
       {localBrief.playerJourney.map((stage, index) => <section className="gd-journey-stage" key={stage.id}>
         <div className="gd-journey-stage-head"><strong><Trans>Giai đoạn {index + 1}</Trans></strong>{canEdit && <button className="gd-journey-remove danger" type="button" onClick={() => change({ playerJourney: localBrief.playerJourney.filter((item) => item.id !== stage.id) })}><Trans>Xóa</Trans></button>}</div>
+        {canEdit && <DropWarning item={stage} identity="title" identityLabel={t`Title`} blank={newStage()} />}
         <label><Trans>Title</Trans><input maxLength={stageMax} value={stage.title} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, title: event.target.value } : item) })} /></label>
         <label><Trans>Experience</Trans><textarea rows={2} maxLength={stageMax} value={stage.experience} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, experience: event.target.value } : item) })} /></label>
         <label><Trans>Emotion</Trans><input maxLength={stageMax} value={stage.emotion} disabled={!canEdit} onChange={(event) => change({ playerJourney: localBrief.playerJourney.map((item) => item.id === stage.id ? { ...item, emotion: event.target.value } : item) })} /></label>

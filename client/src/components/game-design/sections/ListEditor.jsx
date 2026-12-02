@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { dropsOnSave } from "../../../lib/game-design-form.js";
 
 // Khung dùng chung cho các mục của Chi tiết thiết kế. Mọi mục đều có cùng một
 // đầu mục (nút thu/mở + bộ đếm + nút hành động bên phải) và phần lớn là "danh
@@ -18,6 +19,12 @@ export function CollapsibleSection({ className, title, count, collapsed, onToggl
   );
 }
 
+// Mục có nội dung mà thiếu ô chính sẽ bị bỏ khi lưu (U-7): báo ngay trên mục.
+export function DropWarning({ item, identity, identityLabel, blank }) {
+  if (!identity || !dropsOnSave(item, identity, blank)) return null;
+  return <p className="gd-detail-warning" role="status"><Trans>Điền “{identityLabel}”: mục thiếu ô này sẽ bị bỏ khi lưu.</Trans></p>;
+}
+
 // fields: [key, nhãn (msg descriptor của Lingui), "input" | "textarea"]
 export function ItemFields({ fields, item, canEdit, maxLength = 4000, onPatch }) {
   const { i18n } = useLingui();
@@ -33,8 +40,11 @@ export function ItemFields({ fields, item, canEdit, maxLength = 4000, onPatch })
 
 export function ListEditor({
   className, title, count, items, itemLabel, emptyText, addLabel, limit, newItem,
-  canEdit, collapsed, onToggle, onAdd, onChange, before, renderItem
+  canEdit, collapsed, onToggle, onAdd, onChange, before, renderItem, identity, identityLabel
 }) {
+  // `identity`: ô bắt buộc của mục (U-7). Mục mới tạo cho biết giá trị mặc
+  // định, để chúng không bị tính là nội dung người dùng nhập.
+  const blank = identity && canEdit ? newItem() : undefined;
   const add = onAdd || ((item) => onChange([...items, item]));
   const replace = (id, patch) => onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
   const addButton = canEdit && (
@@ -56,6 +66,7 @@ export function ListEditor({
               </button>
             )}
           </div>
+          {canEdit && <DropWarning item={item} identity={identity} identityLabel={identityLabel} blank={blank} />}
           {renderItem(item, (patch) => replace(item.id, patch))}
         </article>
       ))}

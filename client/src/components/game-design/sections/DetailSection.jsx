@@ -44,6 +44,8 @@ export function DetailSection({ section, items, canEdit, collapsed, onToggle, on
       addLabel={i18n._(section.addLabel)}
       limit={section.limit}
       newItem={() => newDetailItem(section)}
+      identity={section.identity}
+      identityLabel={i18n._(section.fields.find(([key]) => key === section.identity)[1])}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

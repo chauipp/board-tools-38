@@ -38,6 +38,8 @@ export function ReviewSection({ review, canEdit, collapsed, onToggle, onChange }
       addLabel={t`Thêm yêu cầu`}
       limit={20}
       newItem={newReviewComment}
+      identity="text"
+      identityLabel={t`Nội dung`}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

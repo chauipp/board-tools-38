@@ -250,6 +250,31 @@ export async function run(log) {
   u6Host.remove();
   log("U-6: Chi tiết thiết kế lưu phần đang sửa trước khi đổi thẻ, nhân bản, tạo & nối, Impact, ×");
 
+  // U-7: mục có nội dung nhưng thiếu ô chính (ở đây: A/B test thiếu Giả
+  // thuyết) bị bộ chuẩn hoá bỏ khi lưu — server cũng bắt buộc ô đó. Không được
+  // bỏ trong im lặng: mục phải báo trước, ngay trên màn hình.
+  const u7Host = document.createElement("div");
+  document.body.append(u7Host);
+  const u7Root = createRoot(u7Host);
+  const u7Node = { id: 31, title: "AB", desc: "", type: "mechanic", design: {} };
+  await act(async () => { u7Root.render(withI18n(<GameDesignPanel node={u7Node} nodes={[u7Node]} canEdit onSave={() => {}} onClose={() => {}} />)); });
+  const abAdd = Array.from(u7Host.querySelectorAll(".gd-detail-add")).find((b) => b.textContent.includes("hypothesis"));
+  await act(async () => { abAdd.click(); });
+  if (!u7Host.querySelector(".gd-ab-tests-section .gd-detail-item")) await act(async () => { u7Host.querySelector(".gd-ab-tests-section .gd-detail-collapse").click(); });
+  const abItem = u7Host.querySelector(".gd-ab-tests-section .gd-detail-item");
+  if (abItem.querySelector(".gd-detail-warning")) throw new Error("U-7: mục A/B test trống đã báo thiếu ô — mục trống chưa có gì để mất");
+  const controlInput = abItem.querySelectorAll("input")[0];
+  await act(async () => { setInput(controlInput, "Nút xanh"); });
+  const warning = abItem.querySelector(".gd-detail-warning");
+  if (!warning || !warning.textContent.includes("Giả thuyết")) throw new Error("U-7: A/B test thiếu Giả thuyết sẽ bị bỏ khi lưu mà không báo gì");
+  const hypothesis = abItem.querySelector("textarea");
+  Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set.call(hypothesis, "Nút xanh tăng CTR");
+  await act(async () => { hypothesis.dispatchEvent(new window.Event("input", { bubbles: true })); });
+  if (abItem.querySelector(".gd-detail-warning")) throw new Error("U-7: đã điền Giả thuyết mà vẫn còn cảnh báo");
+  await act(async () => { u7Root.unmount(); });
+  u7Host.remove();
+  log("U-7: mục thiếu ô chính báo trước rằng sẽ bị bỏ khi lưu");
+
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi
   // công thức Balance) phải ra tiếng Anh, rồi trả về `vi` thì đúng chữ cũ.

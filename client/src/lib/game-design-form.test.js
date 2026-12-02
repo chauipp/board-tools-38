@@ -88,3 +88,14 @@ test("R21-5: không ai sửa gì khác thì kết quả đúng bằng bản củ
   const mine = { ...loaded, playerLoop: [] };
   assert.deepEqual(mergeEditedKeys({ mine: norm(mine), loaded: norm(loaded), current: norm(loaded) }), norm(mine));
 });
+
+test("U-7: dropsOnSave chỉ báo mục có nội dung mà thiếu ô chính", async () => {
+  const { dropsOnSave } = await import("./game-design-form.js");
+  const blank = { id: "b", hypothesis: "", control: "", status: "draft", cardIds: [] };
+  assert.equal(dropsOnSave({ ...blank, id: "x" }, "hypothesis", blank), false, "mục vừa tạo, chưa nhập gì");
+  assert.equal(dropsOnSave({ ...blank, control: "Nút xanh" }, "hypothesis", blank), true);
+  assert.equal(dropsOnSave({ ...blank, status: "running" }, "hypothesis", blank), true, "đổi trạng thái cũng là nội dung");
+  assert.equal(dropsOnSave({ ...blank, cardIds: ["1"] }, "hypothesis", blank), true, "đã chọn thẻ liên quan");
+  assert.equal(dropsOnSave({ ...blank, control: "x", hypothesis: "  " }, "hypothesis", blank), true, "ô chính chỉ có khoảng trắng");
+  assert.equal(dropsOnSave({ ...blank, control: "x", hypothesis: "H" }, "hypothesis", blank), false);
+});
