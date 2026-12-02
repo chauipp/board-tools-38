@@ -4140,4 +4140,37 @@ export async function run(log) {
     log(`U-20: thả file .txt lên ${where}: dragover ${res.over ? "chặn" : "KHÔNG chặn"} · drop ${res.drop ? "chặn" : "KHÔNG chặn (trình duyệt mở file)"}`);
     if (!res.drop) throw new Error(`U-20: thả file không hỗ trợ lên ${where} không preventDefault — trình duyệt mở file và rời board`);
   }
+
+  // P3 canvas: giữ phím K (laser) / N (thêm ý tưởng) thì phím tự lặp; mỗi lần
+  // lặp không được bật/tắt chế độ thêm một lần nữa.
+  const pressKey = (k, repeat = false) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, repeat, bubbles: true }));
+  await act(async () => { pressKey("Escape"); pressKey("v"); await new Promise((r) => setTimeout(r, 20)); });
+  // Mỗi phím một act: phím tự lặp tới cách nhau ~30ms, React đã render lại ở giữa.
+  await act(async () => { pressKey("k"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("k", true); await new Promise((r) => setTimeout(r, 30)); });
+  const laserOn = !!document.querySelector(".laser-capture");
+  log(`giữ phím K (1 lần + 1 lần lặp): laser ${laserOn ? "bật" : "TẮT — bật tắt theo phím lặp"}`);
+  if (!laserOn) throw new Error("giữ phím K làm laser bật tắt liên tục theo phím tự lặp");
+  await act(async () => { pressKey("k"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("n"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("n", true); await new Promise((r) => setTimeout(r, 30)); });
+  const placeOn = !!document.querySelector(".place-capture");
+  log(`giữ phím N (1 lần + 1 lần lặp): ${placeOn ? "đang lên nòng thêm ý tưởng" : "ĐÃ HẠ NÒNG — bật tắt theo phím lặp"}`);
+  if (!placeOn) throw new Error("giữ phím N làm chế độ thêm ý tưởng bật tắt theo phím tự lặp");
+  await act(async () => { pressKey("Escape"); pressKey("v"); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 canvas: con lăn trên ô mô tả dài của thẻ đang sửa phải cuộn ô đó, không
+  // phóng/lia bảng.
+  await act(async () => { document.querySelector(`.idea-card[data-id="${cardB}"] .icon-btn[title="Sửa"]`).click(); await new Promise((r) => setTimeout(r, 20)); });
+  const descBox = document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form textarea`);
+  // jsdom không có layout: giả một mô tả dài hơn khung 300px của ô (cuộn được).
+  Object.defineProperty(descBox, "scrollHeight", { value: 900, configurable: true });
+  Object.defineProperty(descBox, "clientHeight", { value: 300, configurable: true });
+  const wheelCamBefore = document.querySelector(".canvas").style.transform;
+  const wheel = new window.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 120, clientX: 420, clientY: 260 });
+  await act(async () => { descBox.dispatchEvent(wheel); await new Promise((r) => setTimeout(r, 30)); });
+  const wheelCamAfter = document.querySelector(".canvas").style.transform;
+  log(`con lăn trên ô mô tả đang sửa: ${wheel.defaultPrevented ? "BỊ CHẶN" : "để ô tự cuộn"} · camera ${wheelCamAfter === wheelCamBefore ? "đứng yên" : "ĐÃ ĐỔI"}`);
+  if (wheel.defaultPrevented || wheelCamAfter !== wheelCamBefore) throw new Error("con lăn trên ô mô tả đang sửa bị bảng bắt (phóng/lia) thay vì cuộn ô mô tả");
+  await act(async () => { document.querySelector(`.idea-card[data-id="${cardB}"] .cancel-btn`).click(); await new Promise((r) => setTimeout(r, 20)); });
 }

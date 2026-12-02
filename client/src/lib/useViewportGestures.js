@@ -73,6 +73,10 @@ export function useViewportGestures({
       // form. Mọi panel nổi đều cùng luật này — di chuột trên panel chỉ cuộn
       // nội dung của nó, không lia/zoom sa bàn nằm dưới.
       if (e.target.closest(".outline-panel, .io-drawer, .tree-panel, .edit-dock")) return;
+      // Ô mô tả của thẻ đang sửa (max-height 300px) và danh sách trong popover
+      // nổi: cuộn được thì để chúng tự cuộn, không phóng/lia bảng (P3 canvas).
+      const scroller = e.target.closest(".edit-form textarea, .badge-editor");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
       e.preventDefault();
       const current = boardRef.current;
       if (!current) return;
