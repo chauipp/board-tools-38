@@ -64,8 +64,17 @@ export default function GameDesignPanel({
   // Thẻ đúng như lúc form nạp nó: Lưu so với bản này để biết trường nào mình
   // đã sửa (R21-4, lib/game-design-form.js).
   const loadedRef = useRef(node);
+  // Đổi sang thẻ khác (bấm thẻ trên canvas, mở từ Insights/Impact/Playtest,
+  // thẻ vừa nhân bản/tạo) lúc đang sửa dở: lưu phần đang sửa của thẻ cũ trước
+  // khi nạp thẻ mới (U-6). Đọc save qua ref: đây là save của lượt render này,
+  // form vẫn là của thẻ cũ.
+  const saveRef = useRef(null);
   useEffect(() => {
     if (dirtyRef.current && loadedRef.current.id === node.id) return;
+    if (dirtyRef.current && canEdit) {
+      const previous = nodes.find((item) => item.id === loadedRef.current.id);
+      if (previous) saveRef.current(previous);
+    }
     loadedRef.current = node;
     const form = formFromNode(node, nodes);
     setTitle(form.title);
@@ -84,16 +93,28 @@ export default function GameDesignPanel({
     setPostLaunchReview(form.postLaunchReview);
     setFollowUpTasks(form.followUpTasks);
     setDirty(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- canEdit chỉ chặn lưu khi đổi thẻ; đổi canEdit không phải lý do để nạp lại form.
   }, [node, nodes]);
 
-  function save() {
+  // `target`: thẻ đích để ghép (mặc định thẻ đang mở; khi đổi thẻ là thẻ cũ).
+  function save(target = node) {
     const form = {
       title, desc, design, criteria, details, playtestSession, decisionLog, teamHandoff, review, delivery,
       analyticsEvents, abTests, liveOps, postLaunchReview, followUpTasks
     };
-    onSave(designNodeToSave({ node, loaded: loadedRef.current, form, nodes, fallbackTitle: template.label }));
+    const targetTemplate = target === node ? template : gameDesignType(target.type);
+    onSave(designNodeToSave({ node: target, loaded: loadedRef.current, form, nodes, fallbackTitle: targetTemplate.label }));
     setDirty(false);
   }
+  saveRef.current = save;
+  // Nút rời thẻ (Nhân bản, + Tạo & nối, Mở Balance, Impact, ×): lưu phần đang
+  // sửa trước (U-6). Nhân bản đọc board mới nhất nên bản sao mang phần vừa sửa.
+  const savingFirst = (action) => action && ((...args) => { if (dirty && canEdit) save(); return action(...args); });
+  const duplicateCard = savingFirst(onDuplicate);
+  const createRelated = savingFirst(onCreateRelated);
+  const openBalance = savingFirst(onOpenBalance);
+  const openImpact = savingFirst(onOpenImpact);
+  const close = savingFirst(onClose);
 
   // Bấm ra ngoài phải trả lại không gian cho canvas. Nhưng form có dữ liệu cục
   // bộ trước nút Lưu; đóng thẳng sẽ làm mất bài âm thầm. Vì vậy nếu đang sửa,
@@ -119,8 +140,8 @@ export default function GameDesignPanel({
       <div className="gd-panel-head">
         <div><span className="gd-kicker">{typeLabel(i18n, template.id)}</span><h2><Trans>Chi tiết thiết kế</Trans></h2></div>
         <div className="gd-panel-actions">
-          {onOpenImpact && <button className="btn ghost" type="button" onClick={onOpenImpact}><Trans>Impact</Trans></button>}
-          <button className="btn ghost icon" onClick={onClose}>×</button>
+          {openImpact && <button className="btn ghost" type="button" onClick={openImpact}><Trans>Impact</Trans></button>}
+          <button className="btn ghost icon" onClick={close}>×</button>
         </div>
       </div>
       <label><Trans>Tên thẻ</Trans><input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} disabled={!canEdit} /></label>
@@ -134,14 +155,14 @@ export default function GameDesignPanel({
         onCriteriaChange={edited(setCriteria)}
       />
       <div className="gd-details">
-        {canEdit && <CardVariantSection onDuplicate={onDuplicate} />}
+        {canEdit && <CardVariantSection onDuplicate={duplicateCard} />}
         {canEdit && (
           <RelatedCardSection
             relatedType={relatedType}
             relatedRelation={relatedRelation}
             setRelatedType={setRelatedType}
             setRelatedRelation={setRelatedRelation}
-            onCreateRelated={onCreateRelated}
+            onCreateRelated={createRelated}
           />
         )}
         {DETAIL_SECTIONS.map((section) => (
@@ -173,10 +194,10 @@ export default function GameDesignPanel({
           nodes={nodes}
           collapsed={collapsedDetails.balanceLinks}
           onToggle={() => setCollapsedDetails((current) => ({ ...current, balanceLinks: !current.balanceLinks }))}
-          onOpenBalance={onOpenBalance}
+          onOpenBalance={openBalance}
         />
       </div>
-      {canEdit && <button className="btn gd-save" onClick={save}><Trans>Lưu chi tiết</Trans></button>}
+      {canEdit && <button className="btn gd-save" onClick={() => save()}><Trans>Lưu chi tiết</Trans></button>}
     </div>
   );
 }

@@ -211,6 +211,45 @@ export async function run(log) {
   briefHost.remove();
   log("U-1, U-4: Game brief có trần độ dài/số giai đoạn; giữ phần đang sửa khi board đổi");
 
+  // U-6: panel Chi tiết thiết kế đang sửa dở thì mọi đường rời thẻ phải lưu
+  // trước: đổi sang thẻ khác (bấm thẻ trên canvas, mở từ Insights…), Nhân bản
+  // thẻ (bản sao phải mang phần vừa sửa), + Tạo & nối, Mở Balance, Impact, ×.
+  const gdA = { id: 21, title: "Thẻ A", desc: "", type: "mechanic", design: {} };
+  const gdB = { id: 22, title: "Thẻ B", desc: "", type: "mechanic", design: {} };
+  const u6Host = document.createElement("div");
+  document.body.append(u6Host);
+  const u6Root = createRoot(u6Host);
+  const u6Log = [];
+  const renderU6 = (node) => u6Root.render(withI18n(<GameDesignPanel node={node} nodes={[gdA, gdB]} canEdit
+    onSave={(next) => u6Log.push(["save", next.id, next.title])} onClose={() => u6Log.push(["close"])}
+    onDuplicate={() => u6Log.push(["duplicate"])} onCreateRelated={() => u6Log.push(["related"])}
+    onOpenBalance={() => u6Log.push(["balance"])} onOpenImpact={() => u6Log.push(["impact"])} />));
+  const u6Title = () => u6Host.querySelector("label input");
+  const u6Button = (text) => Array.from(u6Host.querySelectorAll("button")).find((b) => b.textContent.trim() === text);
+  const u6Cases = [
+    ["đổi sang thẻ khác", async () => { renderU6(gdB); }],
+    ["Nhân bản thẻ", async () => { u6Button("Nhân bản thẻ").click(); }],
+    ["+ Tạo & nối", async () => { u6Button("+ Tạo & nối").click(); }],
+    ["Impact", async () => { u6Button("Impact").click(); }],
+    ["×", async () => { u6Button("×").click(); }]
+  ];
+  for (const [label, act0] of u6Cases) {
+    await act(async () => { renderU6(gdA); });
+    u6Log.length = 0;
+    await act(async () => { setInput(u6Title(), `A sửa (${label})`); });
+    await act(act0);
+    const first = u6Log[0];
+    if (!first || first[0] !== "save" || first[1] !== gdA.id || first[2] !== `A sửa (${label})`) {
+      throw new Error(`U-6: ${label} bỏ phần đang sửa của thẻ (log: ${JSON.stringify(u6Log)})`);
+    }
+    // Về lại thẻ A sạch cho ca sau.
+    await act(async () => { renderU6(gdB); });
+    await act(async () => { renderU6(gdA); });
+  }
+  await act(async () => { u6Root.unmount(); });
+  u6Host.remove();
+  log("U-6: Chi tiết thiết kế lưu phần đang sửa trước khi đổi thẻ, nhân bản, tạo & nối, Impact, ×");
+
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi
   // công thức Balance) phải ra tiếng Anh, rồi trả về `vi` thì đúng chữ cũ.
