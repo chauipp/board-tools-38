@@ -110,9 +110,21 @@ export function useViewportGestures({
       spacePanRef.current = true;
     }
     function up(e) { if (e.code === "Space") spacePanRef.current = false; }
+    // Nhả Space ở nơi khác (Alt/Cmd+Tab sang app khác, focus vào iframe PDF)
+    // thì keyup không bao giờ tới đây: không có hai listener này, cờ kẹt lại và
+    // mọi cú bấm sau đó đều lia bảng thay vì chọn/kéo (U-17).
+    function release() { spacePanRef.current = false; }
+    function onVisibility() { if (document.hidden) release(); }
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [spacePanRef]);
 
   // ── Chặn thao tác mặc định của trình duyệt trên cả trang bảng ──────────────

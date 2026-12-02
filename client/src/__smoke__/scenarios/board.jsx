@@ -4064,4 +4064,26 @@ export async function run(log) {
   const u15Dock = document.querySelector(".edit-dock");
   log(`U-15: bấm dây trên board ý tưởng: ${document.querySelectorAll(".edge-layer .selected, .edge-layer path.selected").length} dây chọn · dock ${u15Dock ? (u15Dock.children.length ? "có nội dung" : "MỞ TRỐNG") : "không mở"}`);
   if (u15Dock && u15Dock.children.length === 0) throw new Error("U-15: chọn dây trên board ý tưởng mở ra dock trống");
+
+  // U-17: giữ Space rồi chuyển cửa sổ (Alt/Cmd+Tab) thì keyup rơi vào app khác;
+  // cờ "Space đang giữ" không được kẹt lại, không thì mọi cú bấm sau đó đều lia
+  // bảng thay vì chọn/kéo thẻ.
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }));
+    window.dispatchEvent(new window.Event("blur"));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  const u17Card = document.querySelector(`.idea-card[data-id="${cardA}"]`);
+  const u17Before = u17Card.style.left;
+  await act(async () => {
+    mouse("mousedown", 220, 220, u17Card);
+    mouse("mousemove", 260, 250);
+    mouse("mousemove", 300, 280);
+    mouse("mouseup", 300, 280);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const u17After = document.querySelector(`.idea-card[data-id="${cardA}"]`).style.left;
+  log(`U-17: Space giữ rồi mất focus cửa sổ, kéo thẻ ${cardA}: left ${u17Before} → ${u17After}`);
+  if (u17After === u17Before) throw new Error("U-17: cờ Space-pan kẹt sau khi cửa sổ mất focus — kéo thẻ thành lia bảng");
 }
