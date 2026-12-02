@@ -5,3 +5,10 @@
   .gd-panel { padding: 12px; }
   .gd-brief-panel { padding: 12px; }
 }
+
+/* Menu Giao diện (252px) neo trái theo nút của nó (~164px từ mép trái): màn
+   hẹp hơn ~430px là nó tràn mép phải, mất nửa nút "Vẽ tay" và cột swatch cuối.
+   Màn hẹp: trải menu theo bề ngang màn hình, dưới đảo trên-trái. */
+@media (max-width: 560px) {
+  .menubar-dropdown.wide { position: fixed; top: 58px; left: 12px; right: 12px; min-width: 0; max-height: calc(100vh - 120px); overflow-y: auto; }
+}
