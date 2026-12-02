@@ -39,8 +39,10 @@
 .presence-menu-email { font-size: 10.5px; color: var(--ink-dim); word-break: break-all; }
 .presence-menu-note { font-size: 10.5px; color: var(--accent); }
 .presence-menu .btn { margin-top: 6px; width: 100%; text-align: center; }
-/* Avatar đầu hàng nằm sát mép trái của đảo; menu neo phải sẽ chui ra ngoài màn
-   hình khi đảo bị dồn sang trái, nên menu của peer neo TRÁI. */
-.peer-menu { right: auto; left: 0; min-width: 168px; }
+/* Đảo chứa avatar luôn neo mép PHẢI màn hình (.island.tr right: 12px), nên menu
+   peer neo phải theo avatar, mọc sang trái. Neo trái thì menu 168px mọc sang
+   phải từ avatar đầu hàng và tràn ra ngoài màn hình 25px (owner, có nút + Mời)
+   tới 87px (không phải owner) — mất nửa chữ của nút trong menu (U-13). */
+.peer-menu { right: 0; left: auto; min-width: 168px; }
 .peer-menu .btn { margin-top: 4px; }
 

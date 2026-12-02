@@ -63,5 +63,9 @@
   padding: 5px 8px 5px 14px; font-size: 11px; color: var(--ink-dim); box-shadow: var(--shadow);
   display: flex; gap: 8px; align-items: center; z-index: 40;
 }
+/* Board game-design: đảo trên-trái có thêm hàng công cụ GD, rộng gần cả màn
+   hình và cao tới ~92px, đè lên banner (z-index 50 > 40) — cả chữ "Esc để thoát"
+   lẫn nút × đều không thấy (U-14). Đưa banner xuống dưới đảo. */
+.shell:has(.gd-tools-row) .focus-banner { top: 104px; }
 .focus-banner button { background: none; border: none; cursor: pointer; color: var(--ink-dim); font-size: 13px; line-height: 1; padding: 0 4px; }
 

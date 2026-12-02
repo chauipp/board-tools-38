@@ -316,6 +316,27 @@ if (SCENARIO === "source-checks") {
     }
   }
   console.log("  ·", "InkLayer: Stroke và TextEl đều bọc memo (nét đã lưu không dựng lại path ở mỗi khung hình lúc đang vẽ)");
+
+  // Chồng lớp trên vỏ board (U-3, U-12, U-13, U-14, U-16). jsdom không có
+  // layout nên không bài kiểm DOM nào thấy được một phần tử bị phần tử khác che;
+  // các lỗi này được đo bằng Chromium thật (elementFromPoint) lúc sửa. Ở đây
+  // chỉ chốt rằng các rule sửa chúng vẫn còn trong CSS đã ghép.
+  const LAYOUT_RULES = [
+    ["U-3", /\.hud-bottom > \.island:first-child \{ flex-shrink: 0; \}/, "đảo nút ở đáy co lại khi đảo nhãn rộng, ★ và nút bảng màu bị đè"],
+    ["U-12", /\.island:has\(\.presence-menu, \.menubar-dropdown\) \{ z-index: 80; \}/, "menu tài khoản/☰ mở ra nằm dưới dock"],
+    ["U-13", /\.peer-menu \{ right: 0; left: auto;/, "menu peer neo trái, tràn ra ngoài mép phải màn hình"],
+    ["U-14", /\.shell:has\(\.gd-tools-row\) \.focus-banner \{ top: 104px; \}/, "banner Đang tập trung nằm dưới thanh công cụ GD"],
+    ["U-16", /\.shell:has\(\.minimap\) \.edit-dock \{ bottom: var\(--minimap-clear\); \}/, "dock che hết minimap"],
+    ["U-16", /\.shell:has\(\.edit-dock\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock che hết mục lục"]
+  ];
+  const cssFlat = css.replace(/\s+/g, " ");
+  for (const [code, re, why] of LAYOUT_RULES) {
+    if (!re.test(cssFlat)) {
+      console.log(`\n❌ SMOKE FAIL: ${code}: mất rule ${re} trong styles/board/*.css — ${why}`);
+      process.exit(1);
+    }
+  }
+  console.log("  ·", `CSS chồng lớp: ${LAYOUT_RULES.length} rule của U-3, U-12, U-13, U-14, U-16 còn nguyên`);
   console.log("\n✅ SMOKE PASS");
   process.exit(0);
 }
