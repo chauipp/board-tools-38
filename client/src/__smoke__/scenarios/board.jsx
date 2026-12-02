@@ -4221,4 +4221,20 @@ export async function run(log) {
   await linkPan(document.querySelector(".viewport"), "nền");
   await linkPan(document.querySelector(`.idea-card[data-id="${cardB}"]`), "thẻ");
   await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "l", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 canvas: con trỏ + tên người khác nằm trong .canvas (bị phóng theo zoom);
+  // phải giữ cỡ cố định trên màn hình như tay cầm và vệt laser — ở zoom 30% tên
+  // 10px còn ~3px, ở 240% thành ~24px.
+  await act(async () => {
+    globalThis.__deliver("presence:join", { socketId: "peer-zoom", email: "zoom@example.com", name: "Người zoom" });
+    globalThis.__deliver("cursor:move", { socketId: "peer-zoom", email: "zoom@example.com", name: "Người zoom", x: 100, y: 100 });
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const peerCursor = Array.from(document.querySelectorAll(".peer-cursor")).find((el) => el.textContent.includes("Người zoom"));
+  if (!peerCursor) throw new Error("không thấy con trỏ của người khác (kiểm sai chỗ)");
+  const scaleNow = (() => { const m = document.querySelector(".canvas").style.transform.match(/scale\(([\d.]+)\)/); return +m[1]; })();
+  const inv = (peerCursor.style.transform.match(/scale\(([\d.]+)\)/) || [])[1];
+  log(`con trỏ người khác ở zoom ${scaleNow}: transform="${peerCursor.style.transform}"`);
+  if (!inv || Math.abs(Number(inv) * scaleNow - 1) > 0.01) throw new Error("con trỏ người khác không bù zoom (scale(1/zoom)) — to nhỏ theo mức phóng");
+  await act(async () => { globalThis.__deliver("presence:leave", { socketId: "peer-zoom" }); await new Promise((r) => setTimeout(r, 20)); });
 }
