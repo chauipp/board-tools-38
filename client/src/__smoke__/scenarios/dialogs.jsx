@@ -1,0 +1,81 @@
+// Hộp thoại và menu nhỏ ngoài canvas: phải đóng được bằng Esc và bằng cú bấm
+// ra ngoài như mọi popover khác (PR B: hộp tạo board, mời thành viên, menu
+// thêm thẻ Game Design trên thanh công cụ). Dựng riêng từng component.
+import { createRoot } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { MemoryRouter } from "react-router-dom";
+import { I18nProvider } from "@lingui/react";
+import { i18n } from "../../lib/i18n.js";
+import ToolRail from "../../components/ToolRail.jsx";
+import InviteModal from "../../components/InviteModal.jsx";
+import BoardList from "../../pages/BoardList.jsx";
+
+const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const esc = () => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+const pointerDownOn = (el) => el.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" }));
+
+async function mount(el) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => { root.render(withI18n(el)); await wait(20); });
+  return { host, root, done: async () => { await act(async () => { root.unmount(); }); host.remove(); } };
+}
+
+export async function run(log) {
+  // Stub fetch chung trả {} cho route lạ; danh sách board và thành viên là mảng.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => ((/\/api\/boards$|\/members$/.test(String(url))) && (!opts || !opts.method || opts.method === "GET"))
+    ? { ok: true, status: 200, json: async () => [] }
+    : realFetch(url, opts);
+  // Menu thêm thẻ Game Design trên thanh công cụ: trước đây chỉ đóng khi bấm
+  // lại đúng nút đó hoặc chọn một loại thẻ.
+  const rail = await mount(<ToolRail mode="select" tool="pen" placeTool={null} canEdit linkMode={false} gameDesign
+    onGameTemplate={() => {}} onMode={() => {}} onTool={() => {}} onPlace={() => {}} onToggleLink={() => {}} onCapture={() => {}} />);
+  const gdBtn = () => rail.host.querySelector('.tool-btn[title="Thêm thẻ Game Design"]');
+  const menuOpen = () => !!rail.host.querySelector(".tool-gd-menu");
+  if (!gdBtn()) throw new Error("không thấy nút Thêm thẻ Game Design trên thanh công cụ");
+  await act(async () => { gdBtn().click(); });
+  if (!menuOpen()) throw new Error("bấm nút Thêm thẻ Game Design không mở menu");
+  await act(async () => { pointerDownOn(document.body); });
+  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng khi bấm ra ngoài");
+  await act(async () => { gdBtn().click(); });
+  await act(async () => { esc(); });
+  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng bằng Esc");
+  await act(async () => { gdBtn().click(); });
+  const otherTool = Array.from(rail.host.querySelectorAll(".tool-btn")).find((b) => b !== gdBtn() && !b.disabled);
+  await act(async () => { pointerDownOn(otherTool); otherTool.click(); });
+  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng khi bấm sang nút khác trên thanh");
+  await rail.done();
+  log("menu Thêm thẻ Game Design: đóng khi bấm ra ngoài, bấm nút khác trên thanh, và Esc");
+
+  // Mời thành viên: bấm nền đã đóng được, Esc thì chưa.
+  let inviteClosed = 0;
+  const invite = await mount(<InviteModal boardId="b1" onClose={() => { inviteClosed += 1; }} />);
+  await act(async () => { esc(); });
+  if (inviteClosed === 0) throw new Error("hộp Mời thành viên không đóng bằng Esc");
+  await invite.done();
+  log("hộp Mời thành viên: đóng bằng Esc");
+
+  // Hộp Tạo board mới: không có Esc, không có bấm nền.
+  try {
+    const list = await mount(<MemoryRouter><BoardList /></MemoryRouter>);
+    const newBtn = () => Array.from(list.host.querySelectorAll("button")).find((b) => b.textContent.includes("+ Board mới"));
+    const modal = () => list.host.querySelector(".board-create-modal");
+    await act(async () => { newBtn().click(); });
+    if (!modal()) throw new Error("bấm + Board mới không mở hộp tạo board");
+    await act(async () => { esc(); });
+    if (modal()) throw new Error("hộp Tạo board mới không đóng bằng Esc");
+    await act(async () => { newBtn().click(); });
+    await act(async () => { pointerDownOn(modal().querySelector(".board-kind")); });
+    if (!modal()) throw new Error("bấm vào trong hộp Tạo board mới lại đóng hộp");
+    await act(async () => { pointerDownOn(modal()); });
+    if (modal()) throw new Error("hộp Tạo board mới không đóng khi bấm nền");
+    await list.done();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  log("hộp Tạo board mới: đóng bằng Esc và bấm nền, bấm trong hộp thì không đóng");
+  return true;
+}
