@@ -284,7 +284,12 @@ export function useGroupInteractions({
 
   function saveGroupTitle(groupId, title) {
     setEditingGroupTitleId(null);
-    store.commit({ ...board, groups: board.groups.map((g) => (g.id === groupId ? { ...g, title: title.trim() || t`Khung` } : g)) });
+    // Không đổi gì thì không lưu: tránh một bước hoàn tác rỗng và một lần PUT +
+    // broadcast chỉ vì mở ô sửa tên rồi rời đi (P3 khung).
+    const next = title.trim() || t`Khung`;
+    const current = board.groups.find((g) => g.id === groupId);
+    if (!current || (current.title || t`Khung`) === next) return;
+    store.commit({ ...board, groups: board.groups.map((g) => (g.id === groupId ? { ...g, title: next } : g)) });
   }
 
   function deleteGroup(id) {
@@ -295,6 +300,14 @@ export function useGroupInteractions({
         (e.from === id && (e.fromKind || "node") === "group") ||
         (e.to === id && (e.toKind || "node") === "group")
       ))
+    });
+    // Như deleteNode: khung đã xoá không được ở lại vùng chọn, không thì hoàn
+    // tác xong nó hiện lại ở trạng thái đang chọn (P3 khung).
+    setSelectedGroupIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
     });
   }
 

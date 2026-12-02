@@ -159,3 +159,18 @@ test("scaleSelection: hệ số 1 hoặc rác thì trả về CHÍNH board cũ",
   assert.equal(scaleSelection(b, sel([1]), { x: 0, y: 0 }, NaN), b);
   assert.equal(scaleSelection(b, sel([1]), null, 2), b);
 });
+
+// P3 canvas: phím F / nút Fit đo bằng itemsBounds — không có ngưỡng "ít nhất 2
+// phần tử" của khung vùng chọn, và tính cả khung lẫn nét vẽ. Trước đây chỉ đo
+// thẻ: chọn một khung rồi bấm F thì vừa khung theo mọi thẻ, board chỉ có khung
+// và nét vẽ thì Fit không làm gì.
+test("itemsBounds: một khung, một nét vẽ, hay cả board", async () => {
+  const { itemsBounds } = await import("./selection-box.js");
+  const b = { nodes: [{ id: 1, x: 0, y: 0 }], groups: [{ id: 5, x: 500, y: 400, w: 300, h: 200 }], drawings: [{ id: 9, kind: "pen", pts: [-100, -50, -20, -10] }] };
+  assert.deepEqual(itemsBounds(b, { groupIds: new Set([5]) }, sizeOf), { x: 500, y: 400, w: 300, h: 200 });
+  const ink = itemsBounds(b, { drawingIds: new Set([9]) }, sizeOf);
+  assert.ok(ink && ink.x <= -100 && ink.y <= -50 && ink.x + ink.w >= -20, JSON.stringify(ink));
+  const all = itemsBounds(b, null, sizeOf);
+  assert.ok(all.x <= -100 && all.y <= -50 && all.x + all.w >= 800 && all.y + all.h >= 600, JSON.stringify(all));
+  assert.equal(itemsBounds({ nodes: [], groups: [], drawings: [] }, null, sizeOf), null);
+});

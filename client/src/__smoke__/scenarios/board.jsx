@@ -4173,4 +4173,32 @@ export async function run(log) {
   log(`con lăn trên ô mô tả đang sửa: ${wheel.defaultPrevented ? "BỊ CHẶN" : "để ô tự cuộn"} · camera ${wheelCamAfter === wheelCamBefore ? "đứng yên" : "ĐÃ ĐỔI"}`);
   if (wheel.defaultPrevented || wheelCamAfter !== wheelCamBefore) throw new Error("con lăn trên ô mô tả đang sửa bị bảng bắt (phóng/lia) thay vì cuộn ô mô tả");
   await act(async () => { document.querySelector(`.idea-card[data-id="${cardB}"] .cancel-btn`).click(); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 khung: mở sửa tên khung rồi rời ô mà không đổi gì thì không được lưu
+  // (trước đây: một bước hoàn tác rỗng + một lần PUT + broadcast).
+  const p3Frame = () => document.querySelector(".frame-box");
+  if (p3Frame()) {
+    const frameId = Number(p3Frame().dataset.groupId ?? NaN);
+    await act(async () => { p3Frame().querySelector(".frame-title").dispatchEvent(new window.MouseEvent("dblclick", { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+    const titleInput = p3Frame().querySelector(".frame-title-input");
+    if (!titleInput) throw new Error("nháy đúp tên khung không mở ô sửa tên (kiểm sai chỗ)");
+    const putsBeforeTitle = globalThis.__puts.length;
+    await act(async () => { titleInput.blur(); titleInput.dispatchEvent(new window.FocusEvent("blur", { bubbles: false })); await new Promise((r) => setTimeout(r, 40)); });
+    log(`sửa tên khung rồi rời ô không đổi gì: PUT thêm ${globalThis.__puts.length - putsBeforeTitle} lần (phải 0)`);
+    if (globalThis.__puts.length !== putsBeforeTitle) throw new Error("rời ô sửa tên khung mà không đổi gì vẫn lưu (bước hoàn tác rỗng + PUT thừa)");
+
+    // P3 khung: xoá khung bằng × thì khung không được còn trong vùng chọn — hoàn
+    // tác xong nó hiện lại ở trạng thái đang chọn.
+    const p3Rect = p3Frame().getBoundingClientRect();
+    await act(async () => { mouse("mousedown", p3Rect.left + 5, p3Rect.top + 5, p3Frame()); mouse("mouseup", p3Rect.left + 5, p3Rect.top + 5, p3Frame()); await new Promise((r) => setTimeout(r, 20)); });
+    if (!p3Frame().classList.contains("selected")) throw new Error("bấm khung không chọn khung (kiểm sai chỗ)");
+    const delId = p3Frame().dataset.groupId;
+    await act(async () => { p3Frame().querySelector(".frame-delete").click(); await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 40)); });
+    const back = document.querySelector(`.frame-box[data-group-id="${delId}"]`);
+    log(`xoá khung ${delId} bằng × rồi hoàn tác: khung ${back ? "về lại" : "KHÔNG về"} · ${back?.classList.contains("selected") ? "VẪN ĐANG CHỌN" : "không chọn"}`);
+    if (!back) throw new Error("hoàn tác không trả lại khung vừa xoá (kiểm sai chỗ)");
+    if (back.classList.contains("selected")) throw new Error("xoá khung bằng × mà khung vẫn nằm trong vùng chọn — hoàn tác xong nó hiện ra đang được chọn");
+    void frameId;
+  }
 }

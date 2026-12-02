@@ -48,6 +48,15 @@ export function selectionCount(sel) {
 // chiều cao thẻ do nội dung quyết định nên không có cách nào tính ra từ dữ liệu.
 export function selectionBounds(board, sel, sizeOf) {
   if (!board || selectionCount(sel) < SELECTION_BOX_MIN) return null;
+  return itemsBounds(board, sel, sizeOf);
+}
+
+// Hộp bao của các phần tử trong `sel` (không có ngưỡng tối thiểu), hoặc của
+// MỌI thẻ, khung và nét vẽ khi `sel` là null. Phím F / nút Fit dùng hàm này.
+export function itemsBounds(board, sel, sizeOf) {
+  if (!board) return null;
+  const all = sel == null;
+  const has = (set, id) => all || !!set?.has(id);
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   const eat = (x, y, w, h) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -56,16 +65,16 @@ export function selectionBounds(board, sel, sizeOf) {
   };
 
   for (const n of board.nodes || []) {
-    if (!sel.nodeIds?.has(n.id)) continue;
+    if (!has(sel?.nodeIds, n.id)) continue;
     const size = sizeOf ? sizeOf(n.id) : null;
     eat(n.x, n.y, size?.w || n.w || cardLevelW(n), size?.h || 0);
   }
   for (const g of board.groups || []) {
-    if (!sel.groupIds?.has(g.id)) continue;
+    if (!has(sel?.groupIds, g.id)) continue;
     eat(g.x, g.y, g.w, g.h);
   }
   for (const d of board.drawings || []) {
-    if (!sel.drawingIds?.has(d.id)) continue;
+    if (!has(sel?.drawingIds, d.id)) continue;
     const box = drawingBox(d);
     if (box) eat(box.x, box.y, box.w, box.h);
   }
