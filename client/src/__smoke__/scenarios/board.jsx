@@ -4201,4 +4201,24 @@ export async function run(log) {
     if (back.classList.contains("selected")) throw new Error("xoá khung bằng × mà khung vẫn nằm trong vùng chọn — hoàn tác xong nó hiện ra đang được chọn");
     void frameId;
   }
+
+  // P3 canvas: đang ở chế độ Nối ý tưởng (L) vẫn phải lia được bảng bằng chuột
+  // phải (trên nền và trên thẻ) — trước đây chỉ còn cuộn chuột.
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "l", bubbles: true })); await new Promise((r) => setTimeout(r, 30)); });
+  const linkPan = async (target, label) => {
+    const before = document.querySelector(".canvas").style.transform;
+    await act(async () => {
+      mouse("mousedown", 600, 500, target, { button: 2 });
+      mouse("mousemove", 660, 540, undefined, { button: 2 });
+      mouse("mousemove", 720, 580, undefined, { button: 2 });
+      mouse("mouseup", 720, 580, undefined, { button: 2 });
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const after = document.querySelector(".canvas").style.transform;
+    log(`chế độ Nối ý tưởng, kéo chuột phải trên ${label}: camera ${after === before ? "ĐỨNG YÊN" : "lia được"}`);
+    if (after === before) throw new Error(`chế độ Nối ý tưởng chặn lia bảng bằng chuột phải trên ${label}`);
+  };
+  await linkPan(document.querySelector(".viewport"), "nền");
+  await linkPan(document.querySelector(`.idea-card[data-id="${cardB}"]`), "thẻ");
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "l", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
 }

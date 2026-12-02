@@ -231,9 +231,12 @@ export function useNodeInteractions({
 
   function handleNodeMouseDown(e, nodeId) {
     const node = board.nodes.find((n) => n.id === nodeId);
-    if (!node || linkMode || editingId === node.id) return;
+    if (!node || editingId === node.id) return;
     if (e.button === 2) { e.stopPropagation(); startPan(e); return; }
     if (e.button === 0 && spacePanRef.current) { e.stopPropagation(); startPan(e); return; }
+    // Chế độ Nối ý tưởng: bấm thẻ do handleCardClick xử (onClick), không kéo.
+    // Đặt SAU hai nhánh lia ở trên — trước đây nó chặn luôn cả lia (P3 canvas).
+    if (linkMode) return;
     if (e.button !== 0) return;
     cardDragClickGuardRef.current.begin();
     e.stopPropagation();

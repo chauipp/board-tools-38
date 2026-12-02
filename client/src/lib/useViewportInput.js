@@ -164,10 +164,12 @@ export function useViewportInput({
 
   function handleViewportMouseDown(e) {
     if (e.target !== viewportRef.current && e.target !== canvasRef.current) return;
-    if (linkMode) { setPendingSource(null); return; }
+    // Lia bảng (chuột phải, Space+trái) xét TRƯỚC chế độ Nối ý tưởng: đang nối
+    // dây vẫn phải lia được để tìm thẻ đích (P3 canvas).
     if (e.button === 2) { startPan(e); return; }
-    if (e.button !== 0) return;
     if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (linkMode) { setPendingSource(null); return; }
+    if (e.button !== 0) return;
     // Nét vẽ phải xét TRƯỚC vùng quét: cú bấm nào cũng rơi xuống nền canvas
     // (lớp vẽ không nhận chuột), nên nếu quét trước thì không bao giờ chạm được
     // vào một nét. Nét vẽ sau cùng nằm trên, nên trúng nhiều thì lấy cái trên.
