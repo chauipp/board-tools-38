@@ -3900,4 +3900,42 @@ export async function run(log) {
       throw new Error("gói dời phải THAY vị trí nét sẵn có, không được vẽ thêm một bản thứ hai");
     }
   }
+
+  // U-5: đang sửa thẻ A mà mở ô sửa thẻ B (✎, thêm thẻ, nút + …) thì phần đang
+  // sửa của A phải được lưu, không bị bỏ. Trước đây form của A là state cục bộ
+  // của IdeaCard và biến mất cùng ô sửa.
+  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  const [cardA, cardB] = Array.from(document.querySelectorAll(".idea-card")).map((el) => el.dataset.id);
+  const editBtnOf = (id) => document.querySelector(`.idea-card[data-id="${id}"] .icon-btn[title="Sửa"]`);
+  await act(async () => { editBtnOf(cardA).click(); await new Promise((r) => setTimeout(r, 20)); });
+  const titleA = document.querySelector(`.idea-card[data-id="${cardA}"] .edit-form input`);
+  if (!titleA) throw new Error("U-5: bấm ✎ không mở ô sửa thẻ");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(titleA, "U-5 tên mới");
+    titleA.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  await act(async () => { editBtnOf(cardB).click(); await new Promise((r) => setTimeout(r, 60)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form`)) throw new Error("U-5: bấm ✎ ở thẻ B không mở ô sửa thẻ B");
+  const u5Put = globalThis.__puts[globalThis.__puts.length - 1];
+  const savedA = u5Put?.nodes?.find((n) => String(n.id) === cardA);
+  const shownA = document.querySelector(`.idea-card[data-id="${cardA}"]`)?.textContent || "";
+  log(`U-5: mở sửa thẻ ${cardB} khi đang sửa thẻ ${cardA}: PUT cuối có tên "${savedA?.title}", thẻ hiện ${shownA.includes("U-5 tên mới") ? "tên mới" : "tên cũ"}`);
+  if (savedA?.title !== "U-5 tên mới" || !shownA.includes("U-5 tên mới")) throw new Error("U-5: mở sửa thẻ khác làm mất phần đang sửa của thẻ trước");
+  // Cùng lỗi qua đường Thêm ý tưởng: thẻ mới phải dựng trên board ĐÃ lưu
+  // phần đang sửa của thẻ B, không phải trên bản cũ (ghi đè mất tên vừa lưu).
+  const titleB = document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form input`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(titleB, "U-5 tên B");
+    titleB.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  const cardsBeforeU5 = document.querySelectorAll(".idea-card").length;
+  await act(async () => { railBtn("Thêm ý tưởng").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { mouse("mousedown", 640, 480, document.querySelector(".place-capture")); await new Promise((r) => setTimeout(r, 60)); });
+  const u5Place = globalThis.__puts[globalThis.__puts.length - 1];
+  const savedB = u5Place?.nodes?.find((n) => String(n.id) === cardB);
+  log(`U-5: Thêm ý tưởng khi đang sửa thẻ ${cardB}: ${cardsBeforeU5} → ${u5Place?.nodes?.length} thẻ trong PUT, thẻ ${cardB} lưu tên "${savedB?.title}"`);
+  if (document.querySelectorAll(".idea-card").length !== cardsBeforeU5 + 1) throw new Error("U-5: Thêm ý tưởng phải ra đúng 1 thẻ mới");
+  if (savedB?.title !== "U-5 tên B" || savedA?.title !== "U-5 tên mới") throw new Error("U-5: Thêm ý tưởng làm mất phần đang sửa của thẻ đang mở");
+  if (u5Place.nodes.find((n) => String(n.id) === cardA)?.title !== "U-5 tên mới") throw new Error("U-5: thẻ mới dựng trên board cũ, ghi đè mất tên thẻ A vừa lưu");
+  await act(async () => { document.querySelector(".idea-card .edit-form .cancel-btn")?.click(); await new Promise((r) => setTimeout(r, 20)); });
 }

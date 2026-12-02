@@ -4,7 +4,7 @@ import { useStableHandlers } from "./useStableHandlers.js";
 // mỗi khoá gọi xuyên tới bản mới nhất của hàm xử lý qua useStableHandlers. Trước
 // nằm trong IdeaMap.jsx.
 export function useBoardItemHandlers({
-  cardDragClickGuardRef, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite
+  beginCardEdit, cardDragClickGuardRef, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
 }) {
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
   // lib/useStableHandlers.js): mỗi khoá gọi xuyên tới bản mới nhất của hàm.
@@ -14,7 +14,9 @@ export function useBoardItemHandlers({
     isClick: () => cardDragClickGuardRef.current.consume(),
     contextMenu: (e, id) => openColorMenu(e, "card", id),
     connectorMouseDown: (e, id, direction) => handleConnectorMouseDown(e, id, direction),
-    edit: (id) => setEditingId(id),
+    // Mở ô sửa thẻ khác thì lưu ô đang mở trước (U-5).
+    edit: (id) => beginCardEdit(id),
+    trackEdit: (id, read) => trackCardEdit(id, read),
     cancelEdit: () => setEditingId(null),
     remove: (id) => deleteNode(id),
     toggleFavorite: (id) => toggleFavorite(id),
