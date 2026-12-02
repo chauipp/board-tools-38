@@ -42,7 +42,7 @@ function FlowSection({ title, kind, items, fields, nodes, canEdit, collapsed, on
       {items.map((item, index) => <article className="gd-flow-item" key={item.id}>
         <div className="gd-flow-item-head"><strong>{kind === "loop" ? t`Bước ${index + 1}` : t`Mốc ${index + 1}`}</strong>{canEdit && <button className="gd-journey-remove danger" type="button" onClick={() => onChange(items.filter((entry) => entry.id !== item.id))}><Trans>Xóa</Trans></button>}</div>
         {fields.map(([field, label]) => <label key={field}>{i18n._(label)}
-          {field === "action" || field === "outcome" || field === "note" || field === "description" ? <textarea rows={2} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} /> : <input value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} />}
+          {field === "action" || field === "outcome" || field === "note" || field === "description" ? <textarea rows={2} maxLength={GAME_DESIGN_FLOW_LIMITS.text} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} /> : <input maxLength={GAME_DESIGN_FLOW_LIMITS.text} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} />}
         </label>)}
         <ReferenceCards item={item} nodes={nodes} canEdit={canEdit} onChange={(patch) => replaceItem(item.id, patch)} />
       </article>)}

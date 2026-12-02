@@ -5,6 +5,8 @@ import { act } from "react-dom/test-utils";
 import GameDesignFlowPanel from "../../components/GameDesignFlowPanel.jsx";
 import GameDesignPanel from "../../components/GameDesignPanel.jsx";
 import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx";
+import GameDesignBriefPanel from "../../components/GameDesignBriefPanel.jsx";
+import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
@@ -178,6 +180,36 @@ export async function run(log) {
   await act(async () => { balanceRoot.unmount(); });
   balanceHost.remove();
   log("R21-5: Game flow, Balance giữ phần đang sửa khi board đổi; Lưu giữ phần người khác vừa sửa");
+
+  // U-4: Game brief cùng mẫu R21-5 — board đổi (gói board:update của người
+  // khác dựng lại `gameDesignBrief` mới) không được xoá chữ đang gõ; Lưu chỉ
+  // ghi khoá mình sửa, giữ khoá người khác vừa sửa.
+  const briefHost = document.createElement("div");
+  document.body.append(briefHost);
+  const briefRoot = createRoot(briefHost);
+  let briefSaved = null;
+  const brief0 = { genre: "Action", targetAudience: "", playerFantasy: "", playerJourney: [] };
+  const renderBrief = (brief) => briefRoot.render(withI18n(<GameDesignBriefPanel brief={brief} canEdit onSave={(next) => { briefSaved = next; }} onClose={() => {}} />));
+  await act(async () => { renderBrief(brief0); });
+  const genreInput = () => briefHost.querySelector("input");
+  await act(async () => { setInput(genreInput(), "Roguelite"); });
+  await act(async () => { renderBrief({ ...brief0, targetAudience: "Peer audience" }); });
+  if (genreInput().value !== "Roguelite") throw new Error(`U-4: Game brief nạp lại form khi board đổi, mất chữ đang gõ (còn "${genreInput().value}")`);
+  await act(async () => { briefHost.querySelector(".gd-save").click(); });
+  if (briefSaved?.genre !== "Roguelite" || briefSaved?.targetAudience !== "Peer audience") {
+    throw new Error(`U-4: Game brief lưu sai: ${JSON.stringify({ genre: briefSaved?.genre, audience: briefSaved?.targetAudience })}`);
+  }
+  // U-1: ô nhập có trần độ dài của server; đủ số giai đoạn thì nút thêm tắt.
+  const fullJourney = Array.from({ length: GAME_DESIGN_BRIEF_LIMITS.stages }, (_, i) => ({ id: `s${i}`, title: `G${i}`, experience: "", emotion: "" }));
+  await act(async () => { renderBrief({ ...brief0, playerJourney: fullJourney, genre: "Full" }); });
+  const lengths = Array.from(briefHost.querySelectorAll("input, textarea")).map((el) => el.maxLength);
+  if (lengths.slice(0, 3).some((n) => n !== GAME_DESIGN_BRIEF_LIMITS.text) || lengths.slice(3).some((n) => n !== GAME_DESIGN_BRIEF_LIMITS.stageText)) {
+    throw new Error(`U-1: ô của Game brief thiếu maxLength theo trần server: ${JSON.stringify([...new Set(lengths)])}`);
+  }
+  if (!briefHost.querySelector(".gd-add-journey")?.disabled) throw new Error("U-1: đủ giai đoạn mà nút + Thêm giai đoạn vẫn bấm được");
+  await act(async () => { briefRoot.unmount(); });
+  briefHost.remove();
+  log("U-1, U-4: Game brief có trần độ dài/số giai đoạn; giữ phần đang sửa khi board đổi");
 
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi

@@ -381,3 +381,28 @@ test("preview không biến checklist thành object text", () => {
   const preview = gameDesignPreview({ type: "mechanic", design: { goal: "Mục tiêu", acceptanceCriteria: [{ id: "a", text: "x", done: false }] } });
   assert.equal(preview.some((item) => item.value.includes("[object Object]")), false);
 });
+
+// U-1: server từ chối cả board khi brief/flow vượt trần (shared/game-design-limits.js),
+// và hàng đợi lưu coi 400 là "rejected" nên mọi cú lưu sau đều hỏng theo.
+// Bộ chuẩn hoá phải trả ra thứ server nhận được, kể cả khi dữ liệu vào quá trần
+// (dán chữ dài, nhập JSON, bản cũ).
+test("U-1: brief và flow chuẩn hoá không vượt trần server", async () => {
+  const { GAME_DESIGN_BRIEF_LIMITS: B, GAME_DESIGN_FLOW_LIMITS: F } = await import("../../../shared/game-design-limits.js");
+  const brief = normalizeGameDesignBrief({
+    genre: "g".repeat(B.text + 5), targetAudience: "a".repeat(B.text + 5), playerFantasy: "p".repeat(B.text + 5),
+    playerJourney: Array.from({ length: B.stages + 3 }, (_, i) => ({ id: `s${i}`, title: "t".repeat(B.stageText + 5), experience: "e".repeat(B.stageText + 5), emotion: "m".repeat(B.stageText + 5) }))
+  });
+  assert.equal(brief.genre.length, B.text);
+  assert.equal(brief.targetAudience.length, B.text);
+  assert.equal(brief.playerFantasy.length, B.text);
+  assert.equal(brief.playerJourney.length, B.stages);
+  for (const stage of brief.playerJourney) {
+    for (const key of ["title", "experience", "emotion"]) assert.equal(stage[key].length, B.stageText, key);
+  }
+  const flow = normalizeGameDesignFlow({
+    playerLoop: [{ id: "l1", title: "t".repeat(F.text + 5), action: "a".repeat(F.text + 5), outcome: "", note: "n".repeat(F.text + 5), cardIds: [] }],
+    progressionMap: [{ id: "p1", title: "t".repeat(F.text + 5), objective: "o".repeat(F.text + 5), unlocks: "", description: "", emotion: "", cardIds: [] }]
+  }, []);
+  for (const key of ["title", "action", "note"]) assert.equal(flow.playerLoop[0][key].length, F.text, key);
+  for (const key of ["title", "objective"]) assert.equal(flow.progressionMap[0][key].length, F.text, key);
+});
