@@ -12,7 +12,7 @@ import { useLingui } from "@lingui/react/macro";
 // IdeaMap.jsx. Những hàm IdeaMap khai báo sau hook gắn qua bind() mỗi lượt
 // render.
 export function useGroupInteractions({
-  store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSnapGuides, setColorMenu, spacePanRef
+  store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, setColorMenu, spacePanRef
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
@@ -116,7 +116,8 @@ export function useGroupInteractions({
       return;
     }
     if (group.locked || layoutOwners.has(edgeKey("group", group.id))) {
-      setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set());
+      // Bấm một khung là chọn MỖI khung đó (U-18): cả dây lẫn nét vẽ cũ.
+      setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); setSelectedDrawingIds(new Set());
       if (!group.locked && !e.altKey) startLockedTreeSwap(e, edgeKey("group", group.id));
       return;
     }
@@ -129,7 +130,7 @@ export function useGroupInteractions({
     const dragSet = many
       ? selectionDragSet(board, selectedGroupIds, selectedIds)
       : selectionDragSet(board, new Set([group.id]), EMPTY_SET);
-    if (!many) { setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); }
+    if (!many) { setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); setSelectedDrawingIds(new Set()); }
 
     const dragGroupIds = dragSet.groupIds;
     const memberIds = dragSet.nodeIds;

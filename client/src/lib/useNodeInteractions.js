@@ -299,6 +299,8 @@ export function useNodeInteractions({
         // Bỏ sót dòng này thì một nét còn sót trong vùng chọn cũ sẽ lặng lẽ đi
         // theo cú kéo thẻ này, dù người dùng không hề thấy nó liên quan.
         setSelectedDrawingIds(EMPTY_SET);
+        // Và dây (U-18): dây chọn từ trước còn sáng thì Delete xoá luôn nó.
+        setSelectedEdgeIds(EMPTY_SET);
       }
       baseBoard = board;
     }

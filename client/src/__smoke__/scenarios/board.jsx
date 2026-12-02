@@ -4086,4 +4086,37 @@ export async function run(log) {
   const u17After = document.querySelector(`.idea-card[data-id="${cardA}"]`).style.left;
   log(`U-17: Space giữ rồi mất focus cửa sổ, kéo thẻ ${cardA}: left ${u17Before} → ${u17After}`);
   if (u17After === u17Before) throw new Error("U-17: cờ Space-pan kẹt sau khi cửa sổ mất focus — kéo thẻ thành lia bảng");
+
+  // U-18: bấm vào một thứ là chọn MỖI thứ đó. Trước đây bấm thẻ không bỏ chọn
+  // dây, bấm khung không bỏ chọn nét vẽ — Delete xoá luôn cái người dùng không
+  // còn thấy mình đang chọn.
+  const u18SelEdges = () => document.querySelectorAll(".edge-layer .selected, .edge-layer path.selected").length;
+  const u18Hit = document.querySelector(".edge-layer .hit");
+  await act(async () => { u18Hit.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 400, clientY: 400, button: 0 })); await new Promise((r) => setTimeout(r, 20)); });
+  if (u18SelEdges() !== 1) throw new Error("U-18: bấm dây phải chọn đúng 1 dây (kiểm sai chỗ)");
+  const u18Card = document.querySelector(`.idea-card[data-id="${cardB}"]`);
+  await act(async () => { mouse("mousedown", 420, 220, u18Card); mouse("mouseup", 420, 220, u18Card); await new Promise((r) => setTimeout(r, 30)); });
+  log(`U-18: chọn dây rồi bấm thẻ ${cardB}: ${u18SelEdges()} dây còn được chọn · thẻ ${u18Card.classList.contains("selected") ? "được chọn" : "KHÔNG được chọn"}`);
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`).classList.contains("selected")) throw new Error("U-18: bấm thẻ không chọn thẻ (kiểm sai chỗ)");
+  if (u18SelEdges() !== 0) throw new Error("U-18: bấm thẻ mà dây đang chọn trước đó vẫn được chọn");
+
+  // Nét vẽ rồi khung.
+  const u18Board = globalThis.__puts[globalThis.__puts.length - 1];
+  const u18Drawing = (u18Board.drawings || []).find((d) => d.kind === "pen" && (d.pts || []).length >= 4);
+  const u18Frame = document.querySelector(".frame-box");
+  if (u18Drawing && u18Frame) {
+    const cam = camera();
+    const px = u18Drawing.pts[0] * cam.scale + cam.panX, py = u18Drawing.pts[1] * cam.scale + cam.panY;
+    await act(async () => { mouse("mousedown", px, py, document.querySelector(".viewport")); mouse("mouseup", px, py); await new Promise((r) => setTimeout(r, 40)); });
+    const inkSel = () => document.querySelectorAll(".ink-layer .ink-selected").length;
+    log(`U-18: bấm nét vẽ ${u18Drawing.id}: ${inkSel()} nét được chọn`);
+    if (inkSel() >= 1) {
+      const fr = u18Frame.getBoundingClientRect();
+      await act(async () => { mouse("mousedown", fr.left + 5, fr.top + 5, u18Frame); mouse("mouseup", fr.left + 5, fr.top + 5, u18Frame); await new Promise((r) => setTimeout(r, 30)); });
+      log(`U-18: rồi bấm khung: ${inkSel()} nét còn được chọn`);
+      if (inkSel() !== 0) throw new Error("U-18: bấm khung mà nét vẽ đang chọn trước đó vẫn được chọn");
+    } else {
+      log("U-18: không chọn được nét vẽ bằng cú bấm (bỏ qua ca nét vẽ → khung)");
+    }
+  }
 }
