@@ -111,3 +111,14 @@ test("isStaleWrite: thiếu mốc ở bất kỳ bên nào thì CHO ghi", () => 
   assert.equal(isStaleWrite(NaN, 2000), false);
   assert.equal(isStaleWrite("2000", 1000), false);
 });
+
+// U-2: ô số của client đi qua calcNumberFromInput; mọi giá trị nó trả ra phải
+// lọt qua sanitizeCalculator, kể cả khi người dùng gõ số âm, số mũ hay chữ.
+test("U-2: số từ ô nhập của client luôn được server nhận", async () => {
+  const { calcNumberFromInput } = await import("../shared/calculator-limits.js");
+  for (const raw of ["-5", "1e10", "abc", "", "12.5", "1000000001", "Infinity", "-0"]) {
+    const v = calcNumberFromInput(raw);
+    const body = { budget: v, nextStatId: 2, stats: [{ id: 1, name: "HP", cost: v, a: v, b: v }] };
+    assert.ok(sanitizeCalculator(body), `"${raw}" → ${v} bị server từ chối`);
+  }
+});
