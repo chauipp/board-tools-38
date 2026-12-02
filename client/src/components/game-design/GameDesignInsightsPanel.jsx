@@ -1,10 +1,17 @@
+import { useRef } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { normalizeABTests, normalizeAnalyticsEvents, normalizeDelivery, normalizeFollowUpTasks, normalizePlaytestSession, normalizePostLaunchReview } from "../../lib/game-design.js";
 
 function title(node, untitled) { return node.title || untitled(node.id); }
 
 export default function GameDesignInsightsPanel({ nodes, onOpenCard, onClose, outsideRef }) {
   const { t } = useLingui();
+  // Esc / bấm ra ngoài đóng panel như mọi panel khác của dock (U-11). Ref của
+  // dock chỉ được ĐỌC ở đây: gắn nó làm ref của panel thì panel gỡ ra là ref
+  // của dock thành null.
+  const panelRef = useRef(null);
+  useCloseOnOutside(outsideRef || panelRef, onClose);
   const today = new Date().toISOString().slice(0, 10);
   const allNodes = Array.isArray(nodes) ? nodes : [];
   const cards = allNodes.map((node) => {
@@ -24,7 +31,7 @@ export default function GameDesignInsightsPanel({ nodes, onOpenCard, onClose, ou
   const needsIteration = cards.filter((item) => item.postLaunch.status === "needs-iteration");
   const open = (node) => onOpenCard(node.id);
 
-  return <aside className="gd-panel gd-insights-panel" ref={outsideRef} aria-label={t`Game design insights`}>
+  return <aside ref={panelRef} className="gd-panel gd-insights-panel" aria-label={t`Game design insights`}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Board health</Trans></span><h2><Trans>Insights</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Insights`}>×</button></div>
     <div className="gd-insight-grid">
       <div><strong>{blocked.length}</strong><span><Trans>Blocked</Trans></span></div><div><strong>{overdue.length}</strong><span><Trans>Quá hạn</Trans></span></div>

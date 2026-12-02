@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 function timestamp(value, unknown) {
@@ -8,6 +9,11 @@ function timestamp(value, unknown) {
 
 export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCreate, onRestore, onClose, outsideRef }) {
   const { t } = useLingui();
+  // Esc / bấm ra ngoài đóng panel như mọi panel khác của dock (U-11). Ref của
+  // dock chỉ được ĐỌC ở đây: gắn nó làm ref của panel thì panel gỡ ra là ref
+  // của dock thành null.
+  const panelRef = useRef(null);
+  useCloseOnOutside(outsideRef || panelRef, onClose);
   const at = (value) => timestamp(value, t`Unknown time`);
   const [label, setLabel] = useState("");
   const [creating, setCreating] = useState(false);
@@ -35,7 +41,7 @@ export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCre
   }
 
   return (
-    <aside className="gd-panel snapshot-panel" ref={outsideRef} aria-label={t`Version snapshots`}>
+    <aside ref={panelRef} className="gd-panel snapshot-panel" aria-label={t`Version snapshots`}>
       <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Version history</Trans></span><h2><Trans>Snapshots</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Snapshots`}>×</button></div>
       <p className="gd-help"><Trans>Lưu tối đa 30 mốc an toàn cho board. Khôi phục sẽ thay toàn bộ nội dung board và đồng bộ cho mọi người đang xem.</Trans></p>
       {canEdit && <div className="snapshot-create">

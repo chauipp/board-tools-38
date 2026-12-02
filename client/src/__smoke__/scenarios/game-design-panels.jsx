@@ -8,6 +8,10 @@ import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx"
 import GameDesignBriefPanel from "../../components/GameDesignBriefPanel.jsx";
 import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
+import GameDesignInsightsPanel from "../../components/GameDesignInsightsPanel.jsx";
+import GameDesignImpactPanel from "../../components/GameDesignImpactPanel.jsx";
+import PlaytestComparisonPanel from "../../components/PlaytestComparisonPanel.jsx";
+import { createRef } from "react";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
@@ -274,6 +278,35 @@ export async function run(log) {
   await act(async () => { u7Root.unmount(); });
   u7Host.remove();
   log("U-7: mục thiếu ô chính báo trước rằng sẽ bị bỏ khi lưu");
+
+  // U-11: bốn panel (Snapshots, Insights, Impact, Playtest) gắn `outsideRef`
+  // (ref của chính <aside className="edit-dock">) làm ref của CHÍNH chúng. Panel
+  // gỡ ra thì React đặt ref đó về null, và aside của dock không gắn lại (ref
+  // của nó không đổi) — từ đó dock không còn "bấm ra ngoài thì lưu và đóng".
+  // Bốn panel này cũng phải đóng được bằng Esc như mọi panel khác của dock.
+  const u11Board = { kind: "game-design", nodes: [{ id: 1, title: "A", type: "mechanic", design: {} }], edges: [] };
+  const u11Panels = [
+    ["Snapshots", (props) => <BoardSnapshotsPanel snapshots={[]} loading={false} canEdit onCreate={() => {}} onRestore={() => {}} {...props} />],
+    ["Insights", (props) => <GameDesignInsightsPanel nodes={u11Board.nodes} onOpenCard={() => {}} {...props} />],
+    ["Impact", (props) => <GameDesignImpactPanel board={u11Board} initialCardId={1} onOpenCard={() => {}} {...props} />],
+    ["Playtest", (props) => <PlaytestComparisonPanel nodes={u11Board.nodes} onOpenCard={() => {}} {...props} />]
+  ];
+  for (const [name, Panel] of u11Panels) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const dockRef = createRef();
+    let closed = 0;
+    const renderDock = (open) => root.render(withI18n(<aside className="edit-dock" ref={dockRef}>{open && <Panel outsideRef={dockRef} onClose={() => { closed += 1; }} />}</aside>));
+    await act(async () => { renderDock(true); });
+    await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    if (closed === 0) throw new Error(`U-11: panel ${name} không đóng bằng Esc`);
+    await act(async () => { renderDock(false); });
+    if (!dockRef.current || !dockRef.current.classList.contains("edit-dock")) throw new Error(`U-11: đóng panel ${name} làm mất ref của dock (ref = ${dockRef.current})`);
+    await act(async () => { root.unmount(); });
+    host.remove();
+  }
+  log("U-11: Snapshots, Insights, Impact, Playtest đóng bằng Esc và không làm mất ref của dock");
 
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi
