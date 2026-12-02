@@ -3,7 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { usePopoverPosition } from "../../lib/usePopoverPosition.js";
 
-export default function CommentsPopover({ x, y, comments, onAdd, onDelete, onClose }) {
+// `canEdit` false (người chỉ xem): chỉ đọc — không ô viết, không nút xoá (U-19).
+export default function CommentsPopover({ x, y, comments, canEdit = true, onAdd, onDelete, onClose }) {
   const { t } = useLingui();
   const ref = useRef(null);
   const pos = usePopoverPosition(ref, x, y);
@@ -33,14 +34,14 @@ export default function CommentsPopover({ x, y, comments, onAdd, onDelete, onClo
               <div className="cmt-item-head">
                 <span className="cmt-author">{c.author}</span>
                 <span className="cmt-time">{timeAgo(c.at)}</span>
-                <button className="cmt-delete" onClick={() => onDelete(i)} title={t`Xoá`}>×</button>
+                {canEdit && <button className="cmt-delete" onClick={() => onDelete(i)} title={t`Xoá`}>×</button>}
               </div>
               <div className="cmt-text">{c.text}</div>
             </div>
           ))}
         </div>
       )}
-      <textarea
+      {canEdit && <><textarea
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -49,7 +50,7 @@ export default function CommentsPopover({ x, y, comments, onAdd, onDelete, onClo
       />
       <div className="cmt-actions">
         <button className="save-btn" onClick={submit}><Trans>Gửi</Trans></button>
-      </div>
+      </div></>}
     </div>
   );
 }

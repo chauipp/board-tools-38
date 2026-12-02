@@ -9,6 +9,7 @@ import { i18n } from "../../lib/i18n.js";
 import ToolRail from "../../components/ToolRail.jsx";
 import InviteModal from "../../components/InviteModal.jsx";
 import BoardList from "../../pages/BoardList.jsx";
+import CommentsPopover from "../../components/board/CommentsPopover.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,5 +78,17 @@ export async function run(log) {
     globalThis.fetch = realFetch;
   }
   log("hộp Tạo board mới: đóng bằng Esc và bấm nền, bấm trong hộp thì không đóng");
+
+  // U-19: người chỉ xem mở được bình luận (nút 💬 bấm được trên thẻ), nhưng
+  // popover phải chỉ đọc: không ô viết, không nút xoá — gửi lên là 403.
+  const comments = [{ text: "Cần sửa", author: "An", at: new Date().toISOString() }];
+  const ro = await mount(<CommentsPopover x={100} y={100} comments={comments} canEdit={false} onAdd={() => { throw new Error("viewer không được thêm bình luận"); }} onDelete={() => { throw new Error("viewer không được xoá bình luận"); }} onClose={() => {}} />);
+  if (!ro.host.textContent.includes("Cần sửa")) throw new Error("U-19: popover bình luận chỉ đọc không hiện bình luận");
+  if (ro.host.querySelector("textarea, .cmt-delete, .save-btn")) throw new Error("U-19: popover bình luận của người chỉ xem vẫn có ô viết / nút xoá / nút gửi");
+  await ro.done();
+  const rw = await mount(<CommentsPopover x={100} y={100} comments={comments} onAdd={() => true} onDelete={() => {}} onClose={() => {}} />);
+  if (!rw.host.querySelector("textarea") || !rw.host.querySelector(".cmt-delete")) throw new Error("popover bình luận của người sửa được phải có ô viết và nút xoá");
+  await rw.done();
+  log("U-19: popover bình luận chỉ đọc với người chỉ xem, đủ ô viết/nút xoá với người sửa được");
   return true;
 }

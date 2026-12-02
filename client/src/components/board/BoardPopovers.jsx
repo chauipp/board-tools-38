@@ -185,6 +185,7 @@ export default function BoardPopovers({ addComment, applyColorToSelection, apply
             key={node.id}
             x={commentsFor.x} y={commentsFor.y}
             comments={node.comments ?? []}
+            canEdit={store.role !== "viewer"}
             onAdd={(text) => addComment(node.id, text)}
             onDelete={(index) => deleteComment(node.id, index)}
             onClose={() => setCommentsFor(null)}
