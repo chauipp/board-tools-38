@@ -4032,4 +4032,36 @@ export async function run(log) {
   if (u9Status !== u9ChipStatus) throw new Error("U-9: thả chip trạng thái không gán được trạng thái");
   if (u9PeerTitle2 !== "peer U-9 chip") throw new Error("U-9: thả chip dựng board từ bản cũ, đè mất thay đổi của người khác");
   if (u9OpenedPanel) await act(async () => { u9StatusBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
+
+  // U-10: popover (menu chuột phải của thẻ) phải đóng khi bấm sang thẻ khác.
+  // Trước đây pointerdown trên thẻ gọi stopPropagation nên listener "bấm ra
+  // ngoài" ở window không bao giờ nghe thấy: menu của thẻ A vẫn mở trong khi
+  // thẻ B được chọn, và chọn màu lúc đó tô nhầm thẻ A.
+  const u10A = document.querySelector(`.idea-card[data-id="${cardA}"]`);
+  const u10B = document.querySelector(`.idea-card[data-id="${cardB}"]`);
+  await act(async () => {
+    u10A.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 200, clientY: 200, button: 2 }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  if (!document.querySelector(".ctx-menu")) throw new Error("U-10: chuột phải lên thẻ không mở menu");
+  await act(async () => {
+    mouse("mousedown", 420, 220, u10B);
+    mouse("mouseup", 420, 220, u10B);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u10Open = !!document.querySelector(".ctx-menu");
+  log(`U-10: bấm sang thẻ ${cardB} khi menu chuột phải của thẻ ${cardA} đang mở: menu ${u10Open ? "VẪN MỞ" : "đã đóng"}`);
+  if (u10Open) throw new Error("U-10: bấm vào thẻ khác không đóng menu chuột phải");
+
+  // U-15: bấm một dây trên board ý tưởng thì không có gì để sửa trong dock (ô
+  // sửa dây chỉ có ở board game-design) — dock không được mở ra một cột trống.
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+  const u15Hit = document.querySelector(".edge-layer .hit");
+  await act(async () => {
+    u15Hit.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 400, clientY: 400, button: 0 }));
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u15Dock = document.querySelector(".edit-dock");
+  log(`U-15: bấm dây trên board ý tưởng: ${document.querySelectorAll(".edge-layer .selected, .edge-layer path.selected").length} dây chọn · dock ${u15Dock ? (u15Dock.children.length ? "có nội dung" : "MỞ TRỐNG") : "không mở"}`);
+  if (u15Dock && u15Dock.children.length === 0) throw new Error("U-15: chọn dây trên board ý tưởng mở ra dock trống");
 }

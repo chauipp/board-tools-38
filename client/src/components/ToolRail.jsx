@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useCloseOnOutside } from "../lib/useCloseOnOutside.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_TYPES } from "../lib/game-design.js";
 import { typeLabel } from "./game-design/labels.js";
@@ -59,6 +60,11 @@ export default function ToolRail({
 }) {
   const { t, i18n } = useLingui();
   const [gameMenuOpen, setGameMenuOpen] = useState(false);
+  // Menu thêm thẻ GD đóng khi bấm ra ngoài (kể cả nút khác trên thanh) hay Esc,
+  // như mọi popover khác. Pha bắt: thanh công cụ chặn lan pointerdown của nó.
+  const gameMenuRef = useRef(null);
+  const closeGameMenu = useCallback(() => setGameMenuOpen(false), []);
+  useCloseOnOutside(gameMenuRef, closeGameMenu, { capture: true });
   return (
     // Bấm vào thanh không được lọt xuống canvas thành một cú quét chọn. Handler
     // đặt ở đây chứ không ở từng khung: sự kiện từ nút vẫn nổi bọt qua bao ngoài
@@ -141,7 +147,7 @@ export default function ToolRail({
           onClick={() => onPlace("node")}
         ><IconCard /></button>
         {gameDesign && (
-          <div className="tool-gd-wrap">
+          <div className="tool-gd-wrap" ref={gameMenuRef}>
             <button
               type="button"
               className={"tool-btn" + (gameMenuOpen ? " on" : "")}

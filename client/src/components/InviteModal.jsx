@@ -23,6 +23,13 @@ export default function InviteModal({ boardId, onClose }) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Esc đóng hộp như bấm nền hay nút × (PR B: trước đây chỉ có hai cách kia).
+  useEffect(() => {
+    function onKey(e) { if (e.key === "Escape") onClose(); }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   async function handleInvite(e) {
     e.preventDefault();
     setSubmitting(true);

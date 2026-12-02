@@ -13,6 +13,12 @@
 /* z-index 50: trên mọi thứ trong .canvas (cao nhất ở đó là 7) và trên .ink-capture
    (8); dưới popover (90). */
 .island.tl, .island.tr, .island.bl { position: absolute; z-index: 50; max-width: calc(100vw - 24px); }
+/* Đảo là stacking context (z-index 50), nên z-index 90 của menu thả xuống bên
+   trong (☰, Giao diện, menu tài khoản, menu peer) chỉ có nghĩa TRONG đảo — cả
+   menu vẫn nằm dưới .edit-dock (60): mở menu tài khoản lúc dock đang mở thì
+   chỉ ló ra mép trên (U-12). Đang có menu mở thì nâng cả đảo lên trên dock,
+   vẫn dưới popover nổi (90). */
+.island:has(.presence-menu, .menubar-dropdown) { z-index: 80; }
 .island.tl { left: 12px; top: 12px; }
 .island.tr { right: 12px; top: 12px; }
 .island.bl { left: 12px; bottom: 12px; }
@@ -33,6 +39,11 @@
   max-width: calc(100vw - 420px); pointer-events: none;
 }
 .hud-bottom > .island { pointer-events: auto; }
+/* Đảo nút (đảo đầu) không được co: đảo nội dung bên cạnh co được tới 0 nên
+   khi nó rộng (nhiều nhãn), flex ép đảo nút hẹp hơn 4 nút của nó, nút tràn ra
+   và bị đảo nội dung (vẽ sau) đè lên — ★ và nút bảng màu không bấm được (U-3).
+   Đảo nội dung co lại thì chip của nó xuống dòng (.fb-chips flex-wrap). */
+.hud-bottom > .island:first-child { flex-shrink: 0; }
 
 .island-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .gd-tools-row { margin-top: 6px; }

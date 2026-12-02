@@ -71,7 +71,10 @@
 /* Né đảo người ở góc trên phải, cùng lý do với .outline-panel. */
 .io-drawer {
   position: absolute; right: 12px; top: 58px; width: 320px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 10px; z-index: 30;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 10px;
+  /* Trên mục lục (45) và bảng cây (46): ngăn này là thứ người dùng vừa mở, nằm
+     dưới mục lục thì nút Nhập/Sao chép bị che (U-16). Vẫn dưới dock (60). */
+  z-index: 55;
 }
 /* Dock đang mở thì ngăn Nhập/Xuất né sang trái dock (bề rộng dock + khe 8), không thì
    dock (z-index 60) đè lên nó và che nút "Nhập vào bản đồ" (M-3). */
@@ -110,3 +113,18 @@
 .outline-panel .op-row .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .outline-panel .op-row .op-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Cột phải (U-16): mục lục, dock và minimap cùng neo mép phải và đè lên nhau —
+   minimap (z 50) che đáy mục lục, dock (60) che hết mục lục và hết minimap.
+   Minimap cao cố định 130px (svg 120 + viền/đệm, components/MiniMap.jsx) và
+   đáy ở 50px, nên bảng nào cùng cột thì dừng ở 50 + 130 + 8 = 188px. Màn thấp
+   hơn 560px thì để bảng cao như cũ: chừa 188px ở đó là bảng gần như hết chỗ.
+   Dưới 768px mục lục đã tự ẩn khi dock/bảng cây mở (tree-panel.css). */
+:root { --minimap-clear: 188px; }
+@media (min-width: 768px) and (min-height: 560px) {
+  .shell:has(.minimap) .outline-panel,
+  .shell:has(.minimap) .edit-dock { bottom: var(--minimap-clear); }
+  .shell:has(.minimap) .tree-panel { max-height: calc(100vh - 58px - var(--minimap-clear)); }
+}
+@media (min-width: 768px) {
+  .shell:has(.edit-dock) .outline-panel { right: calc(12px + var(--edit-dock-w) + 8px); }
+}

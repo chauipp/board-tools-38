@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { dependencyImpact, normalizeDelivery } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
@@ -6,6 +6,11 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 function cardTitle(node, untitled) { return node?.title || untitled(node?.id); }
 
 export default function GameDesignImpactPanel({ board, initialCardId, onOpenCard, onClose, outsideRef }) {
+  // Esc / bấm ra ngoài đóng panel như mọi panel khác của dock (U-11). Ref của
+  // dock chỉ được ĐỌC ở đây: gắn nó làm ref của panel thì panel gỡ ra là ref
+  // của dock thành null.
+  const panelRef = useRef(null);
+  useCloseOnOutside(outsideRef || panelRef, onClose);
   // useMemo: không có thì board thiếu `nodes` cho ra một mảng MỚI mỗi lượt
   // render, và nodeById bên dưới dựng lại ở mọi lượt (L-1).
   const { t } = useLingui();
@@ -23,7 +28,7 @@ export default function GameDesignImpactPanel({ board, initialCardId, onOpenCard
   const setCardId = setPickedId;
   const impact = useMemo(() => dependencyImpact(board, cardId), [board, cardId]);
   const open = (id) => onOpenCard(nodeById.get(String(id))?.id);
-  return <section className="gd-panel gd-impact-panel" ref={outsideRef} aria-label={t`Dependency impact map`}>
+  return <section ref={panelRef} className="gd-panel gd-impact-panel" aria-label={t`Dependency impact map`}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Dependency map</Trans></span><h2><Trans>Impact</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Impact`}>×</button></div>
     <p className="gd-handoff-help"><Trans>Xem thay đổi của một card sẽ chạm tới những card và milestone nào. Chỉ phân tích relation <code>depends-on</code>.</Trans></p>
     <label><Trans>Card đang phân tích</Trans><select value={cardId} onChange={(event) => setCardId(event.target.value)}>{nodes.map((node) => <option key={node.id} value={String(node.id)}>{cardTitle(node, untitled)}</option>)}</select></label>

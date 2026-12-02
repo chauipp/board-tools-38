@@ -26,11 +26,18 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
   const { board, boardName, restoreSnapshot, role } = store;
   const { clearSelection, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { t } = useLingui();
+  // Dock chỉ mở khi có thứ để hiện (U-15). Ô sửa dây chỉ có ở board game-design
+  // và với đúng 1 dây; thanh sửa hàng loạt thì người chỉ xem không có (CSS ẩn
+  // nó đi). Trước đây chọn một dây trên board ý tưởng, hay người chỉ xem quét
+  // chọn vài thẻ, mở ra một cột trống cao cả màn hình.
+  const edgeInspector = board.kind === "game-design" && selectedEdgeIds.size === 1;
+  const bulkBar = role !== "viewer" && (selectedIds.size + selectedGroupIds.size >= 2 || selectedGroupIds.size >= 1 || selectedDrawingIds.size >= 1);
+  const gdPanel = board.kind === "game-design" && (briefOpen || flowOpen || balanceOpen || handoffOpen || decisionTimelineOpen || insightsOpen || reportsOpen || impactOpen || playtestsOpen || designEditId != null);
   return (
     <>
       {/* Dock bên phải là chỗ DUY NHẤT cho mọi thao tác làm đổi dữ liệu: spec
           của thẻ GD và batch edit của mọi loại board cùng sống ở đây. */}
-      {!treeUI && (briefOpen || flowOpen || balanceOpen || handoffOpen || decisionTimelineOpen || snapshotsOpen || insightsOpen || reportsOpen || impactOpen || playtestsOpen || designEditId != null || selectedEdgeIds.size >= 1 || selectedIds.size + selectedGroupIds.size >= 2 || selectedGroupIds.size >= 1 || selectedDrawingIds.size >= 1) && (
+      {!treeUI && (gdPanel || snapshotsOpen || edgeInspector || bulkBar) && (
         <aside className="edit-dock" ref={editDockRef}>
           {briefOpen && board.kind === "game-design" && <GameDesignBriefPanel brief={board.gameDesignBrief} canEdit={role !== "viewer"} onSave={saveGameDesignBrief} onClose={() => setBriefOpen(false)} outsideRef={editDockRef} />}
           {flowOpen && board.kind === "game-design" && <GameDesignFlowPanel flow={board.gameDesignFlow} nodes={board.nodes} canEdit={role !== "viewer"} onSave={saveGameDesignFlow} onClose={() => setFlowOpen(false)} outsideRef={editDockRef} />}
@@ -46,7 +53,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
             const node = board.nodes.find((n) => n.id === designEditId);
             return node ? <GameDesignPanel node={node} nodes={board.nodes} balance={board.gameDesignBalance} canEdit={role !== "viewer"} onSave={saveDesignNode} onDuplicate={() => duplicateDesignNode(node.id)} onCreateRelated={(type, relation) => createRelatedDesignNode(node.id, type, relation)} onClose={() => setDesignEditId(null)} onOpenBalance={() => { setDesignEditId(null); setBalanceOpen(true); }} onOpenImpact={() => { setDesignEditId(null); setImpactCardId(node.id); setImpactOpen(true); }} outsideRef={editDockRef} /> : null;
           })()}
-          {board.kind === "game-design" && selectedEdgeIds.size === 1 && (() => {
+          {edgeInspector && (() => {
             const edge = board.edges.find((item) => item.id === [...selectedEdgeIds][0]);
             if (!edge) return null;
             const relation = relationDefinition(edge.relation);
@@ -78,7 +85,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
           })()}
           {/* Quét trúng cả khung/nét vẽ cũng cần edit dock; nút chỉ có nghĩa
               với thẻ thì tự ẩn khi không có thẻ nào trong vùng chọn. */}
-          {(selectedIds.size + selectedGroupIds.size >= 2 || selectedGroupIds.size >= 1 || selectedDrawingIds.size >= 1) && (
+          {bulkBar && (
             <div className="bulk-bar" onPointerDown={(e) => e.stopPropagation()}>
           <span className="bb-count mono">
             {selectedIds.size > 0 && <Trans>{selectedIds.size} thẻ</Trans>}
