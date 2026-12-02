@@ -159,4 +159,23 @@ export function useViewportGestures({
     };
   }, []);
 
+  // THẢ FILE từ máy vào trang board (U-20). Trình duyệt mặc định MỞ file đó (hay
+  // tải về) và rời khỏi board — mất trạng thái đang làm. Chỉ ảnh/PDF thả lên
+  // viewport hay lên thẻ mới được dùng (useNodeMedia.js); mọi cú thả file khác
+  // — file không hỗ trợ, người chỉ xem, thả lên đảo/dock — phải bị nuốt ở đây.
+  // Nghe ở window, pha nổi: handler của React (gắn ở root) chạy trước.
+  useEffect(() => {
+    function isFileDrag(e) {
+      const types = e.dataTransfer?.types;
+      return !!types && Array.from(types).includes("Files");
+    }
+    function swallowFileDrop(e) { if (isFileDrag(e)) e.preventDefault(); }
+    window.addEventListener("dragover", swallowFileDrop);
+    window.addEventListener("drop", swallowFileDrop);
+    return () => {
+      window.removeEventListener("dragover", swallowFileDrop);
+      window.removeEventListener("drop", swallowFileDrop);
+    };
+  }, []);
+
 }

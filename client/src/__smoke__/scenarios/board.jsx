@@ -4119,4 +4119,25 @@ export async function run(log) {
       log("U-18: không chọn được nét vẽ bằng cú bấm (bỏ qua ca nét vẽ → khung)");
     }
   }
+
+  // U-20: thả một file không phải ảnh/PDF (hay người chỉ xem thả bất cứ file
+  // nào) thì trình duyệt mở/tải file đó và rời khỏi board — mất phiên làm việc.
+  // Mọi cú thả file trên trang board phải preventDefault, kể cả ngoài viewport.
+  const dropFile = (target, file) => {
+    const ev = new window.Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "dataTransfer", { value: { files: [file], types: ["Files"], items: [] } });
+    const over = new window.Event("dragover", { bubbles: true, cancelable: true });
+    Object.defineProperty(over, "dataTransfer", { value: { files: [file], types: ["Files"], items: [], dropEffect: "none" } });
+    target.dispatchEvent(over);
+    target.dispatchEvent(ev);
+    return { drop: ev.defaultPrevented, over: over.defaultPrevented };
+  };
+  const txt = new window.File(["xin chào"], "ghi-chu.txt", { type: "text/plain" });
+  const u20Cases = [["viewport", document.querySelector(".viewport")], ["đảo trên-trái", document.querySelector(".island.tl")]];
+  for (const [where, el] of u20Cases) {
+    let res;
+    await act(async () => { res = dropFile(el, txt); await new Promise((r) => setTimeout(r, 20)); });
+    log(`U-20: thả file .txt lên ${where}: dragover ${res.over ? "chặn" : "KHÔNG chặn"} · drop ${res.drop ? "chặn" : "KHÔNG chặn (trình duyệt mở file)"}`);
+    if (!res.drop) throw new Error(`U-20: thả file không hỗ trợ lên ${where} không preventDefault — trình duyệt mở file và rời board`);
+  }
 }
