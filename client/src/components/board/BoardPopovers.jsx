@@ -12,7 +12,7 @@ import { useBoard } from "../../lib/board-context.js";
 // Mọi popover nổi trên bảng: bóng chip/màu đang kéo, menu màu của thẻ và khung,
 // trình sửa badge, trình sửa màu, menu dây, bình luận. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function BoardPopovers({ addComment, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setEditingId, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
+export default function BoardPopovers({ addComment, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
   const { store, selection, camera } = useBoard();
   const { board } = store;
   const { selectedGroupIds, selectedIds, setSelectedIds } = selection;
@@ -58,7 +58,7 @@ export default function BoardPopovers({ addComment, applyColorToSelection, apply
             count={multi ? selectedIds.size : 1}
             color={multi ? null : node.color ?? null}
             onPick={(color) => (multi ? applyToSelection({ color }) : applyNodeColor(node.id, color))}
-            onEdit={one(() => { setColorMenu(null); setEditingId(node.id); })}
+            onEdit={one(() => { setColorMenu(null); beginCardEdit(node.id); })}
             onGroup={multi ? groupSelectedCards : undefined}
             onTidy={multi ? () => { setColorMenu(null); tidySelection(); } : undefined}
             onFocus={one(() => { setColorMenu(null); setFocusId(node.id); })}

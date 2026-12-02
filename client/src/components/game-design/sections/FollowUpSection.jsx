@@ -18,6 +18,8 @@ export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, on
       addLabel={t`Thêm việc`}
       limit={20}
       newItem={newFollowUpTask}
+      identity="text"
+      identityLabel={t`Công việc`}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

@@ -30,6 +30,8 @@ export function DecisionLogSection({ decisions, nodes, canEdit, collapsed, onTog
       addLabel={t`Thêm quyết định`}
       limit={30}
       newItem={newDecision}
+      identity="decision"
+      identityLabel={t`Quyết định`}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

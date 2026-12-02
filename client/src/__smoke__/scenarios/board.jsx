@@ -1740,6 +1740,31 @@ export async function run(log) {
     await new Promise((r) => setTimeout(r, 20));
   });
 
+  // U-8: gõ nhãn rồi bấm ra ngoài (không Enter) cũng phải lưu nhãn. Menu bị
+  // gỡ ngay lúc pointerdown, trước khi ô nhập kịp mất focus, nên onBlur không
+  // bao giờ chạy và nhãn vừa gõ mất.
+  await act(async () => {
+    edgeHit.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, clientX: 400, clientY: 400, button: 2 }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  const u8Input = document.querySelector(".edge-menu input.be-name");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(u8Input, "nhãn U-8");
+    u8Input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  await act(async () => {
+    document.querySelector(".viewport").dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, clientX: 900, clientY: 700, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" }));
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u8Label = Array.from(document.querySelectorAll(".edge-layer .edge-label")).some((el) => el.textContent === "nhãn U-8");
+  log(`U-8: gõ nhãn rồi bấm ra ngoài: menu ${document.querySelector(".edge-menu") ? "còn mở" : "đã đóng"} · nhãn ${u8Label ? "đã lưu" : "MẤT"}`);
+  if (document.querySelector(".edge-menu")) throw new Error("U-8: bấm ra ngoài không đóng menu dây");
+  if (!u8Label) throw new Error("U-8: gõ nhãn dây rồi bấm ra ngoài thì nhãn mất");
+  await act(async () => {
+    document.querySelector(".viewport").dispatchEvent(new window.PointerEvent("pointerup", { bubbles: true, clientX: 900, clientY: 700, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+
   // ── Bản đồ thu nhỏ ──────────────────────────────────────────────────────
   // Thứ chỉ dựng cả app lên mới thấy: ô "đang xem ở đây" có bám theo camera
   // không, và bấm vào bản đồ có dời camera mà KHÔNG đổi mức phóng, KHÔNG lưu
@@ -3900,4 +3925,111 @@ export async function run(log) {
       throw new Error("gói dời phải THAY vị trí nét sẵn có, không được vẽ thêm một bản thứ hai");
     }
   }
+
+  // U-5: đang sửa thẻ A mà mở ô sửa thẻ B (✎, thêm thẻ, nút + …) thì phần đang
+  // sửa của A phải được lưu, không bị bỏ. Trước đây form của A là state cục bộ
+  // của IdeaCard và biến mất cùng ô sửa.
+  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  const [cardA, cardB] = Array.from(document.querySelectorAll(".idea-card")).map((el) => el.dataset.id);
+  const editBtnOf = (id) => document.querySelector(`.idea-card[data-id="${id}"] .icon-btn[title="Sửa"]`);
+  await act(async () => { editBtnOf(cardA).click(); await new Promise((r) => setTimeout(r, 20)); });
+  const titleA = document.querySelector(`.idea-card[data-id="${cardA}"] .edit-form input`);
+  if (!titleA) throw new Error("U-5: bấm ✎ không mở ô sửa thẻ");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(titleA, "U-5 tên mới");
+    titleA.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  await act(async () => { editBtnOf(cardB).click(); await new Promise((r) => setTimeout(r, 60)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form`)) throw new Error("U-5: bấm ✎ ở thẻ B không mở ô sửa thẻ B");
+  const u5Put = globalThis.__puts[globalThis.__puts.length - 1];
+  const savedA = u5Put?.nodes?.find((n) => String(n.id) === cardA);
+  const shownA = document.querySelector(`.idea-card[data-id="${cardA}"]`)?.textContent || "";
+  log(`U-5: mở sửa thẻ ${cardB} khi đang sửa thẻ ${cardA}: PUT cuối có tên "${savedA?.title}", thẻ hiện ${shownA.includes("U-5 tên mới") ? "tên mới" : "tên cũ"}`);
+  if (savedA?.title !== "U-5 tên mới" || !shownA.includes("U-5 tên mới")) throw new Error("U-5: mở sửa thẻ khác làm mất phần đang sửa của thẻ trước");
+  // Cùng lỗi qua đường Thêm ý tưởng: thẻ mới phải dựng trên board ĐÃ lưu
+  // phần đang sửa của thẻ B, không phải trên bản cũ (ghi đè mất tên vừa lưu).
+  const titleB = document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form input`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(titleB, "U-5 tên B");
+    titleB.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  const cardsBeforeU5 = document.querySelectorAll(".idea-card").length;
+  await act(async () => { railBtn("Thêm ý tưởng").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { mouse("mousedown", 640, 480, document.querySelector(".place-capture")); await new Promise((r) => setTimeout(r, 60)); });
+  const u5Place = globalThis.__puts[globalThis.__puts.length - 1];
+  const savedB = u5Place?.nodes?.find((n) => String(n.id) === cardB);
+  log(`U-5: Thêm ý tưởng khi đang sửa thẻ ${cardB}: ${cardsBeforeU5} → ${u5Place?.nodes?.length} thẻ trong PUT, thẻ ${cardB} lưu tên "${savedB?.title}"`);
+  if (document.querySelectorAll(".idea-card").length !== cardsBeforeU5 + 1) throw new Error("U-5: Thêm ý tưởng phải ra đúng 1 thẻ mới");
+  if (savedB?.title !== "U-5 tên B" || savedA?.title !== "U-5 tên mới") throw new Error("U-5: Thêm ý tưởng làm mất phần đang sửa của thẻ đang mở");
+  if (u5Place.nodes.find((n) => String(n.id) === cardA)?.title !== "U-5 tên mới") throw new Error("U-5: thẻ mới dựng trên board cũ, ghi đè mất tên thẻ A vừa lưu");
+  await act(async () => { document.querySelector(".idea-card .edit-form .cancel-btn")?.click(); await new Promise((r) => setTimeout(r, 20)); });
+
+  // U-9: kéo dây từ "+" của một thẻ mất vài giây; board:update của người khác
+  // về GIỮA cú kéo thì lúc thả phải nối dây trên board MỚI NHẤT. Trước đây
+  // onUp gọi toggleEdge của lượt render lúc pointerdown, dựng `next` từ board
+  // cũ, và PUT đè mất thay đổi của người kia.
+  const u9Base = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Source = String(u9Base.nodes[u9Base.nodes.length - 1].id);
+  const u9Dot = document.querySelector(`.idea-card[data-id="${u9Source}"] .connector-dot`);
+  if (!u9Dot) throw new Error("U-9: không thấy connector của thẻ vừa tạo");
+  await act(async () => {
+    mouse("mousedown", 500, 100, u9Dot);
+    mouse("mousemove", 530, 160);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u9Peer = {
+    ...u9Base,
+    nodes: u9Base.nodes.map((n) => (String(n.id) === cardB ? { ...n, title: "peer U-9" } : n)),
+    updatedAt: new Date(Date.now() + 60000).toISOString()
+  };
+  await act(async () => { globalThis.__deliver("board:update", u9Peer); await new Promise((r) => setTimeout(r, 30)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`)?.textContent.includes("peer U-9")) throw new Error("U-9: board:update của người khác không được áp lên màn hình (kiểm sai chỗ)");
+  globalThis.__hitAt(document.querySelector(`.idea-card[data-id="${cardA}"]`));
+  await act(async () => {
+    mouse("mousemove", 560, 260);
+    mouse("mouseup", 560, 260);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  globalThis.__hitAt(null);
+  const u9Put = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Edge = u9Put.edges.some((e) => String(e.from) === u9Source && String(e.to) === cardA);
+  const u9PeerTitle = u9Put.nodes.find((n) => String(n.id) === cardB)?.title;
+  log(`U-9: thả dây sau board:update giữa cú kéo: dây ${u9Source}→${cardA} ${u9Edge ? "có" : "KHÔNG có"} · thẻ ${cardB} tên "${u9PeerTitle}"`);
+  if (!u9Edge) throw new Error("U-9: thả dây lên thẻ không nối được dây");
+  if (u9PeerTitle !== "peer U-9") throw new Error("U-9: thả dây dựng board từ bản cũ, đè mất thay đổi của người khác");
+
+  // Cùng lỗi ở chip trạng thái: kéo chip vào thẻ, board:update về giữa cú kéo.
+  const u9StatusBtn = Array.from(document.querySelectorAll(".hud-bottom .island-btn")).find((btn) => btn.title === "Trạng thái");
+  const u9OpenedPanel = !document.querySelector(".chip-toggle.status[data-badge-kind=\"status\"]");
+  if (u9OpenedPanel) await act(async () => { u9StatusBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
+  const u9Chip = document.querySelector(".chip-toggle.status[data-badge-kind=\"status\"]");
+  if (!u9Chip) throw new Error("U-9: không thấy chip trạng thái ở thanh dưới");
+  const u9ChipStatus = Number(u9Chip.dataset.badgeId);
+  const u9Base2 = globalThis.__puts[globalThis.__puts.length - 1];
+  await act(async () => {
+    mouse("mousedown", 300, 700, u9Chip);
+    mouse("mousemove", 340, 640);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const u9Peer2 = {
+    ...u9Base2,
+    nodes: u9Base2.nodes.map((n) => (String(n.id) === cardB ? { ...n, title: "peer U-9 chip" } : n)),
+    updatedAt: new Date(Date.now() + 120000).toISOString()
+  };
+  await act(async () => { globalThis.__deliver("board:update", u9Peer2); await new Promise((r) => setTimeout(r, 30)); });
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`)?.textContent.includes("peer U-9 chip")) throw new Error("U-9 chip: board:update không được áp lên màn hình (kiểm sai chỗ)");
+  globalThis.__hitAt(document.querySelector(`.idea-card[data-id="${u9Source}"]`));
+  await act(async () => {
+    mouse("mousemove", 500, 300);
+    mouse("mouseup", 500, 300);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  globalThis.__hitAt(null);
+  const u9Put2 = globalThis.__puts[globalThis.__puts.length - 1];
+  const u9Status = u9Put2.nodes.find((n) => String(n.id) === u9Source)?.statusId;
+  const u9PeerTitle2 = u9Put2.nodes.find((n) => String(n.id) === cardB)?.title;
+  log(`U-9: thả chip trạng thái sau board:update giữa cú kéo: thẻ ${u9Source} statusId=${u9Status} (mong ${u9ChipStatus}) · thẻ ${cardB} tên "${u9PeerTitle2}"`);
+  if (u9Status !== u9ChipStatus) throw new Error("U-9: thả chip trạng thái không gán được trạng thái");
+  if (u9PeerTitle2 !== "peer U-9 chip") throw new Error("U-9: thả chip dựng board từ bản cũ, đè mất thay đổi của người khác");
+  if (u9OpenedPanel) await act(async () => { u9StatusBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
 }

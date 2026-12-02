@@ -30,6 +30,8 @@ export function ABTestsSection({ tests, canEdit, collapsed, onToggle, onChange }
       addLabel={t`Thêm hypothesis`}
       limit={20}
       newItem={newABTest}
+      identity="hypothesis"
+      identityLabel={t`Giả thuyết`}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

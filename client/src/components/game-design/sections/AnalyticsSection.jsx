@@ -26,6 +26,8 @@ export function AnalyticsSection({ events, canEdit, collapsed, onToggle, onChang
       addLabel={t`Thêm event`}
       limit={20}
       newItem={newAnalyticsEvent}
+      identity="eventName"
+      identityLabel={t`Event name`}
       canEdit={canEdit}
       collapsed={collapsed}
       onToggle={onToggle}

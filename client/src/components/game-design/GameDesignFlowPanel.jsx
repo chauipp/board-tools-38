@@ -4,6 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { normalizeGameDesignFlow } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
+import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_FLOW_LIMITS } from "../../../../shared/game-design-limits.js";
 
 const LOOP_FIELDS = [["title", msg`Tên bước`], ["action", msg`Hành động người chơi`], ["outcome", msg`Kết quả / reward`], ["note", msg`Ghi chú`]];
@@ -41,8 +42,9 @@ function FlowSection({ title, kind, items, fields, nodes, canEdit, collapsed, on
       {items.length === 0 && <p className="gd-flow-empty">{kind === "loop" ? t`Chưa có bước loop.` : t`Chưa có mốc progression.`}</p>}
       {items.map((item, index) => <article className="gd-flow-item" key={item.id}>
         <div className="gd-flow-item-head"><strong>{kind === "loop" ? t`Bước ${index + 1}` : t`Mốc ${index + 1}`}</strong>{canEdit && <button className="gd-journey-remove danger" type="button" onClick={() => onChange(items.filter((entry) => entry.id !== item.id))}><Trans>Xóa</Trans></button>}</div>
+        {canEdit && <DropWarning item={item} identity="title" identityLabel={i18n._(fields[0][1])} blank={newItem(kind)} />}
         {fields.map(([field, label]) => <label key={field}>{i18n._(label)}
-          {field === "action" || field === "outcome" || field === "note" || field === "description" ? <textarea rows={2} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} /> : <input value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} />}
+          {field === "action" || field === "outcome" || field === "note" || field === "description" ? <textarea rows={2} maxLength={GAME_DESIGN_FLOW_LIMITS.text} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} /> : <input maxLength={GAME_DESIGN_FLOW_LIMITS.text} value={item[field]} disabled={!canEdit} onChange={(event) => replaceItem(item.id, { [field]: event.target.value })} />}
         </label>)}
         <ReferenceCards item={item} nodes={nodes} canEdit={canEdit} onChange={(patch) => replaceItem(item.id, patch)} />
       </article>)}

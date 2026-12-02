@@ -5,6 +5,8 @@ import { act } from "react-dom/test-utils";
 import GameDesignFlowPanel from "../../components/GameDesignFlowPanel.jsx";
 import GameDesignPanel from "../../components/GameDesignPanel.jsx";
 import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx";
+import GameDesignBriefPanel from "../../components/GameDesignBriefPanel.jsx";
+import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
@@ -178,6 +180,100 @@ export async function run(log) {
   await act(async () => { balanceRoot.unmount(); });
   balanceHost.remove();
   log("R21-5: Game flow, Balance giữ phần đang sửa khi board đổi; Lưu giữ phần người khác vừa sửa");
+
+  // U-4: Game brief cùng mẫu R21-5 — board đổi (gói board:update của người
+  // khác dựng lại `gameDesignBrief` mới) không được xoá chữ đang gõ; Lưu chỉ
+  // ghi khoá mình sửa, giữ khoá người khác vừa sửa.
+  const briefHost = document.createElement("div");
+  document.body.append(briefHost);
+  const briefRoot = createRoot(briefHost);
+  let briefSaved = null;
+  const brief0 = { genre: "Action", targetAudience: "", playerFantasy: "", playerJourney: [] };
+  const renderBrief = (brief) => briefRoot.render(withI18n(<GameDesignBriefPanel brief={brief} canEdit onSave={(next) => { briefSaved = next; }} onClose={() => {}} />));
+  await act(async () => { renderBrief(brief0); });
+  const genreInput = () => briefHost.querySelector("input");
+  await act(async () => { setInput(genreInput(), "Roguelite"); });
+  await act(async () => { renderBrief({ ...brief0, targetAudience: "Peer audience" }); });
+  if (genreInput().value !== "Roguelite") throw new Error(`U-4: Game brief nạp lại form khi board đổi, mất chữ đang gõ (còn "${genreInput().value}")`);
+  await act(async () => { briefHost.querySelector(".gd-save").click(); });
+  if (briefSaved?.genre !== "Roguelite" || briefSaved?.targetAudience !== "Peer audience") {
+    throw new Error(`U-4: Game brief lưu sai: ${JSON.stringify({ genre: briefSaved?.genre, audience: briefSaved?.targetAudience })}`);
+  }
+  // U-1: ô nhập có trần độ dài của server; đủ số giai đoạn thì nút thêm tắt.
+  const fullJourney = Array.from({ length: GAME_DESIGN_BRIEF_LIMITS.stages }, (_, i) => ({ id: `s${i}`, title: `G${i}`, experience: "", emotion: "" }));
+  await act(async () => { renderBrief({ ...brief0, playerJourney: fullJourney, genre: "Full" }); });
+  const lengths = Array.from(briefHost.querySelectorAll("input, textarea")).map((el) => el.maxLength);
+  if (lengths.slice(0, 3).some((n) => n !== GAME_DESIGN_BRIEF_LIMITS.text) || lengths.slice(3).some((n) => n !== GAME_DESIGN_BRIEF_LIMITS.stageText)) {
+    throw new Error(`U-1: ô của Game brief thiếu maxLength theo trần server: ${JSON.stringify([...new Set(lengths)])}`);
+  }
+  if (!briefHost.querySelector(".gd-add-journey")?.disabled) throw new Error("U-1: đủ giai đoạn mà nút + Thêm giai đoạn vẫn bấm được");
+  await act(async () => { briefRoot.unmount(); });
+  briefHost.remove();
+  log("U-1, U-4: Game brief có trần độ dài/số giai đoạn; giữ phần đang sửa khi board đổi");
+
+  // U-6: panel Chi tiết thiết kế đang sửa dở thì mọi đường rời thẻ phải lưu
+  // trước: đổi sang thẻ khác (bấm thẻ trên canvas, mở từ Insights…), Nhân bản
+  // thẻ (bản sao phải mang phần vừa sửa), + Tạo & nối, Mở Balance, Impact, ×.
+  const gdA = { id: 21, title: "Thẻ A", desc: "", type: "mechanic", design: {} };
+  const gdB = { id: 22, title: "Thẻ B", desc: "", type: "mechanic", design: {} };
+  const u6Host = document.createElement("div");
+  document.body.append(u6Host);
+  const u6Root = createRoot(u6Host);
+  const u6Log = [];
+  const renderU6 = (node) => u6Root.render(withI18n(<GameDesignPanel node={node} nodes={[gdA, gdB]} canEdit
+    onSave={(next) => u6Log.push(["save", next.id, next.title])} onClose={() => u6Log.push(["close"])}
+    onDuplicate={() => u6Log.push(["duplicate"])} onCreateRelated={() => u6Log.push(["related"])}
+    onOpenBalance={() => u6Log.push(["balance"])} onOpenImpact={() => u6Log.push(["impact"])} />));
+  const u6Title = () => u6Host.querySelector("label input");
+  const u6Button = (text) => Array.from(u6Host.querySelectorAll("button")).find((b) => b.textContent.trim() === text);
+  const u6Cases = [
+    ["đổi sang thẻ khác", async () => { renderU6(gdB); }],
+    ["Nhân bản thẻ", async () => { u6Button("Nhân bản thẻ").click(); }],
+    ["+ Tạo & nối", async () => { u6Button("+ Tạo & nối").click(); }],
+    ["Impact", async () => { u6Button("Impact").click(); }],
+    ["×", async () => { u6Button("×").click(); }]
+  ];
+  for (const [label, act0] of u6Cases) {
+    await act(async () => { renderU6(gdA); });
+    u6Log.length = 0;
+    await act(async () => { setInput(u6Title(), `A sửa (${label})`); });
+    await act(act0);
+    const first = u6Log[0];
+    if (!first || first[0] !== "save" || first[1] !== gdA.id || first[2] !== `A sửa (${label})`) {
+      throw new Error(`U-6: ${label} bỏ phần đang sửa của thẻ (log: ${JSON.stringify(u6Log)})`);
+    }
+    // Về lại thẻ A sạch cho ca sau.
+    await act(async () => { renderU6(gdB); });
+    await act(async () => { renderU6(gdA); });
+  }
+  await act(async () => { u6Root.unmount(); });
+  u6Host.remove();
+  log("U-6: Chi tiết thiết kế lưu phần đang sửa trước khi đổi thẻ, nhân bản, tạo & nối, Impact, ×");
+
+  // U-7: mục có nội dung nhưng thiếu ô chính (ở đây: A/B test thiếu Giả
+  // thuyết) bị bộ chuẩn hoá bỏ khi lưu — server cũng bắt buộc ô đó. Không được
+  // bỏ trong im lặng: mục phải báo trước, ngay trên màn hình.
+  const u7Host = document.createElement("div");
+  document.body.append(u7Host);
+  const u7Root = createRoot(u7Host);
+  const u7Node = { id: 31, title: "AB", desc: "", type: "mechanic", design: {} };
+  await act(async () => { u7Root.render(withI18n(<GameDesignPanel node={u7Node} nodes={[u7Node]} canEdit onSave={() => {}} onClose={() => {}} />)); });
+  const abAdd = Array.from(u7Host.querySelectorAll(".gd-detail-add")).find((b) => b.textContent.includes("hypothesis"));
+  await act(async () => { abAdd.click(); });
+  if (!u7Host.querySelector(".gd-ab-tests-section .gd-detail-item")) await act(async () => { u7Host.querySelector(".gd-ab-tests-section .gd-detail-collapse").click(); });
+  const abItem = u7Host.querySelector(".gd-ab-tests-section .gd-detail-item");
+  if (abItem.querySelector(".gd-detail-warning")) throw new Error("U-7: mục A/B test trống đã báo thiếu ô — mục trống chưa có gì để mất");
+  const controlInput = abItem.querySelectorAll("input")[0];
+  await act(async () => { setInput(controlInput, "Nút xanh"); });
+  const warning = abItem.querySelector(".gd-detail-warning");
+  if (!warning || !warning.textContent.includes("Giả thuyết")) throw new Error("U-7: A/B test thiếu Giả thuyết sẽ bị bỏ khi lưu mà không báo gì");
+  const hypothesis = abItem.querySelector("textarea");
+  Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set.call(hypothesis, "Nút xanh tăng CTR");
+  await act(async () => { hypothesis.dispatchEvent(new window.Event("input", { bubbles: true })); });
+  if (abItem.querySelector(".gd-detail-warning")) throw new Error("U-7: đã điền Giả thuyết mà vẫn còn cảnh báo");
+  await act(async () => { u7Root.unmount(); });
+  u7Host.remove();
+  log("U-7: mục thiếu ô chính báo trước rằng sẽ bị bỏ khi lưu");
 
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi

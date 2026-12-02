@@ -5,6 +5,7 @@ import { getCalculator, saveCalculator } from "../lib/api.js";
 import { useTheme } from "../lib/useTheme.js";
 import LoadError from "../components/LoadError.jsx";
 import LocaleToggle from "../components/LocaleToggle.jsx";
+import { CALC_LIMITS, calcNumberFromInput } from "../../../shared/calculator-limits.js";
 import "../styles/calculator.css";
 
 function normalize(s) {
@@ -168,6 +169,8 @@ export default function Calculator() {
     applyFieldChange({ ...calc, stats: calc.stats.map((s) => (s.id === id ? { ...s, [field]: value } : s)) });
   }
   function addStat() {
+    // Quá trần thì server từ chối cả bàn tính, mọi cú lưu sau hỏng theo (U-2).
+    if (calc.stats.length >= CALC_LIMITS.maxStats) return;
     commitAndSave({
       ...calc,
       stats: [...calc.stats, { id: calc.nextStatId, name: t`Chỉ số mới`, cost: 1, a: 0, b: 0 }],
@@ -221,11 +224,11 @@ export default function Calculator() {
       <div className="budget-row">
         <label htmlFor="budgetInput"><Trans>Ngân sách điểm</Trans></label>
         <input
-          id="budgetInput" type="number" className="mono" min="0" step="10"
+          id="budgetInput" type="number" className="mono" min="0" max={CALC_LIMITS.maxNumber} step="10"
           value={calc.budget}
           onFocus={beginFieldEdit}
           onBlur={endFieldEdit}
-          onChange={(e) => applyFieldChange({ ...calc, budget: Number(e.target.value) || 0 })}
+          onChange={(e) => applyFieldChange({ ...calc, budget: calcNumberFromInput(e.target.value) })}
         />
       </div>
 
@@ -243,10 +246,10 @@ export default function Calculator() {
           <tbody>
             {stats.map((s) => (
               <tr key={s.id}>
-                <td><input type="text" value={s.name} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "name", e.target.value)} /></td>
-                <td><input type="number" className="mono num" min="0" step="1" value={s.cost} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "cost", Number(e.target.value) || 0)} /></td>
-                <td><input type="number" className="mono num" min="0" step="1" value={s.a} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "a", Number(e.target.value) || 0)} /></td>
-                <td><input type="number" className="mono num" min="0" step="1" value={s.b} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "b", Number(e.target.value) || 0)} /></td>
+                <td><input type="text" maxLength={CALC_LIMITS.maxNameLen} value={s.name} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "name", e.target.value)} /></td>
+                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.cost} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "cost", calcNumberFromInput(e.target.value))} /></td>
+                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.a} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "a", calcNumberFromInput(e.target.value))} /></td>
+                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.b} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "b", calcNumberFromInput(e.target.value))} /></td>
                 <td className="col-remove">
                   <button className="icon-btn" style={{ background: "none", border: "none", cursor: "pointer", fontSize: 14, color: "var(--ink-dim)" }} title={t`Xoá chỉ số`} onClick={() => removeStat(s.id)}>×</button>
                 </td>
@@ -256,7 +259,7 @@ export default function Calculator() {
         </table>
       </div>
       <div className="row-actions">
-        <button className="btn ghost" style={{ fontSize: 11, padding: "5px 10px" }} onClick={addStat}><Trans>+ Thêm chỉ số</Trans></button>
+        <button className="btn ghost" style={{ fontSize: 11, padding: "5px 10px" }} disabled={stats.length >= CALC_LIMITS.maxStats} onClick={addStat}><Trans>+ Thêm chỉ số</Trans></button>
       </div>
 
       <div className="remaining-row">

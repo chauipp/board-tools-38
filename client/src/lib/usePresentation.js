@@ -5,7 +5,7 @@ import { MIN_SCALE, MAX_SCALE } from "./board-constants.js";
 // đầu, đánh dấu body.presenting, và trả camera về chỗ cũ khi thoát. Trước nằm
 // trong IdeaMap.jsx. setCamera gắn qua bind() mỗi lượt render.
 export function usePresentation({
-  board, view, viewportRef, setBadgeUI, setCaptureOpen, setColorMenu, setCommentsFor, setEdgeMenu, setEditingId, setIoOpen
+  board, view, viewportRef, setBadgeUI, setCaptureOpen, setColorMenu, setCommentsFor, setEdgeMenu, setEditingId, flushCardEdit, setIoOpen
 }) {
   const depsRef = useRef({});
   const setCamera = (...a) => depsRef.current.setCamera(...a);
@@ -41,6 +41,8 @@ export function usePresentation({
     setEdgeMenu(null);
     setBadgeUI(null);
     setCommentsFor(null);
+    // Lưu ô sửa thẻ đang mở trước khi đóng nó (U-5).
+    flushCardEdit();
     setEditingId(null);
     setIoOpen(false);
     setCaptureOpen(false);

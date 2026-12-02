@@ -127,10 +127,11 @@
 .gd-balance-templates span { grid-column: 1 / -1; color: var(--ink-dim); font-size: 11px; font-weight: 700; }
 .gd-balance-templates button { min-width: 0; min-height: 32px; padding: 4px 6px; font-size: 11px; white-space: normal; }
 .gd-balance-add { width: 100%; }
-.gd-balance-result, .gd-balance-error, .gd-balance-warning { margin: 5px 0 0; padding: 7px; border-radius: 5px; font-size: 12px; line-height: 1.35; }
+.gd-balance-result, .gd-balance-error, .gd-balance-warning, .gd-detail-warning { margin: 5px 0 0; padding: 7px; border-radius: 5px; font-size: 12px; line-height: 1.35; }
 .gd-balance-result { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .gd-balance-error { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-.gd-balance-warning { color: #9b6400; background: color-mix(in srgb, #f0b429 16%, transparent); border: 1px solid color-mix(in srgb, #f0b429 40%, transparent); }
+/* .gd-detail-warning: mục thiếu ô chính sẽ bị bỏ khi lưu (U-7). */
+.gd-balance-warning, .gd-detail-warning { color: #9b6400; background: color-mix(in srgb, #f0b429 16%, transparent); border: 1px solid color-mix(in srgb, #f0b429 40%, transparent); }
 .gd-balance-curves { display: grid; gap: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
 .gd-balance-curves h3 { margin: 2px 0 0; font-size: 14px; }
 .gd-curve-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

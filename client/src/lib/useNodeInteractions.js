@@ -22,6 +22,34 @@ export function useNodeInteractions({
   // trước khi board tải xong nên đọc an toàn — giá trị như nhau khi đã đăng nhập.
   const currentUser = user?.name;
   const { t } = useLingui();
+
+  // Ô sửa thẻ đang mở (IdeaCard) đăng ký ở đây một hàm đọc các trường đã đổi
+  // (U-5). Form là state của IdeaCard: mở ô sửa thẻ khác (✎, menu chuột phải,
+  // thêm thẻ, nút + nối tiếp) hay bắt đầu trình chiếu mà không lưu trước thì
+  // phần đang sửa mất cùng ô sửa. Lưu / Hủy / Esc vẫn là cách đóng có chủ đích.
+  const cardEditRef = useRef(null);
+  function trackCardEdit(id, read) {
+    const entry = { id, read };
+    cardEditRef.current = entry;
+    return () => { if (cardEditRef.current === entry) cardEditRef.current = null; };
+  }
+  // Lưu phần đang sửa của ô sửa đang mở (trừ khi đó là thẻ `exceptId`). Trả
+  // board sau khi lưu, hoặc null khi không có gì để lưu.
+  function flushCardEdit(exceptId) {
+    const entry = cardEditRef.current;
+    if (!entry || entry.id === exceptId) return null;
+    cardEditRef.current = null;
+    const fields = entry.read();
+    const current = store.boardRef.current ?? board;
+    if (!Object.keys(fields).length || !current.nodes.some((n) => n.id === entry.id)) return null;
+    const next = { ...current, nodes: current.nodes.map((n) => (n.id === entry.id ? { ...n, ...fields } : n)) };
+    store.commit(next, { from: current });
+    return next;
+  }
+  function beginCardEdit(id) {
+    flushCardEdit(id);
+    setEditingId(id);
+  }
   const enterMode = (...a) => depsRef.current.enterMode(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
@@ -30,11 +58,15 @@ export function useNodeInteractions({
   const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
 
   function createNode(x, y, extra) {
-    const id = board.nextNodeId;
+    // Thẻ mới mở ô sửa của nó: lưu phần đang sửa của ô cũ trước, và dựng thẻ
+    // mới trên board đã lưu đó (U-5).
+    const flushed = flushCardEdit();
+    const base = flushed ?? board;
+    const id = base.nextNodeId;
     const node = { id, title: t`Ý tưởng mới`, desc: "", tagId: null, statusId: null, x: Math.round(x), y: Math.round(y), ...extra };
-    const next = { ...board, nodes: [...board.nodes, node], nextNodeId: id + 1 };
+    const next = { ...base, nodes: [...base.nodes, node], nextNodeId: id + 1 };
     setEditingId(id);
-    store.commit(next);
+    store.commit(next, flushed ? { from: flushed } : undefined);
   }
 
   // Thẻ canh giữa theo con trỏ chứ không lấy điểm bấm làm góc trên-trái: bậc 1
@@ -83,6 +115,10 @@ export function useNodeInteractions({
   // tách nhau vì Shift+Enter tạo thẻ CÙNG CẤP: dây đi từ thẻ cha, nhưng vị trí
   // phải nằm ngay dưới thẻ đang chọn chứ không phải dưới cha.
   function createLinkedNode(sourceId, direction, base = board, { anchorId = sourceId } = {}) {
+    // Người gọi không đưa board riêng (nút + nối tiếp, phím tắt): lưu ô sửa đang
+    // mở trước, như createNode (U-5). saveNodeEditAndNext tự đưa board đã sửa.
+    const flushed = base === board ? flushCardEdit() : null;
+    if (flushed) base = flushed;
     const source = base.nodes.find((n) => n.id === sourceId);
     const anchor = base.nodes.find((n) => n.id === anchorId);
     if (!source || !anchor) return;
@@ -141,7 +177,7 @@ export function useNodeInteractions({
       };
     }
     setEditingId(id);
-    store.commit(next);
+    store.commit(next, flushed ? { from: flushed } : undefined);
     setView(nextView);
   }
 
@@ -171,6 +207,7 @@ export function useNodeInteractions({
   }
 
   function saveNodeEdit(id, fields) {
+    cardEditRef.current = null;
     setEditingId(null);
     // Ô sửa chỉ gửi trường đã đổi (lib/card-edit.js). Không đổi gì thì không có
     // gì để lưu — đừng tạo một bước hoàn tác rỗng và một cú PUT thừa.
@@ -179,6 +216,7 @@ export function useNodeInteractions({
   }
 
   function saveNodeEditAndNext(id, fields) {
+    cardEditRef.current = null;
     setEditingId(null);
     const edited = { ...board, nodes: board.nodes.map((n) => (n.id === id ? { ...n, ...fields } : n)) };
     createLinkedNode(id, "right", edited);
@@ -458,7 +496,7 @@ export function useNodeInteractions({
   }
 
   return {
-    createNode, placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment,
+    createNode, placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, trackCardEdit, flushCardEdit, beginCardEdit, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment,
     bind: (d) => { depsRef.current = d; }
   };
 }

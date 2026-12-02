@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar, contrastInk } from "../lib/badges.js";
 import { cardLevel } from "../lib/card-levels.js";
@@ -86,6 +86,14 @@ function IdeaCard({
   classNames.push(`lv-${level}`);
 
   const edited = () => editedCardFields(origin, { title, desc, tagId, statusId }, t`Ý tưởng mới`);
+  // Đăng ký với board hàm đọc phần đang sửa: mở ô sửa thẻ khác (hay thêm thẻ,
+  // trình chiếu) thì board lưu phần này trước thay vì bỏ nó (U-5).
+  const editedRef = useRef(edited);
+  editedRef.current = edited;
+  useEffect(() => {
+    if (!editing) return undefined;
+    return h.trackEdit(node.id, () => editedRef.current());
+  }, [editing, node.id, h]);
 
   function handleEditKeyDown(e) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {

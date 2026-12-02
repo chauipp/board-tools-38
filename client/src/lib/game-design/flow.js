@@ -14,7 +14,9 @@ function normalizeFlowItems(items, { prefix, fields, limit }, nodeIds) {
         : [];
       return {
         id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `${prefix}-${index + 1}`,
-        ...Object.fromEntries(fields.map((field) => [field, typeof item[field] === "string" ? item[field].trim() : ""])),
+        // Cắt về trần server (U-1): chữ dài hơn làm server trả 400 cho cả board,
+        // và mọi cú lưu sau đó hỏng theo.
+        ...Object.fromEntries(fields.map((field) => [field, typeof item[field] === "string" ? item[field].trim().slice(0, GAME_DESIGN_FLOW_LIMITS.text) : ""])),
         cardIds
       };
     })

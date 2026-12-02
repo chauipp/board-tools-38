@@ -4,14 +4,11 @@
 // rồi ghi phần còn lại. Ghi một nửa payload là để lại trạng thái không ai cố ý
 // tạo ra, và lần sau đọc lên sẽ không ai hiểu vì sao nó thành ra thế.
 
-export const CALC_LIMITS = {
-  maxStats: 100,
-  maxNameLen: 80,
-  // Nới rộng có chủ đích: người dùng gõ số vào ô là chính, nên trần chỉ để chặn
-  // payload phi lý (chuỗi số dài vô tận, giá trị sinh ra do lỗi), không phải để
-  // áp luật cân bằng game lên người ta.
-  maxNumber: 1e9
-};
+import { CALC_LIMITS } from "../shared/calculator-limits.js";
+
+// Trần nằm ở shared/calculator-limits.js (client chặn ở ô nhập bằng cùng bảng);
+// re-export để import cũ không phải đổi.
+export { CALC_LIMITS };
 
 function isCleanNumber(v) {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= CALC_LIMITS.maxNumber;
