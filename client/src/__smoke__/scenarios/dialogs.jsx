@@ -12,6 +12,7 @@ import BoardList from "../../pages/BoardList.jsx";
 import CommentsPopover from "../../components/board/CommentsPopover.jsx";
 import AuthGate from "../../components/AuthGate.jsx";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
+import Calculator from "../../pages/Calculator.jsx";
 import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
@@ -181,5 +182,43 @@ export async function run(log) {
     globalThis.fetch = fetchBeforeMembers;
   }
   log("U-23: snapshot và thành viên tải lỗi thì báo lỗi, không giả làm danh sách rỗng");
+
+  // U-25: Calculator bắt Ctrl+Z ở cả trang. Đang gõ trong một ô thì Ctrl+Z phải
+  // lùi phần vừa gõ của ô đó — trước đây: trang trống lịch sử thì không làm gì
+  // (và chặn luôn undo của trình duyệt); vừa thêm dòng thì xoá cả dòng.
+  const fetchBeforeCalc = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).includes("/api/calculator")
+    ? { ok: true, status: 200, json: async () => (opts?.method === "PUT" ? { ok: true } : { budget: 100, nextStatId: 2, stats: [{ id: 1, name: "HP", cost: 1, a: 0, b: 0 }], savedAt: null }) }
+    : fetchBeforeCalc(url, opts);
+  try {
+    const calc = await mount(<MemoryRouter><Calculator /></MemoryRouter>);
+    await act(async () => { await wait(30); });
+    const nameInputs = () => Array.from(calc.host.querySelectorAll(".ledger input[type=text]"));
+    const typeInto = async (el, value) => {
+      await act(async () => {
+        el.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+        el.focus();
+        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(el, value);
+        el.dispatchEvent(new window.Event("input", { bubbles: true }));
+      });
+    };
+    const ctrlZ = async (el) => { await act(async () => { el.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true })); await wait(10); }); };
+    // Ca 1: trang mới, gõ tên rồi Ctrl+Z ngay trong ô.
+    await typeInto(nameInputs()[0], "HP tối đa");
+    await ctrlZ(nameInputs()[0]);
+    log(`U-25: trang mới, gõ "HP tối đa" rồi Ctrl+Z trong ô: ô còn "${nameInputs()[0].value}"`);
+    if (nameInputs()[0].value !== "HP") throw new Error("U-25: Ctrl+Z trong ô không lùi phần vừa gõ");
+    // Ca 2: thêm một dòng, gõ tên dòng mới, Ctrl+Z: chỉ lùi tên, dòng vẫn còn.
+    await act(async () => { Array.from(calc.host.querySelectorAll("button")).find((b) => b.textContent.includes("+ Thêm chỉ số")).click(); });
+    const rowsBefore = nameInputs().length;
+    await typeInto(nameInputs()[rowsBefore - 1], "Giáp");
+    await ctrlZ(nameInputs()[rowsBefore - 1]);
+    log(`U-25: thêm dòng, gõ "Giáp" rồi Ctrl+Z: ${nameInputs().length} dòng (trước ${rowsBefore}) · ô cuối "${nameInputs()[nameInputs().length - 1]?.value}"`);
+    if (nameInputs().length !== rowsBefore) throw new Error("U-25: Ctrl+Z khi đang gõ trong dòng mới xoá luôn cả dòng");
+    await calc.done();
+  } finally {
+    globalThis.fetch = fetchBeforeCalc;
+  }
+  log("U-25: Ctrl+Z trong ô của Calculator lùi phần vừa gõ của ô đó");
   return true;
 }

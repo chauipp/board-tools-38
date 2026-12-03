@@ -129,7 +129,18 @@ export default function Calculator() {
       const key = e.key.toLowerCase();
       if (key !== "z" && key !== "y") return;
       e.preventDefault();
-      if (key === "y" || (key === "z" && e.shiftKey)) redo(); else undo();
+      const isRedo = key === "y" || (key === "z" && e.shiftKey);
+      // Đang gõ dở trong một ô (U-25): phần vừa gõ CHƯA thành một bước lịch sử
+      // (chỉ thành khi rời ô), nên Ctrl+Z trước đây lùi bước TRƯỚC đó — xoá cả
+      // dòng vừa thêm — hoặc không làm gì khi lịch sử trống. Giờ nó trả ô về
+      // giá trị lúc bắt đầu gõ; phần vừa gõ vào hàng redo.
+      const snap = fieldSnapshotRef.current;
+      if (!isRedo && snap && JSON.stringify(snap) !== JSON.stringify(calc)) {
+        setFuture((f) => [calc, ...f]);
+        applyFieldChange(snap);
+        return;
+      }
+      if (isRedo) redo(); else undo();
     };
   });
   useEffect(() => {
