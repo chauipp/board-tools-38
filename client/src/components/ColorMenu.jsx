@@ -70,13 +70,13 @@ export default function ColorMenu({ x, y, color, count = 1, kind = "card", onPic
           onClick={() => onPick(null)}
           title={t`Không màu`}
         />
-        {BADGE_PALETTE.map((token) => (
+        {BADGE_PALETTE.map((token, index) => (
           <button
             key={token}
             className={"be-swatch" + (token === color ? " on" : "")}
             style={{ background: colorVar(token) }}
             onClick={() => onPick(token)}
-            title={token}
+            title={t`Màu ${index + 1}`} aria-label={t`Màu ${index + 1}`}
           />
         ))}
       </div>

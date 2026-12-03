@@ -340,6 +340,55 @@ if (SCENARIO === "source-checks") {
       process.exit(1);
     }
   }
+  // Chữ tiếng Việt có dấu chưa qua Lingui trong JSX (PR E). i18n-check chỉ so
+  // catalog với những chuỗi ĐÃ bọc t``/<Trans>/msg``; chuỗi viết thẳng vào JSX
+  // thì nó không thấy, và bản tiếng Anh hiện nguyên tiếng Việt. Dò: nội dung
+  // chữ giữa hai thẻ, thuộc tính title/aria-label/placeholder/alt, và chuỗi
+  // "…" đứng sau ?, :, (, , trong biểu thức — sau khi che comment, <Trans>…</Trans>
+  // và t`…`/msg`…`.
+  {
+    const VI = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯư\u1EA0-\u1EF9]/;
+    const jsxFiles = [];
+    const walk = (dir) => {
+      for (const f of fs.readdirSync(dir)) {
+        const full = new URL(f, dir.href.endsWith("/") ? dir : new URL(dir.href + "/"));
+        if (fs.statSync(full).isDirectory()) { if (f !== "__smoke__") walk(new URL(full.href + "/")); }
+        else if (f.endsWith(".jsx")) jsxFiles.push(full);
+      }
+    };
+    walk(new URL("./src/", import.meta.url));
+    const raw = [];
+    for (const file of jsxFiles) {
+      let src = fs.readFileSync(file, "utf8");
+      src = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`])\/\/[^\n]*/g, (m, a) => a + " ".repeat(m.length - a.length));
+      const masked = src
+        .replace(/<Trans\b[^>]*>[\s\S]*?<\/Trans>/g, (m) => m.replace(/[^\n]/g, " "))
+        .replace(/\b(t|msg)`(?:[^`\\]|\\.)*`/g, (m) => m.replace(/[^\n]/g, " "));
+      const where = (i) => `${file.pathname.split("/src/").pop()}:${src.slice(0, i).split("\n").length}`;
+      for (const m of masked.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) if (VI.test(m[2])) raw.push(`${where(m.index)} ${m[1]}="${m[2]}"`);
+      for (const m of masked.matchAll(/>([^<>{}]+)</g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1].trim()}"`);
+      for (const m of masked.matchAll(/[?:(,]\s*"([^"\n]*)"/g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1]}"`);
+    }
+    // Nút chỉ có một ký hiệu (× ✎ ↶ ↷ ☰ + −) mà không có aria-label/title thì
+    // trình đọc màn hình chỉ đọc được "nút" hay "nhân" (PR E).
+    const unnamed = [];
+    for (const file of jsxFiles) {
+      const src = fs.readFileSync(file, "utf8");
+      for (const m of src.matchAll(/<button\b((?:[^>]|=>)*?)>\s*([×✎↶↷☰+−])\s*<\/button>/g)) {
+        if (!/aria-label|title=/.test(m[1])) unnamed.push(`${file.pathname.split("/src/").pop()}:${src.slice(0, m.index).split("\n").length} "${m[2]}"`);
+      }
+    }
+    if (unnamed.length) {
+      console.log(`\n❌ SMOKE FAIL: ${unnamed.length} nút chỉ có ký hiệu mà không có aria-label/title:\n  ${unnamed.join("\n  ")}`);
+      process.exit(1);
+    }
+    console.log("  ·", "JSX: mọi nút chỉ có ký hiệu đều có aria-label/title");
+    if (raw.length) {
+      console.log(`\n❌ SMOKE FAIL: ${raw.length} chuỗi tiếng Việt viết thẳng vào JSX, chưa qua Lingui (bản tiếng Anh sẽ hiện nguyên):\n  ${raw.join("\n  ")}`);
+      process.exit(1);
+    }
+    console.log("  ·", `JSX: không còn chuỗi tiếng Việt nào chưa qua Lingui (${jsxFiles.length} file)`);
+  }
   console.log("  ·", `CSS chồng lớp: ${LAYOUT_RULES.length} rule (U-3, U-12, U-13, U-14, U-16, U-19, menu Giao diện ở màn hẹp) còn nguyên`);
   console.log("\n✅ SMOKE PASS");
   process.exit(0);

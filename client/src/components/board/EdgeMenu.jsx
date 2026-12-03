@@ -79,8 +79,8 @@ export default function EdgeMenu({ x, y, edge, onStyleToggle, onArrowToggle, onR
         <div className="eyebrow"><Trans>Màu dây</Trans></div>
         <div className="be-swatches">
           <button className={"be-swatch dot-empty" + (!edge.color ? " on" : "")} onClick={() => onColorChange(null)} title={t`Mặc định`} />
-          {BADGE_PALETTE.map((token) => (
-            <button key={token} className={"be-swatch" + (edge.color === token ? " on" : "")} style={{ background: colorVar(token) }} onClick={() => onColorChange(token)} title={token} />
+          {BADGE_PALETTE.map((token, index) => (
+            <button key={token} className={"be-swatch" + (edge.color === token ? " on" : "")} style={{ background: colorVar(token) }} onClick={() => onColorChange(token)} title={t`Màu ${index + 1}`} aria-label={t`Màu ${index + 1}`} />
           ))}
         </div>
       </div>

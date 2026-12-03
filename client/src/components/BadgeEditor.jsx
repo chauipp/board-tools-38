@@ -30,13 +30,13 @@ export default function BadgeEditor({ x, y, initialName, initialColor, submitLab
         onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
       />
       <div className="be-swatches">
-        {BADGE_PALETTE.map((token) => (
+        {BADGE_PALETTE.map((token, index) => (
           <button
             key={token}
             className={"be-swatch" + (token === color ? " on" : "")}
             style={{ background: colorVar(token) }}
             onClick={() => setColor(token)}
-            title={token}
+            title={t`Màu ${index + 1}`} aria-label={t`Màu ${index + 1}`}
           />
         ))}
       </div>

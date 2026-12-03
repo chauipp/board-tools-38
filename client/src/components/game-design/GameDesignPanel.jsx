@@ -31,7 +31,7 @@ const ALL_COLLAPSED = {
 export default function GameDesignPanel({
   node, nodes, balance, canEdit, onSave, onClose, onOpenBalance, onOpenImpact, onCreateRelated, onDuplicate, outsideRef
 }) {
-  const { i18n } = useLingui();
+  const { t, i18n } = useLingui();
   const [title, setTitle] = useState(node.title);
   const [desc, setDesc] = useState(node.desc || "");
   const [design, setDesign] = useState({ ...(node.design || {}) });
@@ -141,7 +141,7 @@ export default function GameDesignPanel({
         <div><span className="gd-kicker">{typeLabel(i18n, template.id)}</span><h2><Trans>Chi tiết thiết kế</Trans></h2></div>
         <div className="gd-panel-actions">
           {openImpact && <button className="btn ghost" type="button" onClick={openImpact}><Trans>Impact</Trans></button>}
-          <button className="btn ghost icon" onClick={close}>×</button>
+          <button aria-label={t`Đóng chi tiết thiết kế`} className="btn ghost icon" onClick={close}>×</button>
         </div>
       </div>
       <label><Trans>Tên thẻ</Trans><input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} disabled={!canEdit} /></label>

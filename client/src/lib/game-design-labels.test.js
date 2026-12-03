@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  BALANCE_TEMPLATES, DESIGN_FIELD_LABELS, GAME_DESIGN_REPORTS, GAME_DESIGN_TYPES, TEAM_HANDOFF_TEAMS
+  BALANCE_TEMPLATES, DESIGN_FIELD_LABELS, GAME_DESIGN_REPORTS, GAME_DESIGN_TYPES, RELATION_OPTIONS, TEAM_HANDOFF_TEAMS
 } from "./game-design.js";
 
 const source = readFileSync(new URL("../components/game-design/labels.js", import.meta.url), "utf8");
@@ -31,6 +31,9 @@ test("nhãn loại thẻ, field, team, report, template Balance trùng đúng ch
   assert.deepEqual(table("REPORT_LABELS"), Object.fromEntries(GAME_DESIGN_REPORTS.map((item) => [item.id, item.label])));
   assert.deepEqual(table("REPORT_DESCRIPTIONS"), Object.fromEntries(GAME_DESIGN_REPORTS.map((item) => [item.id, item.description])));
   assert.deepEqual(table("BALANCE_TEMPLATE_LABELS"), Object.fromEntries(BALANCE_TEMPLATES.map((item) => [item.id, item.label])));
+  // PR E: loại quan hệ trong ô sửa dây (EditDock) trước đây in thẳng chuỗi lib.
+  assert.deepEqual(table("RELATION_LABELS"), Object.fromEntries(RELATION_OPTIONS.map((item) => [item.id, item.label])));
+  assert.deepEqual(table("RELATION_DESCRIPTIONS"), Object.fromEntries(RELATION_OPTIONS.map((item) => [item.id, item.description])));
 });
 
 test("lib/game-design không dùng Lingui: file xuất giữ chuỗi thô", () => {

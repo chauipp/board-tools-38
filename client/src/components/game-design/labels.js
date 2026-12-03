@@ -37,6 +37,20 @@ export const FIELD_LABELS = {
   playerExperience: msg`Trải nghiệm người chơi`
 };
 
+// RELATION_OPTIONS[].label / .description (lib/game-design/types.js)
+export const RELATION_LABELS = {
+  "depends-on": msg`Phụ thuộc`,
+  unlocks: msg`Mở khóa`,
+  replaces: msg`Thay thế`,
+  "conflicts-with": msg`Xung đột`
+};
+export const RELATION_DESCRIPTIONS = {
+  "depends-on": msg`Nguồn cần đích hoàn tất hoặc tồn tại trước.`,
+  unlocks: msg`Nguồn mở ra hoặc cho phép sử dụng đích.`,
+  replaces: msg`Nguồn thay cho phiên bản hoặc giải pháp ở đích.`,
+  "conflicts-with": msg`Hai thẻ không nên cùng được áp dụng.`
+};
+
 // TEAM_HANDOFF_TEAMS[].label
 export const TEAM_LABELS = {
   dev: msg`Dev`,

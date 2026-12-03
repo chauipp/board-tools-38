@@ -14,6 +14,7 @@ import AuthGate from "../../components/AuthGate.jsx";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
 import Calculator from "../../pages/Calculator.jsx";
 import LoginGate from "../../components/LoginGate.jsx";
+import CaptureOverlay from "../../components/board/CaptureOverlay.jsx";
 import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
@@ -262,5 +263,34 @@ export async function run(log) {
     delete window.google;
   }
   log("đăng nhập: Google không tải được thì không báo thất bại; chờ server thì hiện đang đăng nhập");
+
+  // PR E trợ năng: hộp thoại phải là role="dialog" aria-modal, đưa focus vào
+  // trong, và Tab không được lọt ra board phía sau.
+  const checkDialog = async (name, el) => {
+    const dlg = document.querySelector('[role="dialog"][aria-modal="true"]');
+    if (!dlg) throw new Error(`${name}: không có role="dialog" aria-modal="true"`);
+    if (!dlg.contains(document.activeElement)) throw new Error(`${name}: mở ra mà focus không ở trong hộp`);
+    const focusables = Array.from(dlg.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]"));
+    const last = focusables[focusables.length - 1];
+    last.focus();
+    await act(async () => { last.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })); });
+    if (document.activeElement !== focusables[0]) throw new Error(`${name}: Tab ở phần tử cuối không quay về phần tử đầu của hộp (focus lọt ra ngoài)`);
+    void el;
+  };
+  const fetchBeforeA11y = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).endsWith("/members") ? { ok: true, status: 200, json: async () => [] } : fetchBeforeA11y(url, opts);
+  try {
+    const inv = await mount(<InviteModal boardId="b1" onClose={() => {}} />);
+    await act(async () => { await wait(30); });
+    await checkDialog("hộp Mời thành viên", inv.host);
+    await inv.done();
+  } finally {
+    globalThis.fetch = fetchBeforeA11y;
+  }
+  const cap = await mount(<CaptureOverlay captureOpen captureText="" confirmCapture={() => {}} setCaptureOpen={() => {}} setCaptureText={() => {}} />);
+  await act(async () => { await wait(20); });
+  await checkDialog("hộp Nhập nhanh", cap.host);
+  await cap.done();
+  log("trợ năng: hộp Mời thành viên và Nhập nhanh là dialog, giữ focus bên trong");
   return true;
 }

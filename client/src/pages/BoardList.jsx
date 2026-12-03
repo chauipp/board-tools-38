@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "../lib/useFocusTrap.js";
 import { Link, useNavigate } from "react-router-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { listBoards, createBoard, deleteBoard } from "../lib/api.js";
@@ -28,6 +29,8 @@ export default function BoardList() {
     viewer: t`Chỉ xem`
   };
 
+  const createCardRef = useRef(null);
+  useFocusTrap(createCardRef, createOpen);
   // Hộp Tạo board mới đóng bằng Esc và bằng cú bấm ra nền, như mọi hộp thoại
   // khác (PR B: trước đây chỉ có nút ×).
   useEffect(() => {
@@ -95,9 +98,9 @@ export default function BoardList() {
       </button>
 
       {createOpen && (
-        <div className="board-create-modal" role="dialog" aria-modal="true" onPointerDown={(e) => { if (e.target === e.currentTarget) setCreateOpen(false); }}>
-          <div className="board-create-card">
-            <div className="board-create-head"><h2><Trans>Tạo board mới</Trans></h2><button className="btn ghost icon" onClick={() => setCreateOpen(false)}>×</button></div>
+        <div className="board-create-modal" role="dialog" aria-modal="true" aria-label={t`Tạo board mới`} onPointerDown={(e) => { if (e.target === e.currentTarget) setCreateOpen(false); }}>
+          <div className="board-create-card" ref={createCardRef}>
+            <div className="board-create-head"><h2><Trans>Tạo board mới</Trans></h2><button aria-label={t`Đóng hộp tạo board`} className="btn ghost icon" onClick={() => setCreateOpen(false)}>×</button></div>
             <p className="board-create-help"><Trans>Chọn cách bạn muốn phát triển ý tưởng.</Trans></p>
             <div className="board-kind-grid">
               <button type="button" className={"board-kind" + (createKind === "idea" ? " selected" : "")} onClick={() => { setCreateKind("idea"); setCreateTemplate(""); }}>
