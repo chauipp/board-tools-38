@@ -520,8 +520,8 @@ msgstr "Design details"
 msgid "Chỉ viền"
 msgstr "Outline only"
 
-#: src/components/InviteModal.jsx:97
-#: src/components/InviteModal.jsx:122
+#: src/components/InviteModal.jsx:98
+#: src/components/InviteModal.jsx:124
 #: src/pages/BoardList.jsx:28
 msgid "Chỉ xem"
 msgstr "View only"
@@ -662,7 +662,7 @@ msgstr "No follow-up tasks yet."
 msgid "Chưa có yêu cầu chỉnh sửa."
 msgstr "No change requests yet."
 
-#: src/components/InviteModal.jsx:105
+#: src/components/InviteModal.jsx:107
 msgid "Chưa mời ai vào board này."
 msgstr "No one has been invited to this board yet."
 
@@ -706,8 +706,8 @@ msgstr "Something went wrong, try reloading the page."
 msgid "Có rủi ro"
 msgstr "At risk"
 
-#: src/components/InviteModal.jsx:96
-#: src/components/InviteModal.jsx:121
+#: src/components/InviteModal.jsx:97
+#: src/components/InviteModal.jsx:123
 #: src/pages/BoardList.jsx:27
 msgid "Có thể sửa"
 msgstr "Can edit"
@@ -871,7 +871,7 @@ msgstr "Sign-in failed, try again."
 msgid "Đang tải snapshots…"
 msgstr "Loading snapshots…"
 
-#: src/components/InviteModal.jsx:104
+#: src/components/InviteModal.jsx:105
 #: src/pages/BoardList.jsx:137
 #: src/pages/Calculator.jsx:145
 #: src/pages/IdeaMap.jsx:311
@@ -1107,7 +1107,7 @@ msgstr "Estimated economy flow: {net} per round ({earned} in / {spent} out)."
 msgid "Elip / tròn"
 msgstr "Ellipse / circle"
 
-#: src/components/InviteModal.jsx:86
+#: src/components/InviteModal.jsx:87
 msgid "Email Gmail"
 msgstr "Gmail address"
 
@@ -1558,7 +1558,7 @@ msgstr "No downstream milestones."
 msgid "Không có prerequisite trực tiếp hoặc gián tiếp."
 msgstr "No direct or indirect prerequisites."
 
-#: src/components/InviteModal.jsx:56
+#: src/components/InviteModal.jsx:57
 msgid "Không đổi được vai trò thành viên."
 msgstr "Could not change the member's role."
 
@@ -1588,7 +1588,7 @@ msgstr "No color"
 msgid "Không mở được board này. Có thể board đã bị xoá, hoặc bạn chưa được mời vào board."
 msgstr "This board could not be opened. It may have been deleted, or you have not been invited to it."
 
-#: src/components/InviteModal.jsx:42
+#: src/components/InviteModal.jsx:43
 msgid "Không mời được thành viên."
 msgstr "Could not invite the member."
 
@@ -1598,6 +1598,14 @@ msgstr "Could not invite the member."
 #: src/components/IdeaCard.jsx:129
 msgid "Không nhãn"
 msgstr "No tag"
+
+#: src/components/game-design/BoardSnapshotsPanel.jsx:51
+msgid "Không tải được danh sách snapshot. Đóng rồi mở lại panel để thử lại."
+msgstr "Could not load the snapshot list. Close and reopen the panel to try again."
+
+#: src/components/InviteModal.jsx:106
+msgid "Không tải được danh sách thành viên. Đóng rồi mở lại để thử lại."
+msgstr "Could not load the member list. Close and reopen to try again."
 
 #: src/components/LoadError.jsx:22
 msgid "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (npm run dev trong thư mục server) và biến MONGODB_URI đã đúng chưa."
@@ -1631,7 +1639,7 @@ msgstr "No status"
 msgid "Không xoá được board. Thử lại sau."
 msgstr "Could not delete the board. Try again later."
 
-#: src/components/InviteModal.jsx:66
+#: src/components/InviteModal.jsx:67
 msgid "Không xoá được thành viên khỏi board."
 msgstr "Could not remove the member from the board."
 
@@ -1902,7 +1910,7 @@ msgstr "Grow leftward"
 msgid "Mọc xuống dưới"
 msgstr "Grow downward"
 
-#: src/components/InviteModal.jsx:99
+#: src/components/InviteModal.jsx:100
 msgid "Mời"
 msgstr "Invite"
 
@@ -1914,7 +1922,7 @@ msgstr "One idea per line — confirm to create cards in bulk."
 msgid "Mọi người cùng thấy"
 msgstr "Everyone sees this"
 
-#: src/components/InviteModal.jsx:78
+#: src/components/InviteModal.jsx:79
 msgid "Mời thành viên"
 msgstr "Invite members"
 
@@ -3045,7 +3053,7 @@ msgstr "Delete edge"
 msgid "Xoá chỉ số"
 msgstr "Delete stat"
 
-#: src/components/InviteModal.jsx:124
+#: src/components/InviteModal.jsx:126
 msgid "Xoá khỏi board"
 msgstr "Remove from board"
 

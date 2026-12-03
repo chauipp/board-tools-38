@@ -11,6 +11,7 @@ import InviteModal from "../../components/InviteModal.jsx";
 import BoardList from "../../pages/BoardList.jsx";
 import CommentsPopover from "../../components/board/CommentsPopover.jsx";
 import AuthGate from "../../components/AuthGate.jsx";
+import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
 import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
@@ -159,5 +160,26 @@ export async function run(log) {
     window.prompt = realPrompt;
   }
   log("U-22: danh sách board báo đúng lý do khi không tạo được board, báo lỗi tắt được");
+
+  // U-23: tải danh sách lỗi thì phải nói là lỗi, không giả làm danh sách rỗng
+  // ("Chưa có snapshot", "Chưa mời ai") — người dùng tưởng mình mất dữ liệu.
+  const snap = await mount(<BoardSnapshotsPanel snapshots={null} loading={false} canEdit onCreate={() => {}} onRestore={() => {}} onClose={() => {}} />);
+  const snapText = snap.host.textContent;
+  log(`U-23: tải snapshot lỗi: ${snapText.includes("Chưa có snapshot") ? "HIỆN 'Chưa có snapshot'" : snapText.includes("Không tải được") ? "báo lỗi tải" : "không báo gì"}`);
+  if (snapText.includes("Chưa có snapshot") || !snapText.includes("Không tải được")) throw new Error("U-23: tải snapshot lỗi mà panel báo như chưa có snapshot nào");
+  await snap.done();
+  const fetchBeforeMembers = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).endsWith("/members") ? { ok: false, status: 500, json: async () => ({}) } : fetchBeforeMembers(url, opts);
+  try {
+    const inv = await mount(<InviteModal boardId="b1" onClose={() => {}} />);
+    await act(async () => { await wait(30); });
+    const invText = inv.host.textContent;
+    log(`U-23: tải thành viên lỗi: ${invText.includes("Chưa mời ai") ? "HIỆN 'Chưa mời ai'" : invText.includes("Không tải được") ? "báo lỗi tải" : "không báo gì"}`);
+    if (invText.includes("Chưa mời ai") || !invText.includes("Không tải được")) throw new Error("U-23: tải danh sách thành viên lỗi mà hộp mời báo như chưa mời ai");
+    await inv.done();
+  } finally {
+    globalThis.fetch = fetchBeforeMembers;
+  }
+  log("U-23: snapshot và thành viên tải lỗi thì báo lỗi, không giả làm danh sách rỗng");
   return true;
 }

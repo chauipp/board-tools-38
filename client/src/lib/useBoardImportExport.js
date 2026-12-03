@@ -20,7 +20,7 @@ export function useBoardImportExport({
 
   async function createSnapshot(label) {
     const snapshot = await store.createSnapshot(label);
-    setSnapshots((current) => [snapshot, ...current].slice(0, 30));
+    setSnapshots((current) => [snapshot, ...(current ?? [])].slice(0, 30));
   }
 
   function exportPng() {

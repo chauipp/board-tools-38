@@ -48,7 +48,7 @@ export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCre
         <input value={label} maxLength={160} placeholder={t`Tên mốc, ví dụ: Trước playtest 03`} onChange={(event) => setLabel(event.target.value)} />
         <button className="btn primary" type="button" disabled={creating} onClick={create}>{creating ? t`Đang lưu…` : t`Tạo snapshot`}</button>
       </div>}
-      {loading ? <p className="gd-help"><Trans>Đang tải snapshots…</Trans></p> : snapshots.length === 0 ? <p className="gd-help"><Trans>Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn.</Trans></p> : <div className="snapshot-list">
+      {loading ? <p className="gd-help"><Trans>Đang tải snapshots…</Trans></p> : snapshots == null ? <p className="gd-help" role="alert"><Trans>Không tải được danh sách snapshot. Đóng rồi mở lại panel để thử lại.</Trans></p> : snapshots.length === 0 ? <p className="gd-help"><Trans>Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn.</Trans></p> : <div className="snapshot-list">
         {snapshots.map((snapshot) => <article className="snapshot-item" key={snapshot.id}>
           <strong>{snapshot.label || t`Snapshot không tên`}</strong>
           <span>{at(snapshot.createdAt)}</span>
