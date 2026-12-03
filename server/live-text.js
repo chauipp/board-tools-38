@@ -9,6 +9,8 @@
 // phòng. Không có trần thì một client lỗi (hoặc cố tình) bơm một đoạn văn khổng
 // lồ là cả phòng nhận vài trăm KB mỗi giây.
 
+import { LIVE_COORD_MAX, LIVE_MOVE_LIMITS } from "../shared/live-limits.js";
+
 // 4000 ký tự rộng hơn hẳn mọi đoạn chú thích thật trên bảng, mà vẫn giữ gói
 // dưới vài KB. CẮT BỚT chứ không loại cả gói: người gõ vượt trần vẫn phải thấy
 // mình gõ được — loại gói thì với họ tính năng đứng hình không rõ lý do — chỉ
@@ -57,12 +59,12 @@ export function sanitizeLiveText(payload, isOpen) {
 // Trần trùng với phía client (useInkLive.js) nhưng KHÔNG phải chỉ để nhắc lại:
 // client tự kìm mình để khỏi ngốn băng thông, còn ở đây là để một client đã bị
 // sửa không bơm được. Hai chốt cho hai mối lo khác nhau, cùng một con số.
-const MAX_MOVE_ITEMS = 60;
-const MAX_MOVE_NUMBERS = 4000;
+const MAX_MOVE_ITEMS = LIVE_MOVE_LIMITS.items;
+const MAX_MOVE_NUMBERS = LIVE_MOVE_LIMITS.numbers;
 
-// Cùng biên độ toạ độ với MAX_LIVE_INK_COORD bên realtime/sanitize-ink.js, chép lại vì module
-// này không import ngược lên đó. Number.isFinite một mình cho qua 1e9.
-const MAX_MOVE_COORD = 20000;
+// Cùng biên độ toạ độ với realtime/sanitize-ink.js, nay cả hai lấy từ shared.
+// Number.isFinite một mình cho qua 1e9.
+const MAX_MOVE_COORD = LIVE_COORD_MAX;
 
 // Trả về danh sách đã lọc, hoặc null nếu gói phải bị loại cả.
 //

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { trailingThrottle } from "./raf-throttle.js";
 import { pushLaserPoint, trimLaserTrail, sanitizeLaserStyle, LASER_DEFAULT } from "./laser.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 // Cùng nhịp với useInkLive.js: ~25 gói/giây.
 const LASER_SEND_MS = 40;
@@ -103,7 +104,7 @@ export function useLaser(socket) {
       const pts = pendingRef.current;
       pendingRef.current = [];
       const { color, w, fade } = styleRef.current;
-      socketRef.current?.emit("live:laser", { pts, color, w, fade });
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_LASER, { pts, color, w, fade });
     }, LASER_SEND_MS);
   }
 
@@ -118,7 +119,7 @@ export function useLaser(socket) {
     flushRef.current.cancel();
     pendingRef.current = [];
     store.begin(SELF_KEY, style.color, style.w, style.fade, x, y, Date.now());
-    socketRef.current?.emit("live:laser", {
+    socketRef.current?.emit(SOCKET_EVENTS.LIVE_LASER, {
       pts: [Math.round(x), Math.round(y)], color: style.color, w: style.w, fade: style.fade, reset: true
     });
   }, [store]);

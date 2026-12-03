@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { Board, WorkspaceState } from "./models.js";
 import { getBoardRole } from "./auth.js";
+import { WORKSPACE_CAMERA_LIMITS, WORKSPACE_PANELS, WORKSPACE_TOGGLES } from "../shared/workspace-fields.js";
 
-const toggles = ["miniOpen", "outlineOpen", "statusOpen", "tagOpen", "paletteOpen", "toolsOpen"];
-const panels = ["brief", "flow", "balance", "handoff", "decisions", "insights", "impact", "playtests", "reports", "snapshots"];
+const toggles = WORKSPACE_TOGGLES;
+const panels = WORKSPACE_PANELS;
+const { coord: MAX_COORD, minScale: MIN_SCALE, maxScale: MAX_SCALE } = WORKSPACE_CAMERA_LIMITS;
 const fields = ["camera", ...toggles, "inspector"];
 const plain = (value) => value !== null && typeof value === "object" &&
   Object.getPrototypeOf(value) === Object.prototype;
@@ -29,9 +31,9 @@ function validChanges(body) {
     if (toggles.includes(key)) return typeof value === "boolean";
     if (key === "inspector") return validInspector(value);
     return keysOnly(value, ["x", "y", "scale"]) &&
-      Number.isFinite(value.x) && Math.abs(value.x) <= 1e8 &&
-      Number.isFinite(value.y) && Math.abs(value.y) <= 1e8 &&
-      Number.isFinite(value.scale) && value.scale >= 0.1 && value.scale <= 4;
+      Number.isFinite(value.x) && Math.abs(value.x) <= MAX_COORD &&
+      Number.isFinite(value.y) && Math.abs(value.y) <= MAX_COORD &&
+      Number.isFinite(value.scale) && value.scale >= MIN_SCALE && value.scale <= MAX_SCALE;
   });
 }
 

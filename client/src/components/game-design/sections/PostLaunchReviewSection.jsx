@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { CollapsibleSection } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
+import { GAME_DESIGN_POST_LAUNCH_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 const REVIEW_TEXT_FIELDS = [
   ["outcome", msg`Outcome`, msg`Kết quả tổng quan sau phát hành…`],
@@ -20,7 +21,7 @@ export function PostLaunchReviewSection({ review, nodes, canEdit, collapsed, onT
           {i18n._(label)}
           <textarea
             rows={2}
-            maxLength={4000}
+            maxLength={GAME_DESIGN_POST_LAUNCH_LIMITS.text}
             value={review[field]}
             disabled={!canEdit}
             placeholder={i18n._(placeholder)}
@@ -30,7 +31,7 @@ export function PostLaunchReviewSection({ review, nodes, canEdit, collapsed, onT
       ))}
       <label>
         <Trans>Owner</Trans>
-        <input maxLength={4000} value={review.owner} disabled={!canEdit} onChange={(event) => change({ owner: event.target.value })} />
+        <input maxLength={GAME_DESIGN_POST_LAUNCH_LIMITS.text} value={review.owner} disabled={!canEdit} onChange={(event) => change({ owner: event.target.value })} />
       </label>
       <label>
         <Trans>Ngày review</Trans>

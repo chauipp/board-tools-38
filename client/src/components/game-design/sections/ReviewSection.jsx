@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ListEditor } from "./ListEditor.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_REVIEW_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 function newReviewComment() {
   return { id: newId("review"), text: "", author: "", resolved: false };
@@ -21,11 +22,11 @@ export function ReviewSection({ review, canEdit, collapsed, onToggle, onChange }
     </label>
     <label>
       <Trans>Reviewer</Trans>
-      <input maxLength={4000} value={review.reviewer} disabled={!canEdit} onChange={(event) => change({ reviewer: event.target.value })} />
+      <input maxLength={GAME_DESIGN_REVIEW_LIMITS.text} value={review.reviewer} disabled={!canEdit} onChange={(event) => change({ reviewer: event.target.value })} />
     </label>
     <label>
       <Trans>Ngày review</Trans>
-      <input maxLength={4000} placeholder="YYYY-MM-DD" value={review.date} disabled={!canEdit} onChange={(event) => change({ date: event.target.value })} />
+      <input maxLength={GAME_DESIGN_REVIEW_LIMITS.text} placeholder="YYYY-MM-DD" value={review.date} disabled={!canEdit} onChange={(event) => change({ date: event.target.value })} />
     </label>
   </>;
   return (
@@ -37,7 +38,7 @@ export function ReviewSection({ review, canEdit, collapsed, onToggle, onChange }
       itemLabel={t`Yêu cầu`}
       emptyText={t`Chưa có yêu cầu chỉnh sửa.`}
       addLabel={t`Thêm yêu cầu`}
-      limit={20}
+      limit={GAME_DESIGN_REVIEW_LIMITS.comments}
       newItem={newReviewComment}
       identity="text"
       identityLabel={t`Nội dung`}
@@ -49,11 +50,11 @@ export function ReviewSection({ review, canEdit, collapsed, onToggle, onChange }
       renderItem={(item, patch) => <>
         <label>
           <Trans>Nội dung</Trans>
-          <textarea rows={2} maxLength={4000} value={item.text} disabled={!canEdit} onChange={(event) => patch({ text: event.target.value })} />
+          <textarea rows={2} maxLength={GAME_DESIGN_REVIEW_LIMITS.text} value={item.text} disabled={!canEdit} onChange={(event) => patch({ text: event.target.value })} />
         </label>
         <label>
           <Trans>Người ghi</Trans>
-          <input maxLength={4000} value={item.author} disabled={!canEdit} onChange={(event) => patch({ author: event.target.value })} />
+          <input maxLength={GAME_DESIGN_REVIEW_LIMITS.text} value={item.author} disabled={!canEdit} onChange={(event) => patch({ author: event.target.value })} />
         </label>
         <label className="gd-review-resolved">
           <input type="checkbox" checked={item.resolved} disabled={!canEdit} onChange={(event) => patch({ resolved: event.target.checked })} /> <Trans>Đã xử lý</Trans>

@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { TEAM_HANDOFF_TEAMS } from "../../../lib/game-design.js";
 import { TEAM_LABELS, label } from "../labels.js";
 import { CollapsibleSection } from "./ListEditor.jsx";
+import { GAME_DESIGN_HANDOFF_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 const HANDOFF_STATUS_LABELS = { draft: msg`Bản nháp`, ready: msg`Sẵn sàng bàn giao`, "handed-off": msg`Đã bàn giao` };
 const ASSET_HANDOFF_FIELDS = [
@@ -39,12 +40,12 @@ export function TeamHandoffSection({ handoff, canEdit, collapsed, onToggle, onCh
             </label>
             <label>
               <Trans>Người nhận</Trans>
-              <input maxLength={4000} value={item.owner} disabled={!canEdit} onChange={(event) => replace(team, { owner: event.target.value })} />
+              <input maxLength={GAME_DESIGN_HANDOFF_LIMITS.text} value={item.owner} disabled={!canEdit} onChange={(event) => replace(team, { owner: event.target.value })} />
             </label>
             <label>
               <Trans>Ngày bàn giao</Trans>
               <input
-                maxLength={4000}
+                maxLength={GAME_DESIGN_HANDOFF_LIMITS.text}
                 value={item.handedOffAt}
                 placeholder="YYYY-MM-DD"
                 disabled={!canEdit}
@@ -54,7 +55,7 @@ export function TeamHandoffSection({ handoff, canEdit, collapsed, onToggle, onCh
             {fields.map(([field, fieldLabel]) => (
               <label key={field}>
                 {fieldLabel}
-                <textarea rows={2} maxLength={4000} value={item[field]} disabled={!canEdit} onChange={(event) => replace(team, { [field]: event.target.value })} />
+                <textarea rows={2} maxLength={GAME_DESIGN_HANDOFF_LIMITS.text} value={item[field]} disabled={!canEdit} onChange={(event) => replace(team, { [field]: event.target.value })} />
               </label>
             ))}
           </article>
