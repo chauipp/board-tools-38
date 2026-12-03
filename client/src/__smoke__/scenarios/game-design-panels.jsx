@@ -13,6 +13,8 @@ import GameDesignImpactPanel from "../../components/GameDesignImpactPanel.jsx";
 import PlaytestComparisonPanel from "../../components/PlaytestComparisonPanel.jsx";
 import { createRef } from "react";
 import DevHandoffPanel from "../../components/DevHandoffPanel.jsx";
+import GameDesignReportsPanel from "../../components/GameDesignReportsPanel.jsx";
+import DecisionTimelinePanel from "../../components/DecisionTimelinePanel.jsx";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
@@ -308,6 +310,39 @@ export async function run(log) {
     host.remove();
   }
   log("U-11: Snapshots, Insights, Impact, Playtest đóng bằng Esc và không làm mất ref của dock");
+
+  // Mọi panel của dock phải DỰNG được (render không ném lỗi). Lỗi render ở một
+  // panel là trắng cả trang, và vì panel đang mở được lưu vào workspace, nó mở
+  // lại — trắng trang — ở MỌI lần vào board sau đó (Reports, sau PR D: hook đọc
+  // `markdown` trước khi khai báo).
+  const sweepBoard = { kind: "game-design", name: "B", nodes: [{ id: 1, title: "A", type: "mechanic", design: {} }, { id: 2, title: "B", type: "quest-level", design: {} }], edges: [{ id: 1, from: 1, to: 2, relation: "depends-on" }], gameDesignBrief: null, gameDesignFlow: null, gameDesignBalance: null };
+  const sweep = [
+    ["Reports", () => <GameDesignReportsPanel board={sweepBoard} boardName="B" onClose={() => {}} />],
+    ["Dev handoff", () => <DevHandoffPanel board={sweepBoard} boardName="B" selectedIds={new Set()} onClose={() => {}} />],
+    ["Decision timeline", () => <DecisionTimelinePanel nodes={sweepBoard.nodes} onOpenCard={() => {}} onClose={() => {}} />],
+    ["Insights", () => <GameDesignInsightsPanel nodes={sweepBoard.nodes} onOpenCard={() => {}} onClose={() => {}} />],
+    ["Impact", () => <GameDesignImpactPanel board={sweepBoard} initialCardId={1} onOpenCard={() => {}} onClose={() => {}} />],
+    ["Playtest", () => <PlaytestComparisonPanel nodes={sweepBoard.nodes} onOpenCard={() => {}} onClose={() => {}} />],
+    ["Snapshots", () => <BoardSnapshotsPanel snapshots={[]} loading={false} canEdit onCreate={() => {}} onRestore={() => {}} onClose={() => {}} />],
+    ["Brief", () => <GameDesignBriefPanel brief={null} canEdit onSave={() => {}} onClose={() => {}} />],
+    ["Flow", () => <GameDesignFlowPanel flow={null} nodes={sweepBoard.nodes} canEdit onSave={() => {}} onClose={() => {}} />],
+    ["Balance", () => <GameDesignBalancePanel balance={null} nodes={sweepBoard.nodes} canEdit onSave={() => {}} onClose={() => {}} />],
+    ["Chi tiết thiết kế", () => <GameDesignPanel node={sweepBoard.nodes[0]} nodes={sweepBoard.nodes} canEdit onSave={() => {}} onClose={() => {}} />]
+  ];
+  for (const [name, Panel] of sweep) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(withI18n(<Panel />)); });
+    } catch (e) {
+      throw new Error(`panel ${name} không dựng được: ${e.message}`);
+    }
+    if (!host.textContent.trim()) throw new Error(`panel ${name} dựng ra rỗng`);
+    await act(async () => { root.unmount(); });
+    host.remove();
+  }
+  log(`dựng được cả ${sweep.length} panel của dock`);
 
   // P3: jsdom không có navigator.clipboard — đúng như trang chạy không HTTPS.
   // Bấm "Sao chép Markdown" lúc đó không được báo "Đã sao chép".
