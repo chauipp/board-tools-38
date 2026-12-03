@@ -9,13 +9,14 @@ export default function GameDesignReportsPanel({ board, boardName, onClose, outs
   const { t, i18n } = useLingui();
   const [reportId, setReportId] = useState("gdd");
   const [copied, setCopied] = useState(null); // null | "ok" | "failed"
-  // Nội dung đổi (đổi team, phạm vi, loại report) thì nhãn "Đã sao chép" không
-  // còn đúng nữa.
-  useEffect(() => { setCopied(null); }, [markdown]);
   const report = GAME_DESIGN_REPORTS.find((item) => item.id === reportId) || GAME_DESIGN_REPORTS[0];
   const nodeIds = useMemo(() => gameDesignReportNodeIds(board, reportId), [board, reportId]);
   const count = nodeIds == null ? board.nodes.length : nodeIds.length;
   const markdown = useMemo(() => gameDesignReport({ ...board, name: boardName }, reportId), [board, boardName, reportId]);
+  // Nội dung đổi (đổi loại report, board đổi) thì nhãn "Đã sao chép" không còn
+  // đúng nữa. Phải đứng SAU dòng khai báo `markdown`: đặt trước là đọc biến
+  // chưa khởi tạo — panel ném lỗi khi dựng và trắng cả trang.
+  useEffect(() => { setCopied(null); }, [markdown]);
   const version = exportVersion(board);
   useCloseOnOutside(outsideRef, onClose);
 
