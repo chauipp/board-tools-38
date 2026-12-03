@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { DESIGN_FIELD_LABELS } from "../../../lib/game-design.js";
 import { FIELD_LABELS, label } from "../labels.js";
+import { GAME_DESIGN_TECHNICAL_NOTES_LIMIT } from "../../../../../shared/game-design-limits.js";
 
 // Phần spec chính của thẻ: các field theo loại thẻ, acceptance criteria và hai
 // ô ghi chú luôn có. onDesignChange/onCriteriaChange đã tự đánh dấu dirty.
@@ -60,7 +61,7 @@ export function SpecSection({ template, design, criteria, canEdit, onDesignChang
     <label><Trans>Technical notes cho dev</Trans>
       <textarea
         rows={3}
-        maxLength={2000}
+        maxLength={GAME_DESIGN_TECHNICAL_NOTES_LIMIT}
         value={design.technicalNotes || ""}
         disabled={!canEdit}
         placeholder={t`Ràng buộc kỹ thuật, event cần track, lưu ý triển khai…`}
@@ -70,7 +71,7 @@ export function SpecSection({ template, design, criteria, canEdit, onDesignChang
     <label><Trans>Trải nghiệm người chơi / cảm xúc mong muốn</Trans>
       <textarea
         rows={2}
-        maxLength={2000}
+        maxLength={GAME_DESIGN_TECHNICAL_NOTES_LIMIT}
         value={design.playerExperience || ""}
         disabled={!canEdit}
         placeholder={t`Ví dụ: Căng thẳng nhưng công bằng; cảm giác làm chủ khi né đúng lúc…`}

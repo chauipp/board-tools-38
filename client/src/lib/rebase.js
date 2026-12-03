@@ -16,20 +16,15 @@
 // — vì đây là đường dữ liệu, chỗ mà một lỗi tinh vi nghĩa là mất việc của người
 // dùng chứ không phải một khung hình xấu.
 
+import { BOARD_COLLECTIONS, BOARD_GAME_DESIGN_FIELDS, BOARD_THEME_FIELDS } from "../../../shared/board-fields.js";
+
 // Mọi bộ sưu tập trong board đều là mảng các đối tượng có `id`, mỗi bộ đi kèm
-// một bộ đếm id kế tiếp. Liệt kê ra một chỗ để thêm bộ mới thì chỉ sửa ở đây.
-export const COLLECTIONS = [
-  { key: "nodes", counter: "nextNodeId" },
-  { key: "edges", counter: "nextEdgeId" },
-  { key: "groups", counter: "nextGroupId" },
-  { key: "statuses", counter: "nextStatusId" },
-  { key: "tags", counter: "nextTagId" },
-  { key: "palette", counter: "nextPaletteId" },
-  { key: "drawings", counter: "nextDrawingId" }
-];
+// một bộ đếm id kế tiếp. Lấy từ shared (CQ-6): trước đây chép tay ở đây, thêm
+// field vào shared mà quên chỗ này thì rebase và hoàn tác bỏ qua field đó.
+export const COLLECTIONS = BOARD_COLLECTIONS;
 
 // Thiết lập cấp bảng: không có id, nên chỉ có luật "ai đổi thì người đó thắng".
-const SCALARS = ["bg", "grid", "pack", "kind", "gameDesignBrief", "gameDesignFlow", "gameDesignBalance"];
+export const SCALARS = [...BOARD_THEME_FIELDS, "kind", ...BOARD_GAME_DESIGN_FIELDS];
 
 function listOf(board, key) {
   const v = board ? board[key] : null;
@@ -241,8 +236,10 @@ function remapCardIds(value, plan) {
   });
 }
 
-// Các trường cấp bảng có `cardIds` bên trong.
-const CARD_REF_SCALARS = ["gameDesignFlow", "gameDesignBalance", "gameDesignBrief"];
+// Các trường cấp bảng có thể có `cardIds` bên trong: mọi field game-design.
+// mapCardIds duyệt cả cây và chỉ đụng tới khoá `cardIds`, nên field không có
+// tham chiếu thẻ đi qua nguyên vẹn.
+export const CARD_REF_SCALARS = BOARD_GAME_DESIGN_FIELDS;
 
 // Khoá cây (`treeLayoutLock`, lib/locked-tree.js) trỏ tới thẻ và khung theo id
 // (R4-3, review vòng 4): `groupMembers` là { <id khung>: [id thẻ] },

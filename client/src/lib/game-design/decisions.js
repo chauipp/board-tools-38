@@ -1,4 +1,5 @@
 import { GAME_DESIGN_DECISION_LIMITS } from "../../../../shared/game-design-limits.js";
+import { ISO_DATE_RE } from "../../../../shared/game-design-limits.js";
 export function emptyDecisionLog() { return []; }
 
 export function normalizeDecisionLog(value, nodes) {
@@ -29,8 +30,8 @@ export function decisionTimeline(nodes) {
     cardId: String(node.id),
     cardTitle: node.title || `Thẻ ${node.id}`
   }))).sort((left, right) => {
-    const leftDate = /^\d{4}-\d{2}-\d{2}$/.test(left.date) ? left.date : "";
-    const rightDate = /^\d{4}-\d{2}-\d{2}$/.test(right.date) ? right.date : "";
+    const leftDate = ISO_DATE_RE.test(left.date) ? left.date : "";
+    const rightDate = ISO_DATE_RE.test(right.date) ? right.date : "";
     if (leftDate !== rightDate) return rightDate.localeCompare(leftDate);
     return left.cardTitle.localeCompare(right.cardTitle);
   });

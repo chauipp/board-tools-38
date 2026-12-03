@@ -4,6 +4,7 @@ import { CARD_W } from "./board-constants.js";
 import { normalizeGameDesignBoard } from "./normalize-board.js";
 import { keepCounters } from "./rebase.js";
 import { useLingui } from "@lingui/react/macro";
+import { BOARD_SNAPSHOT_LIMITS } from "../../../shared/board-snapshots.js";
 
 // Các lối đưa dữ liệu vào/ra board không đi qua thao tác trên canvas: xuất PNG,
 // nhập JSON (camera trong bản nhập đi vào camera chứ không vào board), nhập
@@ -20,7 +21,7 @@ export function useBoardImportExport({
 
   async function createSnapshot(label) {
     const snapshot = await store.createSnapshot(label);
-    setSnapshots((current) => [snapshot, ...(current ?? [])].slice(0, 30));
+    setSnapshots((current) => [snapshot, ...(current ?? [])].slice(0, BOARD_SNAPSHOT_LIMITS.perBoard));
   }
 
   function exportPng() {

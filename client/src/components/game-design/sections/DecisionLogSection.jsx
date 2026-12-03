@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_DECISION_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 const DECISION_FIELDS = [
   ["decision", msg`Quyết định`, "textarea"],
@@ -29,7 +30,7 @@ export function DecisionLogSection({ decisions, nodes, canEdit, collapsed, onTog
       itemLabel={t`Quyết định`}
       emptyText={t`Chưa có quyết định được ghi lại.`}
       addLabel={t`Thêm quyết định`}
-      limit={30}
+      limit={GAME_DESIGN_DECISION_LIMITS.entries}
       newItem={newDecision}
       identity="decision"
       identityLabel={t`Quyết định`}
@@ -38,7 +39,7 @@ export function DecisionLogSection({ decisions, nodes, canEdit, collapsed, onTog
       onToggle={onToggle}
       onChange={onChange}
       renderItem={(item, patch) => <>
-        <ItemFields fields={DECISION_FIELDS} item={item} canEdit={canEdit} onPatch={patch} />
+        <ItemFields fields={DECISION_FIELDS} item={item} canEdit={canEdit} maxLength={GAME_DESIGN_DECISION_LIMITS.text} onPatch={patch} />
         <label>
           <Trans>Trạng thái</Trans>
           <select value={item.status} disabled={!canEdit} onChange={(event) => patch({ status: event.target.value })}>

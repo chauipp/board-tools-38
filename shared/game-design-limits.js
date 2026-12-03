@@ -18,6 +18,11 @@ export const GAME_DESIGN_ANALYTICS_LIMITS = { events: 20, text: 4000 };
 export const GAME_DESIGN_AB_TEST_LIMITS = { tests: 20, text: 4000, id: 120 };
 export const GAME_DESIGN_LIVE_OPS_LIMITS = { text: 4000 };
 export const GAME_DESIGN_POST_LAUNCH_LIMITS = { text: 4000, references: 100 };
+export const GAME_DESIGN_FOLLOW_UP_LIMITS = { tasks: 20, text: 4000, references: 100 };
+
+// Ngày dạng YYYY-MM-DD (deadline, ngày review…): chỉ kiểm hình dạng, không kiểm
+// ngày có thật. Không có cờ `g`, nên `.test()` không giữ trạng thái giữa các lần gọi.
+export const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Loại quan hệ giữa hai thẻ GD (edge.relation). Nhãn hiển thị nằm ở
 // client/src/lib/game-design/types.js (RELATION_OPTIONS).

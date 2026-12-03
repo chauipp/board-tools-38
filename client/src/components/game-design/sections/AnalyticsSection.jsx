@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_ANALYTICS_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 const ANALYTICS_FIELDS = [
   ["eventName", msg`Event name`, "input"],
@@ -25,7 +26,7 @@ export function AnalyticsSection({ events, canEdit, collapsed, onToggle, onChang
       itemLabel={t`Event`}
       emptyText={t`Chưa có event cần tracking.`}
       addLabel={t`Thêm event`}
-      limit={20}
+      limit={GAME_DESIGN_ANALYTICS_LIMITS.events}
       newItem={newAnalyticsEvent}
       identity="eventName"
       identityLabel={t`Event name`}
@@ -33,7 +34,7 @@ export function AnalyticsSection({ events, canEdit, collapsed, onToggle, onChang
       collapsed={collapsed}
       onToggle={onToggle}
       onChange={onChange}
-      renderItem={(item, patch) => <ItemFields fields={ANALYTICS_FIELDS} item={item} canEdit={canEdit} onPatch={patch} />}
+      renderItem={(item, patch) => <ItemFields fields={ANALYTICS_FIELDS} item={item} canEdit={canEdit} maxLength={GAME_DESIGN_ANALYTICS_LIMITS.text} onPatch={patch} />}
     />
   );
 }

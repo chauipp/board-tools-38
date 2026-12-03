@@ -13,6 +13,21 @@ export const BOARD_COUNTER_FIELDS = [
   "nextNodeId", "nextEdgeId", "nextGroupId",
   "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId"
 ];
+// Mỗi bộ sưu tập đi cùng bộ đếm id kế tiếp của nó. Ghép cặp tường minh, không
+// ghép theo vị trí: hai mảng trên xếp khác thứ tự (`drawings` đứng thứ tư ở
+// danh sách field, `nextDrawingId` đứng cuối ở danh sách bộ đếm). Thứ tự ở đây
+// là thứ tự lib/rebase.js vẫn duyệt; test shared-contract giữ nó phủ đúng hai
+// mảng trên.
+/** @type {ReadonlyArray<{ key: string, counter: string }>} */
+export const BOARD_COLLECTIONS = [
+  { key: "nodes", counter: "nextNodeId" },
+  { key: "edges", counter: "nextEdgeId" },
+  { key: "groups", counter: "nextGroupId" },
+  { key: "statuses", counter: "nextStatusId" },
+  { key: "tags", counter: "nextTagId" },
+  { key: "palette", counter: "nextPaletteId" },
+  { key: "drawings", counter: "nextDrawingId" }
+];
 export const BOARD_THEME_FIELDS = ["bg", "grid", "pack"];
 // `kind` và các field game-design không nằm trong pickBoardContent: chúng đi
 // qua resolveGameDesignFields (thiếu field là giữ giá trị cũ, không phải xoá).

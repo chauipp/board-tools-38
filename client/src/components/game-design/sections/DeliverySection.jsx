@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CollapsibleSection } from "./ListEditor.jsx";
+import { GAME_DESIGN_DELIVERY_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 export function DeliverySection({ delivery, canEdit, collapsed, onToggle, onChange }) {
   const { t } = useLingui();
@@ -9,7 +10,7 @@ export function DeliverySection({ delivery, canEdit, collapsed, onToggle, onChan
       <label>
         <Trans>Milestone</Trans>
         <input
-          maxLength={4000}
+          maxLength={GAME_DESIGN_DELIVERY_LIMITS.text}
           value={delivery.milestone}
           disabled={!canEdit}
           placeholder={t`Ví dụ: Vertical slice`}
@@ -19,7 +20,7 @@ export function DeliverySection({ delivery, canEdit, collapsed, onToggle, onChan
       <label>
         <Trans>Assignee</Trans>
         <input
-          maxLength={4000}
+          maxLength={GAME_DESIGN_DELIVERY_LIMITS.text}
           value={delivery.assignee}
           disabled={!canEdit}
           placeholder={t`Người phụ trách triển khai`}
@@ -42,7 +43,7 @@ export function DeliverySection({ delivery, canEdit, collapsed, onToggle, onChan
         <Trans>Blocker / rủi ro</Trans>
         <textarea
           rows={2}
-          maxLength={4000}
+          maxLength={GAME_DESIGN_DELIVERY_LIMITS.text}
           value={delivery.blocker}
           disabled={!canEdit}
           placeholder={t`Điều gì đang chặn hoặc có thể làm trễ card?`}

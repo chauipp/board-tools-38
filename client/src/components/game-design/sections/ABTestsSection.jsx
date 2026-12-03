@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_AB_TEST_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 const AB_TEST_FIELDS = [
   ["hypothesis", msg`Giả thuyết`, "textarea"],
@@ -29,7 +30,7 @@ export function ABTestsSection({ tests, canEdit, collapsed, onToggle, onChange }
       itemLabel={t`A/B test`}
       emptyText={t`Chưa có giả thuyết A/B test.`}
       addLabel={t`Thêm hypothesis`}
-      limit={20}
+      limit={GAME_DESIGN_AB_TEST_LIMITS.tests}
       newItem={newABTest}
       identity="hypothesis"
       identityLabel={t`Giả thuyết`}
@@ -38,7 +39,7 @@ export function ABTestsSection({ tests, canEdit, collapsed, onToggle, onChange }
       onToggle={onToggle}
       onChange={onChange}
       renderItem={(item, patch) => <>
-        <ItemFields fields={AB_TEST_FIELDS} item={item} canEdit={canEdit} onPatch={patch} />
+        <ItemFields fields={AB_TEST_FIELDS} item={item} canEdit={canEdit} maxLength={GAME_DESIGN_AB_TEST_LIMITS.text} onPatch={patch} />
         <label>
           <Trans>Trạng thái</Trans>
           <select value={item.status} disabled={!canEdit} onChange={(event) => patch({ status: event.target.value })}>

@@ -1,8 +1,5 @@
-import {
-  normalizeABTests, normalizeAcceptanceCriteria, normalizeAnalyticsEvents, normalizeDecisionLog, normalizeDelivery,
-  normalizeFollowUpTasks, normalizeGameDesignDetails, normalizeLiveOps, normalizePlaytestSession, normalizePostLaunchReview,
-  normalizeReview, normalizeTeamHandoff, normalizeTechnicalNotes
-} from "./game-design.js";
+import { normalizeAcceptanceCriteria, normalizeGameDesignDetails, normalizeTechnicalNotes } from "./game-design.js";
+import { normalizeDesignSections } from "./game-design/sections.js";
 import { sameContent } from "./save-queue.js";
 
 // Form của panel "Chi tiết thiết kế" (GameDesignPanel): nạp từ thẻ, dựng lại
@@ -17,16 +14,8 @@ export function formFromNode(node, nodes) {
     design: { ...design },
     criteria: normalizeAcceptanceCriteria(design.acceptanceCriteria),
     details: normalizeGameDesignDetails(node.design),
-    playtestSession: normalizePlaytestSession(design.playtestSession, nodes),
-    decisionLog: normalizeDecisionLog(design.decisionLog, nodes),
-    teamHandoff: normalizeTeamHandoff(design.teamHandoff),
-    review: normalizeReview(design.review),
-    delivery: normalizeDelivery(design.delivery),
-    analyticsEvents: normalizeAnalyticsEvents(design.analyticsEvents),
-    abTests: normalizeABTests(design.abTests),
-    liveOps: normalizeLiveOps(design.liveOps),
-    postLaunchReview: normalizePostLaunchReview(design.postLaunchReview, nodes),
-    followUpTasks: normalizeFollowUpTasks(design.followUpTasks, nodes)
+    // Mỗi section một khoá cùng tên trong form (lib/game-design/sections.js).
+    ...normalizeDesignSections(design, nodes)
   };
 }
 
@@ -41,16 +30,7 @@ function formPayload(form, nodes, fallbackTitle) {
       technicalNotes: normalizeTechnicalNotes(form.design.technicalNotes),
       acceptanceCriteria: criteria,
       ...normalizeGameDesignDetails(form.details),
-      playtestSession: normalizePlaytestSession(form.playtestSession, nodes),
-      decisionLog: normalizeDecisionLog(form.decisionLog, nodes),
-      teamHandoff: normalizeTeamHandoff(form.teamHandoff),
-      review: normalizeReview(form.review),
-      delivery: normalizeDelivery(form.delivery),
-      analyticsEvents: normalizeAnalyticsEvents(form.analyticsEvents),
-      abTests: normalizeABTests(form.abTests),
-      liveOps: normalizeLiveOps(form.liveOps),
-      postLaunchReview: normalizePostLaunchReview(form.postLaunchReview, nodes),
-      followUpTasks: normalizeFollowUpTasks(form.followUpTasks, nodes)
+      ...normalizeDesignSections(form, nodes)
     }
   };
 }
