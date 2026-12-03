@@ -4,7 +4,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { boardExport } from "../../lib/board-export.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import LocaleToggle from "../LocaleToggle.jsx";
-import PresenceBar from "../PresenceBar.jsx";
 import PdfUsage from "../PdfUsage.jsx";
 import { EMPTY_SET } from "../../lib/board-constants.js";
 import { IconSketch, IconMenu, IconSearch, IconBoardStyle } from "./icons.jsx";
@@ -14,7 +13,7 @@ import { useBoard } from "../../lib/board-context.js";
 // Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện, các nút
 // panel, hàng công cụ game-design và số bộ lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen, clearFilters, decisionTimelineOpen, dependency, exportVersionedJson, flowOpen, goToMatch, handoffOpen, impactOpen, insightsOpen, matchCount, matchIdx, matches, openSnapshots, outlineOpen, playtestsOpen, reportsOpen, search, searchInputRef, searchOpen, setBalanceOpen, setBoardBg, setBoardGrid, setBoardPack, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setIoMode, setIoOpen, setIoText, setOutlineOpen, setPlaytestsOpen, setReportsOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, toolsOpen, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
+export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen, clearFilters, decisionTimelineOpen, exportVersionedJson, flowOpen, goToMatch, handoffOpen, impactOpen, insightsOpen, matchCount, matchIdx, matches, openSnapshots, outlineOpen, playtestsOpen, reportsOpen, search, searchInputRef, searchOpen, setBalanceOpen, setBoardBg, setBoardGrid, setBoardPack, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setIoMode, setIoOpen, setIoText, setOutlineOpen, setPlaytestsOpen, setReportsOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, toolsOpen, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
   const { store, selection, camera } = useBoard();
   const { board, boardName, role } = store;
   const { setSelectedEdgeIds } = selection;

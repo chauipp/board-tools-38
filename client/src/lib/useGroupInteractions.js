@@ -16,11 +16,9 @@ export function useGroupInteractions({
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
-  const commitStroke = (...a) => depsRef.current.commitStroke(...a);
   const enterMode = (...a) => depsRef.current.enterMode(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
-  const handleNodeMouseDown = (...a) => depsRef.current.handleNodeMouseDown(...a);
   const startLockedTreeSwap = (...a) => depsRef.current.startLockedTreeSwap(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
   const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);

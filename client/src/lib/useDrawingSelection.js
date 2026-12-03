@@ -13,7 +13,7 @@ import { TEXT_DRAG_THRESHOLD, PICK_RADIUS, EMPTY_SET } from "./board-constants.j
 // Trước nằm trong IdeaMap.jsx. Những hàm IdeaMap khai báo sau hook gắn qua
 // bind() mỗi lượt render.
 export function useDrawingSelection({
-  store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view, applyImageToNode
+  store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
 }) {
   const depsRef = useRef({});
   // Cử chỉ vẽ (bút, hình, tẩy, giữ tay) — lib/useInk.js. Gọi ở đây vì mọi chỗ
@@ -28,13 +28,11 @@ export function useDrawingSelection({
   });
   const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
   const eventToCanvas = (...a) => depsRef.current.eventToCanvas(...a);
-  const handleViewportMouseDown = (...a) => depsRef.current.handleViewportMouseDown(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
   const handleTextMouseDown = (...a) => depsRef.current.handleTextMouseDown(...a);
   const movingPayload = (...a) => depsRef.current.movingPayload(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
-  const startTextDrag = (...a) => depsRef.current.startTextDrag(...a);
 
   // Chỗ nào thì tay cầm sửa hình có hiệu lực. MỘT nguồn sự thật cho cả phần vẽ
   // ra (JSX) lẫn phần bắt chuột (shapeHandleAt): hai chỗ lệch nhau thì hoặc là

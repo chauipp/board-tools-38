@@ -1,24 +1,18 @@
 import { useRef, useState } from "react";
 import { drawingsHitBy } from "./shape.js";
 import { textLines, textBox } from "./text-el.js";
-import { applyGeomOverlay } from "./useLiveSync.js";
 import { startDrag } from "./drag-session.js";
-import { useInk } from "./useInk.js";
 import { TEXT_DRAG_THRESHOLD } from "./board-constants.js";
-import { useLingui } from "@lingui/react/macro";
 
 // Tool chữ: bấm chỗ trống mở ô nhập, bấm lên chữ có sẵn thì sửa hoặc kéo
 // (dưới/qua ngưỡng), đo bề rộng chữ theo font đang hiển thị, phát gói live khi
-// gõ, và chốt chữ đúng một lần. Trước nằm trong IdeaMap.jsx. commitStroke,
-// eventToCanvas, movingPayload gắn qua bind() mỗi lượt render.
+// gõ, và chốt chữ đúng một lần. Trước nằm trong IdeaMap.jsx. eventToCanvas
+// gắn qua bind() mỗi lượt render.
 export function useTextTool({
-  store, board, boardRef, inkLive, penPrefs, skin, tool, measureCtxRef
+  store, boardRef, inkLive, penPrefs, measureCtxRef
 }) {
   const depsRef = useRef({});
-  const { t } = useLingui();
-  const commitStroke = (...a) => depsRef.current.commitStroke(...a);
   const eventToCanvas = (...a) => depsRef.current.eventToCanvas(...a);
-  const movingPayload = (...a) => depsRef.current.movingPayload(...a);
 
   // Ô nhập text đang mở: { id: number|null, x, y, value, size, color }. id null
   // = đang tạo mới. Chỉ có MỘT ô mở tại một thời điểm.

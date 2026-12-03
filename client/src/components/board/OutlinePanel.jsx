@@ -4,7 +4,7 @@ import { buildOutline } from "../../lib/outline.js";
 
 // Mục lục (outline) của board. Trước là một khối JSX trong IdeaMap.jsx; cây DOM
 // và class giữ nguyên.
-export default function OutlinePanel({ board, exportMarkdown, exportPng, frameCardSize, jumpToCard, jumpToGroup, nodeById, outlineOpen, setOutlineOpen }) {
+export default function OutlinePanel({ board, exportMarkdown, exportPng, frameCardSize, jumpToCard, jumpToGroup, outlineOpen, setOutlineOpen }) {
   const { t } = useLingui();
   return (
     <>

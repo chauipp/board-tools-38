@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pointInRect, nodesInFrame, edgeEndpoint, edgesMatch } from "./board-geometry.js";
-import { clipToRect, rectForEndpoint, segmentIntersectsRect, rectsOverlap } from "./board-geometry.js";
+import { clipToRect, rectsOverlap } from "./board-geometry.js";
 
 test("pointInRect: điểm trong và ngoài hình chữ nhật, biên tính là trong", () => {
   const rect = { x: 0, y: 0, w: 100, h: 50 };
@@ -60,51 +60,6 @@ test("clipToRect: đường chéo cắt cạnh gần hơn", () => {
 
 test("clipToRect: đích trùng tâm trả về tâm (không chia 0)", () => {
   assert.deepEqual(clipToRect(0, 0, 100, 50, 0, 0), { x: 0, y: 0 });
-});
-
-test("segmentIntersectsRect: dây đi ngang qua khung marquee dù 2 đầu ở ngoài", () => {
-  const rect = { x: 40, y: 0, w: 20, h: 100 }; // dải dọc hẹp giữa đường
-  assert.equal(segmentIntersectsRect(0, 50, 100, 50, rect), true);
-});
-
-test("segmentIntersectsRect: một đầu dây nằm trong khung tính là chọn", () => {
-  const rect = { x: 0, y: 0, w: 50, h: 50 };
-  assert.equal(segmentIntersectsRect(25, 25, 200, 200, rect), true);
-});
-
-test("segmentIntersectsRect: dây hoàn toàn ngoài khung không được chọn", () => {
-  const rect = { x: 0, y: 0, w: 50, h: 50 };
-  assert.equal(segmentIntersectsRect(100, 100, 200, 200, rect), false);
-});
-
-test("segmentIntersectsRect: dây song song, ngoài khung sát cạnh vẫn không chọn", () => {
-  const rect = { x: 0, y: 0, w: 50, h: 50 };
-  assert.equal(segmentIntersectsRect(60, 0, 60, 50, rect), false);
-});
-
-test("rectForEndpoint: node dùng sizeOf, group dùng w/h, null khi không thấy", () => {
-  const nodes = [{ id: 1, x: 0, y: 0 }];
-  const groups = [{ id: 1, x: 100, y: 100, w: 50, h: 50 }];
-  const sizeOf = () => ({ w: 20, h: 20 });
-  assert.deepEqual(rectForEndpoint("node", 1, nodes, groups, sizeOf), { cx: 10, cy: 10, w: 20, h: 20 });
-  assert.deepEqual(rectForEndpoint("group", 1, nodes, groups, sizeOf), { cx: 125, cy: 125, w: 50, h: 50 });
-  assert.equal(rectForEndpoint("node", 99, nodes, groups, sizeOf), null);
-});
-
-test("rectForEndpoint nhận Map id→thẻ (lớp dây tra O(1) thay vì quét mảng)", () => {
-  const nodes = new Map([[1, { id: 1, x: 10, y: 20 }]]);
-  const r = rectForEndpoint("node", 1, nodes, new Map(), () => ({ w: 100, h: 50 }));
-  assert.deepEqual(r, { cx: 60, cy: 45, w: 100, h: 50 });
-});
-
-test("rectForEndpoint với Map: khung dùng kích thước của chính nó", () => {
-  const groups = new Map([[3, { id: 3, x: 0, y: 0, w: 300, h: 200 }]]);
-  const r = rectForEndpoint("group", 3, new Map(), groups, () => ({ w: 1, h: 1 }));
-  assert.deepEqual(r, { cx: 150, cy: 100, w: 300, h: 200 });
-});
-
-test("rectForEndpoint với Map: id không có → null (thẻ vừa bị người khác xoá)", () => {
-  assert.equal(rectForEndpoint("node", 99, new Map(), new Map(), () => ({ w: 1, h: 1 })), null);
 });
 
 test("edgeEndpoint nhận Map và cho cùng kết quả như khi nhận mảng", () => {

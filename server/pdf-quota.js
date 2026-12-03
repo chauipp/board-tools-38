@@ -90,7 +90,7 @@ export function collectPdfFileIds(nodes) {
 // So sổ sách với danh sách fileId đang được dùng, ra hai việc cần làm: đánh dấu
 // mồ côi (thẻ vừa bị xoá) và hồi sinh (thẻ quay lại nhờ Ctrl+Z, hoặc nhờ client
 // rebase xong rồi lưu lại).
-export function planRefSync(docs, referencedIds, now) {
+export function planRefSync(docs, referencedIds) {
   const orphan = [];
   const revive = [];
   for (const doc of docs) {
@@ -98,7 +98,7 @@ export function planRefSync(docs, referencedIds, now) {
     if (referenced && doc.orphanedAt) revive.push(doc.fileId);
     else if (!referenced && !doc.orphanedAt) orphan.push(doc.fileId);
   }
-  return { orphan, revive, at: now };
+  return { orphan, revive };
 }
 
 // Mồ côi đã quá thời gian chờ thì mới được xoá bytes.
@@ -272,7 +272,7 @@ export async function syncBoardRefs(boardId, nodes) {
   const id = String(boardId);
   const docs = await PdfFile.find({ boardId: id }).select("fileId orphanedAt").lean();
   if (!docs.length) return { orphan: [], revive: [] };
-  const plan = planRefSync(docs, collectPdfFileIds(nodes), Date.now());
+  const plan = planRefSync(docs, collectPdfFileIds(nodes));
   if (plan.orphan.length) {
     await PdfFile.updateMany({ boardId: id, fileId: { $in: plan.orphan } }, { orphanedAt: new Date() });
   }
@@ -343,8 +343,7 @@ export async function reconcile({ dryRun = false } = {}) {
   // — per-PUT sync chỉ thấy board vừa lưu, nên vòng này mới là chốt cuối.
   const drift = planRefSync(
     docs.filter((doc) => !plan.ghosts.includes(doc.fileId)),
-    referencedIds,
-    now
+    referencedIds
   );
 
   if (dryRun) return { plan, drift, dryRun: true };

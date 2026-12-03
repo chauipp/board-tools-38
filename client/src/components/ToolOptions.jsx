@@ -44,7 +44,7 @@ function IconScratch() {
 // Số giây, một chữ số thập phân, bỏ phần thập phân cho số tròn: "0,9s" / "2s"
 // chứ không phải "0,90s" / "2,0s". Dấu thập phân theo ngôn ngữ đang chọn: vi
 // "0,9s", en "0.9s" — trước đây luôn là dấu phẩy, cả khi chọn tiếng Anh (PR E).
-export function secondsLabel(ms, locale) {
+function secondsLabel(ms, locale) {
   const s = Math.round(ms / 100) / 10;
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(s) + "s";
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { emptyGameDesignBrief, normalizeGameDesignBrief } from "../../lib/game-design.js";
+import { normalizeGameDesignBrief } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
 import { DropWarning } from "./sections/ListEditor.jsx";

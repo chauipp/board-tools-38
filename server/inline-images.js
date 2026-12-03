@@ -53,7 +53,7 @@ export function inlineImageFileId(boardId, buffer, ext) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}.${ext}`;
 }
 
-export function imageNameFor(node) {
+function imageNameFor(node) {
   const title = typeof node?.title === "string" ? node.title.trim() : "";
   return (title || "Ảnh").slice(0, 180);
 }

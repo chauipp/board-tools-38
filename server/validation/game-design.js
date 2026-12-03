@@ -27,24 +27,6 @@ import {
   TEAM_HANDOFF_STATUSES
 } from "../../shared/game-design-limits.js";
 
-// Các trần *_LIMITS nằm ở shared/game-design-limits.js; re-export để mọi
-// import cũ (board-payload.js, test) không phải đổi.
-export {
-  GAME_DESIGN_BRIEF_LIMITS,
-  GAME_DESIGN_FLOW_LIMITS,
-  GAME_DESIGN_DETAIL_LIMITS,
-  GAME_DESIGN_TECHNICAL_NOTES_LIMIT,
-  GAME_DESIGN_PLAYTEST_LIMITS,
-  GAME_DESIGN_DECISION_LIMITS,
-  GAME_DESIGN_BALANCE_LIMITS,
-  GAME_DESIGN_HANDOFF_LIMITS,
-  GAME_DESIGN_REVIEW_LIMITS,
-  GAME_DESIGN_DELIVERY_LIMITS,
-  GAME_DESIGN_ANALYTICS_LIMITS,
-  GAME_DESIGN_AB_TEST_LIMITS,
-  GAME_DESIGN_LIVE_OPS_LIMITS,
-  GAME_DESIGN_POST_LAUNCH_LIMITS
-};
 
 export function validateGameDesignBrief(brief) {
   if (brief === undefined || brief === null) return null;

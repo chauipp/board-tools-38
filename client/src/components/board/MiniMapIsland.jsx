@@ -2,7 +2,7 @@ import MiniMap from "../MiniMap.jsx";
 
 // Minimap — đảo riêng ngay trên nút zoom. Trước là một khối JSX trong
 // IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function MiniMapIsland({ camera, goToPoint, miniOpen, miniShapes, setMiniOpen, view, viewportSize }) {
+export default function MiniMapIsland({ goToPoint, miniOpen, miniShapes, setMiniOpen, view, viewportSize }) {
   return (
     <>
       {/* Minimap là một đảo riêng NGAY TRÊN nút zoom, không nhét vào trong nó:
