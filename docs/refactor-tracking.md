@@ -618,7 +618,7 @@ Chưa kiểm: dán ảnh (listener `paste`, R21-3), Ctrl+Z ở trang Bàn tính,
 
 ## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 07:29)
 
-**Cập nhật 2026-12-03 11:53 (Claude):** thư mục chính ở `fix/code-review-group-2` (#40), tách từ `fix/code-review-quick-wins` (#39), mà #39 tách từ `main` `16883ff`. Cả hai nhánh đã commit và push. `conversation/repo-code-review/` và `conversation/ui-bug-survey/` chưa track. Phần dưới là đối chiếu cũ, giữ để tra cứu.
+**Cập nhật 2026-12-03 11:58 (Claude):** thư mục chính ở `fix/code-review-group-2` (#40), tách từ `fix/code-review-quick-wins` (#39), mà #39 tách từ `main` `16883ff`. Cả hai nhánh đã commit và push. `conversation/repo-code-review/` và `conversation/ui-bug-survey/` chưa track. Phần dưới là đối chiếu cũ, giữ để tra cứu.
 
 Thư mục chính ở `fix/l1-exhaustive-deps` (#21), từ `main` `3465f0d`. Commit tracker của #21 gồm dòng Codex 07:32 và các dòng Claude 07:35 chưa commit trước đó. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
 
@@ -896,4 +896,4 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-12-03 11:25 | Claude | #39 | Chủ dự án yêu cầu commit và mở PR: push `fix/code-review-quick-wins`, mở [#39](https://github.com/chauipp/board-tools-38/pull/39) (base `main`) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Claude không merge |
 | 2026-12-03 (sau 11:27) | Chủ dự án | — | "sửa tiếp nhóm 2" | Nhóm 2: CQ-6, 8, 10, 20 |
 | 2026-12-03 11:46 | Claude | — | Sửa nhóm 2 trên `fix/code-review-group-2` (từ `e9c37ac` của #39): CQ-6, 8, 10, 20 (chi tiết ở mục 4.3). Đính chính báo cáo CQ-6: hai mảng shared không cùng thứ tự | Lint 0, typecheck đạt, 988 test client, 270 test server; source-check CQ-8 và test CQ-20 đỏ trước, xanh sau. `verify` exit 0 lúc 11:50 (mục 5). README bổ sung các file shared mới |
-| 2026-12-03 11:53 | Claude | #40 | Chủ dự án yêu cầu commit và mở PR: commit `1a15833`, push `fix/code-review-group-2`, mở [#40](https://github.com/chauipp/board-tools-38/pull/40) với base `fix/code-review-quick-wins` (stack lên #39) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Merge #39 trước, rồi đổi base #40 sang `main`. Claude không merge |
+| 2026-12-03 11:58 | Claude | #40 | Chủ dự án yêu cầu commit và mở PR: commit `1a15833`, push `fix/code-review-group-2`, mở [#40](https://github.com/chauipp/board-tools-38/pull/40) với base `fix/code-review-quick-wins` (stack lên #39) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Merge #39 trước, rồi đổi base #40 sang `main`. Claude không merge |
