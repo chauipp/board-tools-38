@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "../lib/useFocusTrap.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { getMembers, inviteMember, updateMemberRole, removeMember } from "../lib/api.js";
 
@@ -23,6 +24,8 @@ export default function InviteModal({ boardId, onClose }) {
   }, [boardId]);
 
   useEffect(() => { reload(); }, [reload]);
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef);
 
   // Esc đóng hộp như bấm nền hay nút × (PR B: trước đây chỉ có hai cách kia).
   useEffect(() => {
@@ -74,10 +77,10 @@ export default function InviteModal({ boardId, onClose }) {
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200 }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 8, padding: 20, width: 380, maxWidth: "90vw", boxShadow: "var(--shadow)" }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t`Mời thành viên`} style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 8, padding: 20, width: 380, maxWidth: "90vw", boxShadow: "var(--shadow)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h2 className="display" style={{ fontSize: 15, margin: 0 }}><Trans>Mời thành viên</Trans></h2>
-          <button type="button" className="btn ghost icon" onClick={onClose}>×</button>
+          <button aria-label={t`Đóng hộp mời thành viên`} type="button" className="btn ghost icon" onClick={onClose}>×</button>
         </div>
 
         <form onSubmit={handleInvite} style={{ display: "flex", gap: 6, marginBottom: 10 }}>

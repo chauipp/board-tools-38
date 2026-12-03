@@ -1,8 +1,9 @@
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 // Gợi ý khi board trống và băng báo đang ở chế độ tập trung. Trước là một khối
 // JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardHints({ board, focusSet, setFocusId }) {
+  const { t } = useLingui();
   return (
     <>
       {board.nodes.length === 0 && (
@@ -15,7 +16,7 @@ export default function BoardHints({ board, focusSet, setFocusId }) {
       {focusSet != null && (
         <div className="focus-banner">
           <Trans>Đang tập trung — Esc để thoát</Trans>
-          <button onClick={() => setFocusId(null)}>×</button>
+          <button aria-label={t`Thoát chế độ tập trung`} onClick={() => setFocusId(null)}>×</button>
         </div>
       )}
     </>

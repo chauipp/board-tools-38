@@ -1,8 +1,10 @@
+import { useLingui } from "@lingui/react/macro";
 
 
 // Thanh điều khiển khi trình chiếu theo khung. Trước là một khối JSX trong
 // IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function PresentBar({ board, exitPresentation, presentIndex }) {
+  const { t } = useLingui();
   return (
     <>
       {presentIndex != null && (() => {
@@ -15,7 +17,7 @@ export default function PresentBar({ board, exitPresentation, presentIndex }) {
           <div className="present-bar" onPointerDown={(e) => e.stopPropagation()}>
             <span className="pb-step mono">{group ? `${idx + 1}/${board.groups.length}` : "0/0"}</span>
             {group && <span className="pb-title">{group.title}</span>}
-            <button className="pb-exit" onClick={exitPresentation}>×</button>
+            <button aria-label={t`Thoát trình chiếu`} className="pb-exit" onClick={exitPresentation}>×</button>
           </div>
         );
       })()}

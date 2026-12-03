@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
 import { RELATION_OPTIONS, relationDefinition, isGameDesignRelation } from "../../lib/game-design.js";
 import { lazyPanel } from "../../lib/lazy-panel.jsx";
+import { RELATION_DESCRIPTIONS, RELATION_LABELS, label } from "../game-design/labels.js";
 import { useBoard } from "../../lib/board-context.js";
 
 // Các panel game-design tách chunk riêng (task 2.9): board ý tưởng không phải
@@ -25,7 +26,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
   const { store, selection, camera } = useBoard();
   const { board, boardName, restoreSnapshot, role } = store;
   const { clearSelection, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // Dock chỉ mở khi có thứ để hiện (U-15). Ô sửa dây chỉ có ở board game-design
   // và với đúng 1 dây; thanh sửa hàng loạt thì người chỉ xem không có (CSS ẩn
   // nó đi). Trước đây chọn một dây trên board ý tưởng, hay người chỉ xem quét
@@ -64,22 +65,22 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
             const isBlocked = dependency?.blockedNodeIds.has(String(edge.from));
             return (
               <div className="edge-inspector" onPointerDown={(e) => e.stopPropagation()}>
-                <div className="gd-kicker">Quan hệ edge</div>
-                <h2>Liên kết thẻ</h2>
-                <label>Loại quan hệ
+                <div className="gd-kicker"><Trans>Quan hệ edge</Trans></div>
+                <h2><Trans>Liên kết thẻ</Trans></h2>
+                <label><Trans>Loại quan hệ</Trans>
                   <select value={isGameDesignRelation(edge.relation) ? edge.relation : "depends-on"} disabled={role === "viewer"} onChange={(e) => updateEdge(edge.id, { relation: e.target.value })}>
-                    {RELATION_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    {RELATION_OPTIONS.map((item) => <option key={item.id} value={item.id}>{label(i18n, RELATION_LABELS, item.id, item.label)}</option>)}
                   </select>
                 </label>
-                <p className="edge-relation-help">{relation.description}</p>
+                <p className="edge-relation-help">{label(i18n, RELATION_DESCRIPTIONS, relation.id, relation.description)}</p>
                 {isDependency && (
                   <div className="dependency-inspector">
-                    <div className="dependency-chain"><strong>Chuỗi phụ thuộc</strong><span>{chainLabels.join(" → ")}</span></div>
-                    {isBlocked && <p className="dependency-warning">Thẻ nguồn đang bị chặn: có prerequisite chưa ở trạng thái Done.</p>}
-                    {hasCycle && <p className="dependency-warning">Vòng lặp phụ thuộc: chuỗi này không thể được hoàn tất theo thứ tự hiện tại.</p>}
+                    <div className="dependency-chain"><strong><Trans>Chuỗi phụ thuộc</Trans></strong><span>{chainLabels.join(" → ")}</span></div>
+                    {isBlocked && <p className="dependency-warning"><Trans>Thẻ nguồn đang bị chặn: có prerequisite chưa ở trạng thái Done.</Trans></p>}
+                    {hasCycle && <p className="dependency-warning"><Trans>Vòng lặp phụ thuộc: chuỗi này không thể được hoàn tất theo thứ tự hiện tại.</Trans></p>}
                   </div>
                 )}
-                {role !== "viewer" && <button className="btn danger edge-delete" onClick={() => deleteEdge(edge.id)}>Xóa dây</button>}
+                {role !== "viewer" && <button className="btn danger edge-delete" onClick={() => deleteEdge(edge.id)}><Trans>Xóa dây</Trans></button>}
               </div>
             );
           })()}
@@ -112,8 +113,8 @@ export default function EditDock({ applyColorToSelection, applyToSelection, bala
               một `color` token, nên một hàng màu là đủ cho mọi thứ đang chọn. */}
           <div className="bb-swatches">
             <button className="be-swatch dot-empty" onClick={() => applyColorToSelection(null)} title={t`Không màu`} />
-            {BADGE_PALETTE.map((token) => (
-              <button key={token} className="be-swatch" style={{ background: colorVar(token) }} onClick={() => applyColorToSelection(token)} title={token} />
+            {BADGE_PALETTE.map((token, index) => (
+              <button key={token} className="be-swatch" style={{ background: colorVar(token) }} onClick={() => applyColorToSelection(token)} title={t`Màu ${index + 1}`} aria-label={t`Màu ${index + 1}`} />
             ))}
           </div>
           {/* NÉT LIỀN / NÉT ĐỨT cho cả vùng chọn. Cử chỉ bấm hai lần đã làm

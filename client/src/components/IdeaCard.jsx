@@ -196,9 +196,9 @@ function IdeaCard({
       </div>
       {gameDesign && <div className="gd-card-type">{node.type || "freeform"}</div>}
       {gameDesign && (blocked || dependencyCycle) && (
-        <div className="gd-card-dependency" aria-label="Trạng thái phụ thuộc">
-          {blocked && <span className="gd-dependency-badge blocked">Blocked</span>}
-          {dependencyCycle && <span className="gd-dependency-badge cycle">Vòng lặp</span>}
+        <div className="gd-card-dependency" aria-label={t`Trạng thái phụ thuộc`}>
+          {blocked && <span className="gd-dependency-badge blocked">{t`Blocked`}</span>}
+          {dependencyCycle && <span className="gd-dependency-badge cycle"><Trans>Vòng lặp</Trans></span>}
         </div>
       )}
       {gameDesign && delivery && (delivery.milestone || delivery.assignee || delivery.deadline || delivery.blocker || delivery.blockerLevel !== "none") && (
@@ -206,7 +206,7 @@ function IdeaCard({
           {delivery.milestone && <span>{delivery.milestone}</span>}
           {delivery.deadline && <time dateTime={delivery.deadline}>⌛ {delivery.deadline}</time>}
           {delivery.assignee && <span>◎ {delivery.assignee}</span>}
-          {delivery.blockerLevel !== "none" && <span className={`gd-delivery-blocker ${delivery.blockerLevel}`}>{delivery.blockerLevel === "blocked" ? "Bị chặn" : "Rủi ro"}</span>}
+          {delivery.blockerLevel !== "none" && <span className={`gd-delivery-blocker ${delivery.blockerLevel}`}>{delivery.blockerLevel === "blocked" ? t`Bị chặn` : t`Rủi ro`}</span>}
         </div>
       )}
       {gameDesign && analyticsCount > 0 && <div className="gd-card-analytics">◌ Analytics {analyticsCount}</div>}

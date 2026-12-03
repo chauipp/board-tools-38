@@ -41,11 +41,12 @@ function IconScratch() {
   );
 }
 
-// Số giây, một chữ số thập phân, bỏ phần ",0" cho số tròn: "0,9s" và "2s" chứ
-// không phải "0.9s" và "2.0s". Dấu phẩy vì đây là nhãn tiếng Việt.
-function secondsLabel(ms) {
+// Số giây, một chữ số thập phân, bỏ phần thập phân cho số tròn: "0,9s" / "2s"
+// chứ không phải "0,90s" / "2,0s". Dấu thập phân theo ngôn ngữ đang chọn: vi
+// "0,9s", en "0.9s" — trước đây luôn là dấu phẩy, cả khi chọn tiếng Anh (PR E).
+export function secondsLabel(ms, locale) {
   const s = Math.round(ms / 100) / 10;
-  return (Number.isInteger(s) ? String(s) : s.toFixed(1).replace(".", ",")) + "s";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(s) + "s";
 }
 
 // Nhãn của từng bậc thẻ. Cố ý KHÔNG gom vào lib/card-levels.js: macro `t` cần
@@ -62,7 +63,7 @@ function levelLabels(t) {
 }
 
 export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
 
   // `tool` ở đây là "việc đang chọn" chứ không riêng tool vẽ: ở mode Đặt thì nó
   // là "node" / "group". Khu 4 là một khối duy nhất cho mọi mode — nếu tách
@@ -174,7 +175,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
             title={t`Vệt laser tan sau bao lâu`}
             onChange={(e) => onPrefs({ ...prefs, fade: Number(e.target.value) })}
           />
-          <span className="tool-range-val mono">{secondsLabel(prefs.fade ?? LASER_FADE_DEFAULT)}</span>
+          <span className="tool-range-val mono">{secondsLabel(prefs.fade ?? LASER_FADE_DEFAULT, i18n.locale)}</span>
         </div>
       </div>
     );

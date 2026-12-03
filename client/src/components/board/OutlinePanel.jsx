@@ -28,7 +28,7 @@ export default function OutlinePanel({ board, exportMarkdown, exportPng, frameCa
               <span className="op-count mono">{board.nodes.length}</span>
               <button className="btn ghost small" onClick={exportMarkdown}><Trans>Xuất MD</Trans></button>
               <button className="btn ghost small" onClick={exportPng}><Trans>Xuất PNG</Trans></button>
-              <button className="op-close" onClick={() => setOutlineOpen(false)}>×</button>
+              <button aria-label={t`Đóng mục lục`} className="op-close" onClick={() => setOutlineOpen(false)}>×</button>
             </div>
             <div className="op-body">
               {outline.frames.map(({ group, nodeIds }) => (

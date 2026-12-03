@@ -39,7 +39,7 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
   }
 
   return <section className="gd-handoff-panel">
-    <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Team handoff</Trans></span><h2><Trans>Bàn giao theo team</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose}>×</button></div>
+    <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Team handoff</Trans></span><h2><Trans>Bàn giao theo team</Trans></h2></div><button aria-label={t`Đóng bàn giao theo team`} className="btn ghost icon" type="button" onClick={onClose}>×</button></div>
     <p className="gd-handoff-help"><Trans>Xuất context chung cùng brief đúng team; nội dung không liên quan sẽ không bị lẫn vào tài liệu.</Trans></p>
     <p className="gd-handoff-help"><Trans>Version: <code>{version}</code></Trans></p>
     <label><Trans>Team nhận</Trans>
