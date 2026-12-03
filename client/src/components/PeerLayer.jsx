@@ -14,7 +14,9 @@ import { edgeEndpoint } from "../lib/board-geometry.js";
 // đổi khi board đổi, không đổi theo nhịp con trỏ.
 // spotlightPeerId: người vừa được bấm avatar trên PresenceBar. Chỉ đổi lúc bấm
 // (và một lần nữa khi hết 1.6s), nên không phá memo của lớp này.
-function PeerLayer({ socket, nodeById, groupById, cardSize, spotlightPeerId }) {
+// `scale`: mức zoom hiện tại. Con trỏ + tên nằm trong .canvas (bị phóng theo zoom)
+// nên bù scale(1/zoom) để giữ cỡ cố định trên màn hình, như tay cầm và laser.
+function PeerLayer({ socket, nodeById, groupById, cardSize, spotlightPeerId, scale = 1 }) {
   const peers = usePeers(socket);
   if (peers.size === 0) return null;
   const list = Array.from(peers.values());
@@ -41,7 +43,7 @@ function PeerLayer({ socket, nodeById, groupById, cardSize, spotlightPeerId }) {
         <div
           key={peer.socketId}
           className={"peer-cursor" + (spotlightPeerId === peer.socketId ? " spotlight" : "")}
-          style={{ left: peer.x, top: peer.y, "--peer-color": cursorColor(peer.email) }}
+          style={{ left: peer.x, top: peer.y, transform: `scale(${1 / scale})`, transformOrigin: "0 0", "--peer-color": cursorColor(peer.email) }}
         >
           <svg viewBox="0 0 20 20" width="16" height="16">
             <path d="M2 2 L18 9 L10 11 L8 18 Z" fill="var(--peer-color)" stroke="var(--bg)" strokeWidth="1" />

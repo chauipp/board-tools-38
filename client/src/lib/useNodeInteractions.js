@@ -231,9 +231,12 @@ export function useNodeInteractions({
 
   function handleNodeMouseDown(e, nodeId) {
     const node = board.nodes.find((n) => n.id === nodeId);
-    if (!node || linkMode || editingId === node.id) return;
+    if (!node || editingId === node.id) return;
     if (e.button === 2) { e.stopPropagation(); startPan(e); return; }
     if (e.button === 0 && spacePanRef.current) { e.stopPropagation(); startPan(e); return; }
+    // Chế độ Nối ý tưởng: bấm thẻ do handleCardClick xử (onClick), không kéo.
+    // Đặt SAU hai nhánh lia ở trên — trước đây nó chặn luôn cả lia (P3 canvas).
+    if (linkMode) return;
     if (e.button !== 0) return;
     cardDragClickGuardRef.current.begin();
     e.stopPropagation();
@@ -299,6 +302,8 @@ export function useNodeInteractions({
         // Bỏ sót dòng này thì một nét còn sót trong vùng chọn cũ sẽ lặng lẽ đi
         // theo cú kéo thẻ này, dù người dùng không hề thấy nó liên quan.
         setSelectedDrawingIds(EMPTY_SET);
+        // Và dây (U-18): dây chọn từ trước còn sáng thì Delete xoá luôn nó.
+        setSelectedEdgeIds(EMPTY_SET);
       }
       baseBoard = board;
     }

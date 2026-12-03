@@ -4064,4 +4064,177 @@ export async function run(log) {
   const u15Dock = document.querySelector(".edit-dock");
   log(`U-15: bấm dây trên board ý tưởng: ${document.querySelectorAll(".edge-layer .selected, .edge-layer path.selected").length} dây chọn · dock ${u15Dock ? (u15Dock.children.length ? "có nội dung" : "MỞ TRỐNG") : "không mở"}`);
   if (u15Dock && u15Dock.children.length === 0) throw new Error("U-15: chọn dây trên board ý tưởng mở ra dock trống");
+
+  // U-17: giữ Space rồi chuyển cửa sổ (Alt/Cmd+Tab) thì keyup rơi vào app khác;
+  // cờ "Space đang giữ" không được kẹt lại, không thì mọi cú bấm sau đó đều lia
+  // bảng thay vì chọn/kéo thẻ.
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }));
+    window.dispatchEvent(new window.Event("blur"));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  const u17Card = document.querySelector(`.idea-card[data-id="${cardA}"]`);
+  const u17Before = u17Card.style.left;
+  await act(async () => {
+    mouse("mousedown", 220, 220, u17Card);
+    mouse("mousemove", 260, 250);
+    mouse("mousemove", 300, 280);
+    mouse("mouseup", 300, 280);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const u17After = document.querySelector(`.idea-card[data-id="${cardA}"]`).style.left;
+  log(`U-17: Space giữ rồi mất focus cửa sổ, kéo thẻ ${cardA}: left ${u17Before} → ${u17After}`);
+  if (u17After === u17Before) throw new Error("U-17: cờ Space-pan kẹt sau khi cửa sổ mất focus — kéo thẻ thành lia bảng");
+
+  // U-18: bấm vào một thứ là chọn MỖI thứ đó. Trước đây bấm thẻ không bỏ chọn
+  // dây, bấm khung không bỏ chọn nét vẽ — Delete xoá luôn cái người dùng không
+  // còn thấy mình đang chọn.
+  const u18SelEdges = () => document.querySelectorAll(".edge-layer .selected, .edge-layer path.selected").length;
+  const u18Hit = document.querySelector(".edge-layer .hit");
+  await act(async () => { u18Hit.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 400, clientY: 400, button: 0 })); await new Promise((r) => setTimeout(r, 20)); });
+  if (u18SelEdges() !== 1) throw new Error("U-18: bấm dây phải chọn đúng 1 dây (kiểm sai chỗ)");
+  const u18Card = document.querySelector(`.idea-card[data-id="${cardB}"]`);
+  await act(async () => { mouse("mousedown", 420, 220, u18Card); mouse("mouseup", 420, 220, u18Card); await new Promise((r) => setTimeout(r, 30)); });
+  log(`U-18: chọn dây rồi bấm thẻ ${cardB}: ${u18SelEdges()} dây còn được chọn · thẻ ${u18Card.classList.contains("selected") ? "được chọn" : "KHÔNG được chọn"}`);
+  if (!document.querySelector(`.idea-card[data-id="${cardB}"]`).classList.contains("selected")) throw new Error("U-18: bấm thẻ không chọn thẻ (kiểm sai chỗ)");
+  if (u18SelEdges() !== 0) throw new Error("U-18: bấm thẻ mà dây đang chọn trước đó vẫn được chọn");
+
+  // Nét vẽ rồi khung.
+  const u18Board = globalThis.__puts[globalThis.__puts.length - 1];
+  const u18Drawing = (u18Board.drawings || []).find((d) => d.kind === "pen" && (d.pts || []).length >= 4);
+  const u18Frame = document.querySelector(".frame-box");
+  if (u18Drawing && u18Frame) {
+    const cam = camera();
+    const px = u18Drawing.pts[0] * cam.scale + cam.panX, py = u18Drawing.pts[1] * cam.scale + cam.panY;
+    await act(async () => { mouse("mousedown", px, py, document.querySelector(".viewport")); mouse("mouseup", px, py); await new Promise((r) => setTimeout(r, 40)); });
+    const inkSel = () => document.querySelectorAll(".ink-layer .ink-selected").length;
+    log(`U-18: bấm nét vẽ ${u18Drawing.id}: ${inkSel()} nét được chọn`);
+    if (inkSel() >= 1) {
+      const fr = u18Frame.getBoundingClientRect();
+      await act(async () => { mouse("mousedown", fr.left + 5, fr.top + 5, u18Frame); mouse("mouseup", fr.left + 5, fr.top + 5, u18Frame); await new Promise((r) => setTimeout(r, 30)); });
+      log(`U-18: rồi bấm khung: ${inkSel()} nét còn được chọn`);
+      if (inkSel() !== 0) throw new Error("U-18: bấm khung mà nét vẽ đang chọn trước đó vẫn được chọn");
+    } else {
+      log("U-18: không chọn được nét vẽ bằng cú bấm (bỏ qua ca nét vẽ → khung)");
+    }
+  }
+
+  // U-20: thả một file không phải ảnh/PDF (hay người chỉ xem thả bất cứ file
+  // nào) thì trình duyệt mở/tải file đó và rời khỏi board — mất phiên làm việc.
+  // Mọi cú thả file trên trang board phải preventDefault, kể cả ngoài viewport.
+  const dropFile = (target, file) => {
+    const ev = new window.Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "dataTransfer", { value: { files: [file], types: ["Files"], items: [] } });
+    const over = new window.Event("dragover", { bubbles: true, cancelable: true });
+    Object.defineProperty(over, "dataTransfer", { value: { files: [file], types: ["Files"], items: [], dropEffect: "none" } });
+    target.dispatchEvent(over);
+    target.dispatchEvent(ev);
+    return { drop: ev.defaultPrevented, over: over.defaultPrevented };
+  };
+  const txt = new window.File(["xin chào"], "ghi-chu.txt", { type: "text/plain" });
+  const u20Cases = [["viewport", document.querySelector(".viewport")], ["đảo trên-trái", document.querySelector(".island.tl")]];
+  for (const [where, el] of u20Cases) {
+    let res;
+    await act(async () => { res = dropFile(el, txt); await new Promise((r) => setTimeout(r, 20)); });
+    log(`U-20: thả file .txt lên ${where}: dragover ${res.over ? "chặn" : "KHÔNG chặn"} · drop ${res.drop ? "chặn" : "KHÔNG chặn (trình duyệt mở file)"}`);
+    if (!res.drop) throw new Error(`U-20: thả file không hỗ trợ lên ${where} không preventDefault — trình duyệt mở file và rời board`);
+  }
+
+  // P3 canvas: giữ phím K (laser) / N (thêm ý tưởng) thì phím tự lặp; mỗi lần
+  // lặp không được bật/tắt chế độ thêm một lần nữa.
+  const pressKey = (k, repeat = false) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, repeat, bubbles: true }));
+  await act(async () => { pressKey("Escape"); pressKey("v"); await new Promise((r) => setTimeout(r, 20)); });
+  // Mỗi phím một act: phím tự lặp tới cách nhau ~30ms, React đã render lại ở giữa.
+  await act(async () => { pressKey("k"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("k", true); await new Promise((r) => setTimeout(r, 30)); });
+  const laserOn = !!document.querySelector(".laser-capture");
+  log(`giữ phím K (1 lần + 1 lần lặp): laser ${laserOn ? "bật" : "TẮT — bật tắt theo phím lặp"}`);
+  if (!laserOn) throw new Error("giữ phím K làm laser bật tắt liên tục theo phím tự lặp");
+  await act(async () => { pressKey("k"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("n"); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { pressKey("n", true); await new Promise((r) => setTimeout(r, 30)); });
+  const placeOn = !!document.querySelector(".place-capture");
+  log(`giữ phím N (1 lần + 1 lần lặp): ${placeOn ? "đang lên nòng thêm ý tưởng" : "ĐÃ HẠ NÒNG — bật tắt theo phím lặp"}`);
+  if (!placeOn) throw new Error("giữ phím N làm chế độ thêm ý tưởng bật tắt theo phím tự lặp");
+  await act(async () => { pressKey("Escape"); pressKey("v"); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 canvas: con lăn trên ô mô tả dài của thẻ đang sửa phải cuộn ô đó, không
+  // phóng/lia bảng.
+  await act(async () => { document.querySelector(`.idea-card[data-id="${cardB}"] .icon-btn[title="Sửa"]`).click(); await new Promise((r) => setTimeout(r, 20)); });
+  const descBox = document.querySelector(`.idea-card[data-id="${cardB}"] .edit-form textarea`);
+  // jsdom không có layout: giả một mô tả dài hơn khung 300px của ô (cuộn được).
+  Object.defineProperty(descBox, "scrollHeight", { value: 900, configurable: true });
+  Object.defineProperty(descBox, "clientHeight", { value: 300, configurable: true });
+  const wheelCamBefore = document.querySelector(".canvas").style.transform;
+  const wheel = new window.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 120, clientX: 420, clientY: 260 });
+  await act(async () => { descBox.dispatchEvent(wheel); await new Promise((r) => setTimeout(r, 30)); });
+  const wheelCamAfter = document.querySelector(".canvas").style.transform;
+  log(`con lăn trên ô mô tả đang sửa: ${wheel.defaultPrevented ? "BỊ CHẶN" : "để ô tự cuộn"} · camera ${wheelCamAfter === wheelCamBefore ? "đứng yên" : "ĐÃ ĐỔI"}`);
+  if (wheel.defaultPrevented || wheelCamAfter !== wheelCamBefore) throw new Error("con lăn trên ô mô tả đang sửa bị bảng bắt (phóng/lia) thay vì cuộn ô mô tả");
+  await act(async () => { document.querySelector(`.idea-card[data-id="${cardB}"] .cancel-btn`).click(); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 khung: mở sửa tên khung rồi rời ô mà không đổi gì thì không được lưu
+  // (trước đây: một bước hoàn tác rỗng + một lần PUT + broadcast).
+  const p3Frame = () => document.querySelector(".frame-box");
+  if (p3Frame()) {
+    const frameId = Number(p3Frame().dataset.groupId ?? NaN);
+    await act(async () => { p3Frame().querySelector(".frame-title").dispatchEvent(new window.MouseEvent("dblclick", { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+    const titleInput = p3Frame().querySelector(".frame-title-input");
+    if (!titleInput) throw new Error("nháy đúp tên khung không mở ô sửa tên (kiểm sai chỗ)");
+    const putsBeforeTitle = globalThis.__puts.length;
+    await act(async () => { titleInput.blur(); titleInput.dispatchEvent(new window.FocusEvent("blur", { bubbles: false })); await new Promise((r) => setTimeout(r, 40)); });
+    log(`sửa tên khung rồi rời ô không đổi gì: PUT thêm ${globalThis.__puts.length - putsBeforeTitle} lần (phải 0)`);
+    if (globalThis.__puts.length !== putsBeforeTitle) throw new Error("rời ô sửa tên khung mà không đổi gì vẫn lưu (bước hoàn tác rỗng + PUT thừa)");
+
+    // P3 khung: xoá khung bằng × thì khung không được còn trong vùng chọn — hoàn
+    // tác xong nó hiện lại ở trạng thái đang chọn.
+    const p3Rect = p3Frame().getBoundingClientRect();
+    await act(async () => { mouse("mousedown", p3Rect.left + 5, p3Rect.top + 5, p3Frame()); mouse("mouseup", p3Rect.left + 5, p3Rect.top + 5, p3Frame()); await new Promise((r) => setTimeout(r, 20)); });
+    if (!p3Frame().classList.contains("selected")) throw new Error("bấm khung không chọn khung (kiểm sai chỗ)");
+    const delId = p3Frame().dataset.groupId;
+    await act(async () => { p3Frame().querySelector(".frame-delete").click(); await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 40)); });
+    const back = document.querySelector(`.frame-box[data-group-id="${delId}"]`);
+    log(`xoá khung ${delId} bằng × rồi hoàn tác: khung ${back ? "về lại" : "KHÔNG về"} · ${back?.classList.contains("selected") ? "VẪN ĐANG CHỌN" : "không chọn"}`);
+    if (!back) throw new Error("hoàn tác không trả lại khung vừa xoá (kiểm sai chỗ)");
+    if (back.classList.contains("selected")) throw new Error("xoá khung bằng × mà khung vẫn nằm trong vùng chọn — hoàn tác xong nó hiện ra đang được chọn");
+    void frameId;
+  }
+
+  // P3 canvas: đang ở chế độ Nối ý tưởng (L) vẫn phải lia được bảng bằng chuột
+  // phải (trên nền và trên thẻ) — trước đây chỉ còn cuộn chuột.
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "l", bubbles: true })); await new Promise((r) => setTimeout(r, 30)); });
+  const linkPan = async (target, label) => {
+    const before = document.querySelector(".canvas").style.transform;
+    await act(async () => {
+      mouse("mousedown", 600, 500, target, { button: 2 });
+      mouse("mousemove", 660, 540, undefined, { button: 2 });
+      mouse("mousemove", 720, 580, undefined, { button: 2 });
+      mouse("mouseup", 720, 580, undefined, { button: 2 });
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const after = document.querySelector(".canvas").style.transform;
+    log(`chế độ Nối ý tưởng, kéo chuột phải trên ${label}: camera ${after === before ? "ĐỨNG YÊN" : "lia được"}`);
+    if (after === before) throw new Error(`chế độ Nối ý tưởng chặn lia bảng bằng chuột phải trên ${label}`);
+  };
+  await linkPan(document.querySelector(".viewport"), "nền");
+  await linkPan(document.querySelector(`.idea-card[data-id="${cardB}"]`), "thẻ");
+  await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "l", bubbles: true })); await new Promise((r) => setTimeout(r, 20)); });
+
+  // P3 canvas: con trỏ + tên người khác nằm trong .canvas (bị phóng theo zoom);
+  // phải giữ cỡ cố định trên màn hình như tay cầm và vệt laser — ở zoom 30% tên
+  // 10px còn ~3px, ở 240% thành ~24px.
+  await act(async () => {
+    globalThis.__deliver("presence:join", { socketId: "peer-zoom", email: "zoom@example.com", name: "Người zoom" });
+    globalThis.__deliver("cursor:move", { socketId: "peer-zoom", email: "zoom@example.com", name: "Người zoom", x: 100, y: 100 });
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const peerCursor = Array.from(document.querySelectorAll(".peer-cursor")).find((el) => el.textContent.includes("Người zoom"));
+  if (!peerCursor) throw new Error("không thấy con trỏ của người khác (kiểm sai chỗ)");
+  const scaleNow = (() => { const m = document.querySelector(".canvas").style.transform.match(/scale\(([\d.]+)\)/); return +m[1]; })();
+  const inv = (peerCursor.style.transform.match(/scale\(([\d.]+)\)/) || [])[1];
+  log(`con trỏ người khác ở zoom ${scaleNow}: transform="${peerCursor.style.transform}"`);
+  if (!inv || Math.abs(Number(inv) * scaleNow - 1) > 0.01) throw new Error("con trỏ người khác không bù zoom (scale(1/zoom)) — to nhỏ theo mức phóng");
+  await act(async () => { globalThis.__deliver("presence:leave", { socketId: "peer-zoom" }); await new Promise((r) => setTimeout(r, 20)); });
 }

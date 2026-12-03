@@ -12,7 +12,7 @@ import { useLingui } from "@lingui/react/macro";
 // IdeaMap.jsx. Những hàm IdeaMap khai báo sau hook gắn qua bind() mỗi lượt
 // render.
 export function useGroupInteractions({
-  store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSnapGuides, setColorMenu, spacePanRef
+  store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, setColorMenu, spacePanRef
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
@@ -116,7 +116,8 @@ export function useGroupInteractions({
       return;
     }
     if (group.locked || layoutOwners.has(edgeKey("group", group.id))) {
-      setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set());
+      // Bấm một khung là chọn MỖI khung đó (U-18): cả dây lẫn nét vẽ cũ.
+      setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); setSelectedDrawingIds(new Set());
       if (!group.locked && !e.altKey) startLockedTreeSwap(e, edgeKey("group", group.id));
       return;
     }
@@ -129,7 +130,7 @@ export function useGroupInteractions({
     const dragSet = many
       ? selectionDragSet(board, selectedGroupIds, selectedIds)
       : selectionDragSet(board, new Set([group.id]), EMPTY_SET);
-    if (!many) { setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); }
+    if (!many) { setSelectedGroupIds(new Set([group.id])); setSelectedIds(new Set()); setSelectedEdgeIds(new Set()); setSelectedDrawingIds(new Set()); }
 
     const dragGroupIds = dragSet.groupIds;
     const memberIds = dragSet.nodeIds;
@@ -283,7 +284,12 @@ export function useGroupInteractions({
 
   function saveGroupTitle(groupId, title) {
     setEditingGroupTitleId(null);
-    store.commit({ ...board, groups: board.groups.map((g) => (g.id === groupId ? { ...g, title: title.trim() || t`Khung` } : g)) });
+    // Không đổi gì thì không lưu: tránh một bước hoàn tác rỗng và một lần PUT +
+    // broadcast chỉ vì mở ô sửa tên rồi rời đi (P3 khung).
+    const next = title.trim() || t`Khung`;
+    const current = board.groups.find((g) => g.id === groupId);
+    if (!current || (current.title || t`Khung`) === next) return;
+    store.commit({ ...board, groups: board.groups.map((g) => (g.id === groupId ? { ...g, title: next } : g)) });
   }
 
   function deleteGroup(id) {
@@ -294,6 +300,14 @@ export function useGroupInteractions({
         (e.from === id && (e.fromKind || "node") === "group") ||
         (e.to === id && (e.toKind || "node") === "group")
       ))
+    });
+    // Như deleteNode: khung đã xoá không được ở lại vùng chọn, không thì hoàn
+    // tác xong nó hiện lại ở trạng thái đang chọn (P3 khung).
+    setSelectedGroupIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
     });
   }
 

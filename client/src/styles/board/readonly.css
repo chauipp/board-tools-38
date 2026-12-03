@@ -10,6 +10,14 @@
    (cùng phần tử với click-để-lọc) nên chặn trong JS ở IdeaMap.jsx.
    Đây chỉ là lớp UX; ranh giới bảo mật thật là 403 read_only ở server. */
 .shell.readonly .canvas { pointer-events: none; }
+/* …trừ những thứ chỉ để ĐỌC trên thẻ (U-19): cuộn PDF, bấm link trong mô tả,
+   mở bình luận (popover chỉ đọc với người chỉ xem), mở chi tiết Game Design
+   (panel chỉ đọc). Mỗi thứ đã tự chặn lan pointerdown, nên bấm vào không lọt
+   xuống thành cú kéo thẻ. */
+.shell.readonly .canvas .idea-card a,
+.shell.readonly .canvas .cmt-pill,
+.shell.readonly .canvas .gd-card-btn,
+.shell.readonly .canvas .card-pdf { pointer-events: auto; }
 /* Cửa thoát: viewport vẫn nhận chuột để người chỉ xem lia/thu phóng sa bàn. */
 .shell.readonly .viewport { pointer-events: auto; }
 .shell.readonly [data-mutating],

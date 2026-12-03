@@ -164,7 +164,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
           );
         })}
 
-        <PeerLayer socket={socket} nodeById={nodeById} groupById={groupById} cardSize={frameCardSize} spotlightPeerId={spotlightPeerId} />
+        <PeerLayer socket={socket} nodeById={nodeById} groupById={groupById} cardSize={frameCardSize} spotlightPeerId={spotlightPeerId} scale={view.scale} />
 
         <InkLayer
           drawings={inkDrawings}

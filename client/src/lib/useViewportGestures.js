@@ -73,6 +73,10 @@ export function useViewportGestures({
       // form. Mọi panel nổi đều cùng luật này — di chuột trên panel chỉ cuộn
       // nội dung của nó, không lia/zoom sa bàn nằm dưới.
       if (e.target.closest(".outline-panel, .io-drawer, .tree-panel, .edit-dock")) return;
+      // Ô mô tả của thẻ đang sửa (max-height 300px) và danh sách trong popover
+      // nổi: cuộn được thì để chúng tự cuộn, không phóng/lia bảng (P3 canvas).
+      const scroller = e.target.closest(".edit-form textarea, .badge-editor");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
       e.preventDefault();
       const current = boardRef.current;
       if (!current) return;
@@ -110,9 +114,21 @@ export function useViewportGestures({
       spacePanRef.current = true;
     }
     function up(e) { if (e.code === "Space") spacePanRef.current = false; }
+    // Nhả Space ở nơi khác (Alt/Cmd+Tab sang app khác, focus vào iframe PDF)
+    // thì keyup không bao giờ tới đây: không có hai listener này, cờ kẹt lại và
+    // mọi cú bấm sau đó đều lia bảng thay vì chọn/kéo (U-17).
+    function release() { spacePanRef.current = false; }
+    function onVisibility() { if (document.hidden) release(); }
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [spacePanRef]);
 
   // ── Chặn thao tác mặc định của trình duyệt trên cả trang bảng ──────────────
@@ -144,6 +160,25 @@ export function useViewportGestures({
     return () => {
       document.removeEventListener("selectstart", blockNativeDefault);
       document.removeEventListener("dragstart", blockNativeDefault);
+    };
+  }, []);
+
+  // THẢ FILE từ máy vào trang board (U-20). Trình duyệt mặc định MỞ file đó (hay
+  // tải về) và rời khỏi board — mất trạng thái đang làm. Chỉ ảnh/PDF thả lên
+  // viewport hay lên thẻ mới được dùng (useNodeMedia.js); mọi cú thả file khác
+  // — file không hỗ trợ, người chỉ xem, thả lên đảo/dock — phải bị nuốt ở đây.
+  // Nghe ở window, pha nổi: handler của React (gắn ở root) chạy trước.
+  useEffect(() => {
+    function isFileDrag(e) {
+      const types = e.dataTransfer?.types;
+      return !!types && Array.from(types).includes("Files");
+    }
+    function swallowFileDrop(e) { if (isFileDrag(e)) e.preventDefault(); }
+    window.addEventListener("dragover", swallowFileDrop);
+    window.addEventListener("drop", swallowFileDrop);
+    return () => {
+      window.removeEventListener("dragover", swallowFileDrop);
+      window.removeEventListener("drop", swallowFileDrop);
     };
   }, []);
 

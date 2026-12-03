@@ -34,7 +34,7 @@ export function useBoardKeyboard({
         // `k` là ngoại lệ duy nhất trong danh sách phím tắt bị tắt khi trình
         // chiếu, vì đang trình chiếu MỚI là lúc cần cây laser nhất. Nó cũng
         // không đụng gì tới slide: chỉ đổi mode, không ghi, không lia bảng.
-        else if (key === "k") { e.preventDefault(); enterMode(mode === "laser" ? "select" : "laser"); }
+        else if (key === "k") { e.preventDefault(); if (e.repeat) return; enterMode(mode === "laser" ? "select" : "laser"); }
         return;
       }
       // Undo/redo/nhân bản đều ghi dữ liệu. Với người chỉ xem chúng không lưu
@@ -90,6 +90,9 @@ export function useBoardKeyboard({
       // ý tưởng" y như bấm nút đó, rồi chờ bấm chỉ chỗ. Shift+N lên nòng luôn ở
       // bậc 1 (thẻ gốc) — thay cho nút "thêm thẻ gốc" đã rời khỏi khu 3.
       else if (key === "n") {
+        // Giữ phím thì phím tự lặp: n/k/l là phím BẬT/TẮT, mỗi lần lặp mà xử lý
+        // là chế độ nhấp nháy bật-tắt liên tục (P3 canvas).
+        if (e.repeat) return;
         if (role === "viewer") return;
         e.preventDefault();
         // Shift+N luôn LÊN nòng, không bao giờ hạ: nó mang thêm ý "đổi sang bậc
@@ -104,12 +107,12 @@ export function useBoardKeyboard({
       else if (key === "e") { if (role === "viewer") return; e.preventDefault(); enterMode("draw"); setTool("eraser"); }
       else if (key === "s") { if (role === "viewer") return; e.preventDefault(); enterMode("draw"); setTool("shape"); }
       else if (key === "t") { if (role === "viewer") return; e.preventDefault(); enterMode("draw"); setTool("text"); }
-      else if (key === "l") { if (role === "viewer") return; e.preventDefault(); toggleLinkMode(); }
+      else if (key === "l") { if (e.repeat || role === "viewer") return; e.preventDefault(); toggleLinkMode(); }
       // `k` — chữ cái Excalidraw dùng cho laser. Bấm lần nữa là tắt: laser là
       // thứ bật lên trong dăm câu nói rồi tắt, khác bút (chọn xong vẽ cả buổi),
       // nên nó cần một phím BẬT/TẮT chứ không phải một phím chọn.
       // Không có chốt viewer: laser không ghi gì vào board.
-      else if (key === "k") { e.preventDefault(); enterMode(mode === "laser" ? "select" : "laser"); }
+      else if (key === "k") { e.preventDefault(); if (e.repeat) return; enterMode(mode === "laser" ? "select" : "laser"); }
       // `f` (vừa khung theo lựa chọn) chỉ đổi view — người chỉ xem vẫn dùng được.
       else if (key === "f") { e.preventDefault(); zoomToSelection(); }
       else if (key === "arrowleft") { if (role === "viewer") return; e.preventDefault(); nudgeSelection(e.shiftKey ? -10 : -1, 0); }

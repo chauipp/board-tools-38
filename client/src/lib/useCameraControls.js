@@ -4,12 +4,13 @@ import { panForCenter } from "./minimap.js";
 import { startDrag } from "./drag-session.js";
 import { MIN_SCALE, MAX_SCALE } from "./board-constants.js";
 import { computeZoom } from "./camera.js";
+import { itemsBounds } from "./selection-box.js";
 
 // Các thao tác chỉ đổi camera: zoom bằng nút, vừa khung, nhảy tới
 // thẻ/khung/người khác, bấm minimap, lia bằng chuột phải hoặc Space, và đổi toạ
 // độ màn hình ↔ canvas. Trước nằm trong IdeaMap.jsx (task 2.5 để lại).
 export function useCameraControls({
-  store, board, boardRef, camera, view, setView, viewRef, viewportRef, frameCardSize, saveNow, selectedIds, setSelectedIds, setBoard, setFlashId, setIsPanning, setSpotlightPeerId, suppressContextMenuRef, undo, socket, sendFollow, viewportSize
+  store, board, boardRef, camera, view, setView, viewRef, viewportRef, frameCardSize, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, setSelectedIds, setBoard, setFlashId, setIsPanning, setSpotlightPeerId, suppressContextMenuRef, undo, socket, sendFollow, viewportSize
 }) {
   const depsRef = useRef({});
 
@@ -63,50 +64,38 @@ export function useCameraControls({
     setView((prev) => ({ ...prev, ...panForCenter(pt, view, { w: rect.width, h: rect.height }) }));
   }
 
-  function fitToView() {
-    if (board.nodes.length === 0) return;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    board.nodes.forEach((n) => {
-      const { w, h } = frameCardSize(n.id);
-      minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
-      maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
-    });
+  // Đặt camera cho vừa hộp `box` (toạ độ canvas) với lề 60px.
+  function zoomToBox(box) {
+    if (!box) return;
     const rect = viewportRef.current.getBoundingClientRect();
     const pad = 60;
-    const bboxW = maxX - minX + pad * 2, bboxH = maxY - minY + pad * 2;
+    const bboxW = box.w + pad * 2, bboxH = box.h + pad * 2;
     let scale = Math.min(rect.width / bboxW, rect.height / bboxH, MAX_SCALE);
     scale = Math.max(scale, MIN_SCALE);
     setCamera({
       scale,
-      panX: -(minX - pad) * scale + (rect.width - bboxW * scale) / 2,
-      panY: -(minY - pad) * scale + (rect.height - bboxH * scale) / 2
+      panX: -(box.x - pad) * scale + (rect.width - bboxW * scale) / 2,
+      panY: -(box.y - pad) * scale + (rect.height - bboxH * scale) / 2
     });
+  }
+
+  // Vừa khung cả board: thẻ, khung VÀ nét vẽ. Trước đây chỉ đo thẻ, nên board
+  // chỉ có khung/nét vẽ thì Fit không làm gì (P3 canvas).
+  function fitToView() {
+    zoomToBox(itemsBounds(board, null, frameCardSize));
   }
 
   function zoomToNodes(ids) {
     if (!ids || ids.length === 0) return;
-    const targets = board.nodes.filter((n) => ids.includes(n.id));
-    if (targets.length === 0) return;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    targets.forEach((n) => {
-      const { w, h } = frameCardSize(n.id);
-      minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
-      maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
-    });
-    const rect = viewportRef.current.getBoundingClientRect();
-    const pad = 60;
-    const bboxW = maxX - minX + pad * 2, bboxH = maxY - minY + pad * 2;
-    let scale = Math.min(rect.width / bboxW, rect.height / bboxH, MAX_SCALE);
-    scale = Math.max(scale, MIN_SCALE);
-    setCamera({
-      scale,
-      panX: -(minX - pad) * scale + (rect.width - bboxW * scale) / 2,
-      panY: -(minY - pad) * scale + (rect.height - bboxH * scale) / 2
-    });
+    zoomToBox(itemsBounds(board, { nodeIds: new Set(ids) }, frameCardSize));
   }
 
+  // Phím F: vừa khung theo vùng chọn — cả khung và nét vẽ đang chọn, không chỉ
+  // thẻ (chọn một khung rồi bấm F trước đây vừa khung theo MỌI thẻ). Không chọn
+  // gì thì vừa cả board.
   function zoomToSelection() {
-    zoomToNodes(selectedIds.size > 0 ? Array.from(selectedIds) : board.nodes.map((n) => n.id));
+    const any = selectedIds.size + (selectedGroupIds?.size || 0) + (selectedDrawingIds?.size || 0) > 0;
+    zoomToBox(itemsBounds(board, any ? { nodeIds: selectedIds, groupIds: selectedGroupIds, drawingIds: selectedDrawingIds } : null, frameCardSize));
   }
 
   function jumpToCard(id) {

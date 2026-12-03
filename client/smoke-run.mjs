@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 // Thứ tự chạy. Tên phải khớp khoá trong `scenarios` của src/__smoke__/entry.jsx;
 // riêng "source-checks" chạy ngay trong file này (đọc file CSS/JSX nguồn).
-const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs"];
+const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs", "viewer"];
 const SCENARIO = process.env.SMOKE_SCENARIO;
 
 if (!SCENARIO) {
@@ -70,6 +70,8 @@ const board = {
 };
 
 if (["tree-panel", "workspace"].includes(SCENARIO)) board.kind = "game-design";
+// Kịch bản `viewer`: cùng board, người mở chỉ có quyền xem.
+if (SCENARIO === "viewer") board.role = "viewer";
 
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
   url: "http://localhost/",
@@ -328,6 +330,7 @@ if (SCENARIO === "source-checks") {
     ["U-14", /\.shell:has\(\.gd-tools-row\) \.focus-banner \{ top: 104px; \}/, "banner Đang tập trung nằm dưới thanh công cụ GD"],
     ["U-16", /\.shell:has\(\.minimap\) \.edit-dock \{ bottom: var\(--minimap-clear\); \}/, "dock che hết minimap"],
     ["U-16", /\.shell:has\(\.edit-dock\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock che hết mục lục"],
+    ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.gd-card-btn, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận / chi tiết GD"],
     ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"]
   ];
   const cssFlat = css.replace(/\s+/g, " ");
@@ -337,7 +340,7 @@ if (SCENARIO === "source-checks") {
       process.exit(1);
     }
   }
-  console.log("  ·", `CSS chồng lớp: ${LAYOUT_RULES.length} rule (U-3, U-12, U-13, U-14, U-16, menu Giao diện ở màn hẹp) còn nguyên`);
+  console.log("  ·", `CSS chồng lớp: ${LAYOUT_RULES.length} rule (U-3, U-12, U-13, U-14, U-16, U-19, menu Giao diện ở màn hẹp) còn nguyên`);
   console.log("\n✅ SMOKE PASS");
   process.exit(0);
 }
