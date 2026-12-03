@@ -23,7 +23,7 @@ class PanelErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error("Panel của dock bị lỗi khi hiển thị:", error, info?.componentStack);
+    console.error("Dock panel failed to render:", error, info?.componentStack);
   }
 
   render() {
