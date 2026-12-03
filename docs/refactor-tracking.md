@@ -13,6 +13,7 @@ Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path
 
 - **`main`:** `16883ff` (merge #38). Chuỗi #25–#30 đã merge hết; mục 3.1 (M-2, task 3.3, bốn đề xuất lớn, dọn máy) xong về code. #31–#38 cũng đã merge nhưng **chưa được ghi** vào bảng PR mục 1 và mục 2.
 - **PR đang mở:** [#39](https://github.com/chauipp/board-tools-38/pull/39): nhóm 1 của rà soát chất lượng code (mục 4.3), nhánh `fix/code-review-quick-wins` từ `16883ff`, code `8c632c2`. Chờ review; chưa kiểm tay.
+- **PR đang mở (2):** [#40](https://github.com/chauipp/board-tools-38/pull/40): nhóm 2 (CQ-6, 8, 10, 20), nhánh `fix/code-review-group-2`, code `1a15833`. Base là `fix/code-review-quick-wins` (#39): merge #39 trước, rồi đổi base của #40 sang `main`. Chưa kiểm tay.
 - **Phát hiện còn mở:** các mục CQ ở mục 4.3 chưa sửa; CQ-13 chờ chủ dự án quyết. M-2, R28-1, R29-1, R29-2, R30-1 đã đóng.
 - **Trước khi deploy:** chạy `npm run migrate:images` (chạy thử, rồi `-- --go`) trên bản sao DB+R2 (#29). Chưa làm.
 - **Chưa kiểm tay:** Pointer Events trên máy cảm ứng/bút (#28), ảnh (#29), diff với hai tài khoản (#30).
@@ -79,6 +80,7 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#30](https://github.com/chauipp/board-tools-38/pull/30) | `board:update` gửi diff | `7165c74` | `main` | ✅ **Đã merge** `e966f58` | — (CI head #103). Chưa kiểm tay hai tài khoản |
 | #31–#38 | Tài liệu #25–#30, sửa lỗi UI (nhóm A–E, Reports, error boundary dock) | — | `main` | ✅ Đã merge (`0c03083` … `16883ff`) | **Chưa ghi chi tiết** vào bảng này và mục 2 |
 | [#39](https://github.com/chauipp/board-tools-38/pull/39) | Rà soát chất lượng code, nhóm 1 (CQ-1, 2, 3, 4, 5, 7, 19, 22, 24, 30) | `8c632c2` + commit tracker | `main` | 🔄 Mở | Chờ review; chưa kiểm tay |
+| [#40](https://github.com/chauipp/board-tools-38/pull/40) | Rà soát chất lượng code, nhóm 2 (CQ-6, 8, 10, 20) | `1a15833` + commit tracker | `fix/code-review-quick-wins` (#39) | 🔄 Mở | #39 (merge trước, rồi đổi base sang `main`); chưa kiểm tay |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -301,11 +303,11 @@ Chủ dự án chọn sửa **nhóm 1** trước (10:45): CQ-1, 2, 3, 4, 5, 7, 1
 | CQ-3 | Cao | 6 | `server/pdf-storage.js:154` | `Body.pipe(res)` không có listener `error`: stream R2 đứt giữa chừng làm sập tiến trình | 🔧 Sửa `8c632c2` (#39): `pipeToResponse` (`stream.pipeline`) trong `http.js`. Test `http.test.js` CQ-3 |
 | CQ-4 | Cao | 6 | `server/realtime/presence.js:169, 181` | `selection:update` không giới hạn độ dài; `edge-draft:update` giữ nguyên payload và phát lại qua `presence:sync`/`cursor:move` | 🔧 Sửa `8c632c2` (#39): `realtime/sanitize-presence.js` (cắt theo `BOARD_LIMITS.nodes`; chỉ giữ `fromKind/fromId/x/y`). 3 test mới |
 | CQ-5 | Cao | 6 | `client/src/lib/save-queue.js:705-709` | `e.code` không có `?.`: `reject(null)` làm hàng đợi kẹt ở `saving`. Lỗi trong `saved()` bị coi như lưu thất bại mà không để lại dấu vết | 🔧 Sửa `8c632c2` (#39): `e?.code`; log `console.error` khi server đã nhận cú lưu. **Giữ nguyên** nhánh lỗi (gửi lại → 409 → ghép) để hàng đợi không kẹt; không đổi sang `.then(ok, err)` như báo cáo đề xuất. 2 test `save-queue.test.js`: đỏ trước, xanh sau |
-| CQ-6 | Cao | 1/4 | `client/src/lib/rebase.js:21-32, 245` | `COLLECTIONS`, `SCALARS`, `CARD_REF_SCALARS` chép tay từ `shared/board-fields.js` | Mở (nhóm 2) |
+| CQ-6 | Cao | 1/4 | `client/src/lib/rebase.js:21-32, 245` | `COLLECTIONS`, `SCALARS`, `CARD_REF_SCALARS` chép tay từ `shared/board-fields.js` | 🔧 Sửa `1a15833` ([#40](https://github.com/chauipp/board-tools-38/pull/40), stack lên #39): thêm `BOARD_COLLECTIONS` vào shared, ghép cặp tường minh. Báo cáo gốc nói ghép hai mảng shared theo vị trí là được, nhưng không đúng: `drawings` lệch chỗ giữa hai mảng. Giữ thứ tự rebase đang duyệt. `SCALARS`, `CARD_REF_SCALARS` dựng từ shared. 2 test `shared-contract.test.js` là test canh, không có bản đỏ vì danh sách hiện chưa lệch |
 | CQ-7 | Cao | 5 | `client/src/lib/useGameDesignBoard.js:76, 82, 91`; Reports, DevHandoff | Board trong store không có `name`/`updatedAt`: Markdown ra `# undefined`, phiên bản luôn là "unsaved" | 🔧 Sửa `8c632c2` (#39): `exportSource`, `exportFileName`, `boardExport(…, updatedAt)` trong `board-export.js`; mốc lấy từ `store.lastUpdatedAtRef`; panel Reports/Handoff nhận prop `updatedAt`. 3 test `board-export.test.js`: đỏ trước, xanh sau |
-| CQ-8 | Cao | 4 | Panel và section game-design (`GameDesignBalancePanel.jsx:46-61`, `*Section.jsx`) | Trần của server viết thành literal, trong khi `shared/game-design-limits.js` đã có | Mở (nhóm 2) |
+| CQ-8 | Cao | 4 | Panel và section game-design (`GameDesignBalancePanel.jsx:46-61`, `*Section.jsx`) | Trần của server viết thành literal, trong khi `shared/game-design-limits.js` đã có | 🔧 Sửa `1a15833` ([#40](https://github.com/chauipp/board-tools-38/pull/40), stack lên #39): 36 chỗ trong 15 file lấy từ shared; `ItemFields` bắt buộc truyền `maxLength`. Source-check mới trong smoke `source-checks`: đỏ trước (36 chỗ), xanh sau. Giá trị không đổi |
 | CQ-9 | Cao | 1/5 | `components/board/BoardTopBar.jsx:279-313` | 9 nút panel GD chép chuỗi `setXOpen(false)` thừa; nút Playtests thiếu bước bỏ chọn dây và `title` | Mở |
-| CQ-10 | Cao | 1 | `normalize-board.js:27-45`, `game-design-form.js:18-53`, `game-design/cards.js:16-27` | Danh sách section thẻ design viết 4 lần | Mở (nhóm 2) |
+| CQ-10 | Cao | 1 | `normalize-board.js:27-45`, `game-design-form.js:18-53`, `game-design/cards.js:16-27` | Danh sách section thẻ design viết 4 lần | 🔧 Sửa `1a15833` ([#40](https://github.com/chauipp/board-tools-38/pull/40), stack lên #39): `lib/game-design/sections.js` (`DESIGN_SECTIONS`, `normalizeDesignSections`) dùng ở `normalize-board.js`, `formFromNode` và `formPayload`. `emptyDesign` là mặc định cho thẻ mới nên để riêng. 3 test `game-design-sections.test.js` là test canh, không có bản đỏ vì 3 chỗ hiện chưa lệch |
 | CQ-11 | Cao | 2/5 | `client/src/lib/useInk.js:146-1059` | `handleMouseDown` khoảng 914 dòng, 6 việc | Mở (nhóm 4, rủi ro cao) |
 | CQ-12 | Cao | 2/1 | `useNodeInteractions.js:232-441`, `useGroupInteractions.js:103-246` | Lõi kéo chép giữa hai handler | Mở (nhóm 4) |
 | CQ-13 | TB | 6 | `server/routes/boards.js:263-275` | Xoá board không xoá `BoardSnapshot`/`WorkspaceState` | **Chờ chủ dự án quyết**: có giữ snapshot để cứu không |
@@ -315,7 +317,7 @@ Chủ dự án chọn sửa **nhóm 1** trước (10:45): CQ-1, 2, 3, 4, 5, 7, 1
 | CQ-17 | TB | 2/1 | `game-design/export.js:32-329` | `gameDesignMarkdown` khoảng 300 dòng | Mở |
 | CQ-18 | TB | 2 | `server/realtime/presence.js:26-207` | `onConnection` 182 dòng | Mở |
 | CQ-19 | TB | 2/7 | `server/validation/board.js:71-204` | Hàm 134 dòng, lồng 4 cấp; `:102` dựng lại `Set` cho mỗi thẻ (O(n²), 5000 thẻ khoảng 750ms) | 🔧 Phần `Set` sửa `8c632c2` (#39): dựng một lần ngoài vòng lặp. Test CQ-19 (5000 thẻ < 150ms): đỏ 754ms trước, xanh sau. Phần tách hàm: mở |
-| CQ-20 | TB | 4 | Workspace, live move, follow-up, snapshot, regex ngày, tên socket event | Hằng chép tay giữa client và server, chưa đưa vào `shared/` | Mở (nhóm 2) |
+| CQ-20 | TB | 4 | Workspace, live move, follow-up, snapshot, regex ngày, tên socket event | Hằng chép tay giữa client và server, chưa đưa vào `shared/` | 🔧 Sửa `1a15833` ([#40](https://github.com/chauipp/board-tools-38/pull/40), stack lên #39): shared mới: `live-events.js` (15 tên sự kiện, 77 chỗ trong 8 file), `workspace-fields.js`, `live-limits.js` (60/4000/20000), `board-snapshots.js` (30/160); `game-design-limits.js` thêm `GAME_DESIGN_FOLLOW_UP_LIMITS` và `ISO_DATE_RE` (7 chỗ). Test `shared-contract.test.js` quét code nguồn tìm tên sự kiện viết tay: đỏ trước, xanh sau. Đổi msgid snapshot ("tối đa {maxSnapshots}") và bản `en` |
 | CQ-21 | TB | 1 | `useCameraControls.js:164-184` và 6 chỗ khác | Công thức screen → canvas chép khoảng 8 lần | Mở |
 | CQ-22 | TB | 6/1 | `GameDesignBriefPanel.jsx:10`, `GameDesignFlowPanel.jsx:15-16` | `crypto.randomUUID()` không có fallback (HTTP qua IP LAN); 9 cách sinh id khác nhau | 🔧 Sửa `8c632c2` (#39): `lib/new-id.js` `newId(prefix)` dùng ở 9 file. 2 test `new-id.test.js` |
 | CQ-23 | TB | 1/2 | `GameDesignPanel.jsx:35-104`; Brief/Flow/Balance | 15 `useState` song song; logic draft chép qua 3 panel | Mở |
@@ -441,6 +443,8 @@ Claude, #21 head `95d6a40` (2026-11-30 09:18, review lần hai): `npm run verify
 Claude, #21 head `165cff8` (2026-11-30 10:09): CI GitHub xanh, run 46344174704, job `verify` 1m40s (xem bằng trình duyệt). Bản thử jsdom tạm (ngoài repo, đã xoá) dựng `GameDesignPanel` thật với `364e494`: (1) mình gõ Tóm tắt, peer đổi tên + goal + dời thẻ, bấm Lưu → `onSave` nhận tên, goal, x của peer và Tóm tắt của mình; (2) thẻ đã lưu quay về qua props → form nạp lại; (3) form không sửa dở thì theo sửa đổi của peer; (4) cả hai sửa tên → tên của mình thắng, Tóm tắt của peer giữ. Đây là kiểm ở mức component, không phải kiểm tay trên app.
 
 Claude, #39 `8c632c2` (2026-12-03 11:23): `npm run verify` exit 0: lint 0 lỗi, i18n 778 chuỗi, 981 test client, build, 10 smoke, 270 test server. Mười test hoặc bước smoke mới của nhóm 1 (mục 4.3) đều đỏ trước khi sửa và xanh sau khi sửa. CQ-19 đo 754 ms trước sửa với 5000 thẻ, dưới 150 ms sau sửa.
+
+Claude, #40 `1a15833` (nhóm 2, 2026-12-03 11:50, chạy trên cây trước khi commit; commit không đổi code): `npm run verify` exit 0. Kết quả: lint 0, i18n 778 chuỗi, typecheck đạt, 988 test client, build, 10 smoke (kể cả source-check CQ-8 mới), 270 test server.
 
 Lệnh hay dùng:
 - `npm run verify` (gốc repo);
@@ -614,7 +618,7 @@ Chưa kiểm: dán ảnh (listener `paste`, R21-3), Ctrl+Z ở trang Bàn tính,
 
 ## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 07:29)
 
-**Cập nhật 2026-12-03 11:25 (Claude):** thư mục chính ở `fix/code-review-quick-wins` (#39), tách từ `main` `16883ff`; đã commit và push. `conversation/repo-code-review/` và `conversation/ui-bug-survey/` chưa track. Phần dưới là đối chiếu cũ, giữ để tra cứu.
+**Cập nhật 2026-12-03 11:53 (Claude):** thư mục chính ở `fix/code-review-group-2` (#40), tách từ `fix/code-review-quick-wins` (#39), mà #39 tách từ `main` `16883ff`. Cả hai nhánh đã commit và push. `conversation/repo-code-review/` và `conversation/ui-bug-survey/` chưa track. Phần dưới là đối chiếu cũ, giữ để tra cứu.
 
 Thư mục chính ở `fix/l1-exhaustive-deps` (#21), từ `main` `3465f0d`. Commit tracker của #21 gồm dòng Codex 07:32 và các dòng Claude 07:35 chưa commit trước đó. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
 
@@ -890,3 +894,6 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-12-03 10:45 | Chủ dự án | — | "ghi vào docs, bắt đầu sửa từ nhóm 1" | Nhóm 1: CQ-1, 2, 3, 4, 5, 7, 19 (phần `Set`), 22, 24, 30 |
 | 2026-12-03 11:23 | Claude | #39 | Sửa nhóm 1 trên `fix/code-review-quick-wins` (từ `16883ff`), commit `8c632c2`. CQ-5 sửa hẹp hơn báo cáo: giữ nhánh gửi lại để hàng đợi không kẹt. Fixture `board-fields.test.js` trả `{ _id }` vì restore giờ coi `null` là board đã xoá | Mỗi mục có test đỏ trước, xanh sau. `npm run verify` exit 0 (mục 5). Chưa kiểm tay |
 | 2026-12-03 11:25 | Claude | #39 | Chủ dự án yêu cầu commit và mở PR: push `fix/code-review-quick-wins`, mở [#39](https://github.com/chauipp/board-tools-38/pull/39) (base `main`) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Claude không merge |
+| 2026-12-03 (sau 11:27) | Chủ dự án | — | "sửa tiếp nhóm 2" | Nhóm 2: CQ-6, 8, 10, 20 |
+| 2026-12-03 11:46 | Claude | — | Sửa nhóm 2 trên `fix/code-review-group-2` (từ `e9c37ac` của #39): CQ-6, 8, 10, 20 (chi tiết ở mục 4.3). Đính chính báo cáo CQ-6: hai mảng shared không cùng thứ tự | Lint 0, typecheck đạt, 988 test client, 270 test server; source-check CQ-8 và test CQ-20 đỏ trước, xanh sau. `verify` exit 0 lúc 11:50 (mục 5). README bổ sung các file shared mới |
+| 2026-12-03 11:53 | Claude | #40 | Chủ dự án yêu cầu commit và mở PR: commit `1a15833`, push `fix/code-review-group-2`, mở [#40](https://github.com/chauipp/board-tools-38/pull/40) với base `fix/code-review-quick-wins` (stack lên #39) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Merge #39 trước, rồi đổi base #40 sang `main`. Claude không merge |
