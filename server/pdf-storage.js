@@ -12,6 +12,7 @@ import {
   ListObjectsV2Command
 } from "@aws-sdk/client-s3";
 import { FILE_EXT_MIME, PDF_MIME } from "../shared/board-files.js";
+import { pipeToResponse } from "./http.js";
 
 const localDir = path.join(process.cwd(), "uploads", "pdf");
 const r2Vars = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"];
@@ -151,7 +152,7 @@ export async function sendPdf(fileId, res) {
     setFileHeaders(fileId, res);
     res.type(contentTypeFor(fileId));
     if (object.ContentLength != null) res.setHeader("Content-Length", String(object.ContentLength));
-    object.Body.pipe(res);
+    pipeToResponse(object.Body, res);
     return true;
   } catch (e) {
     if (e.name === "NoSuchKey" || e.$metadata?.httpStatusCode === 404) return false;

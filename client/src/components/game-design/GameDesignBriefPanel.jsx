@@ -5,9 +5,10 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
 import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
+import { newId } from "../../lib/new-id.js";
 
 function newStage() {
-  return { id: crypto.randomUUID(), title: "", experience: "", emotion: "" };
+  return { id: newId("brief"), title: "", experience: "", emotion: "" };
 }
 
 export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, outsideRef }) {

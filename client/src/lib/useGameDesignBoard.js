@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
-import { createRelatedGameDesignCard, duplicateGameDesignCard, exportVersion, normalizeGameDesignBrief, normalizeGameDesignFlow, normalizeGameDesignBalance, createGameDesignNode, dependencyAnalysis, gameDesignMarkdown } from "./game-design.js";
+import { createRelatedGameDesignCard, duplicateGameDesignCard, normalizeGameDesignBrief, normalizeGameDesignFlow, normalizeGameDesignBalance, createGameDesignNode, dependencyAnalysis, gameDesignMarkdown } from "./game-design.js";
 import { outlineToMarkdown } from "./outline.js";
-import { boardExport } from "./board-export.js";
+import { boardExport, exportFileName, exportSource } from "./board-export.js";
 import { CARD_W } from "./board-constants.js";
 import { useLingui } from "@lingui/react/macro";
 
@@ -72,23 +72,25 @@ export function useGameDesignBoard({
   }
 
   function exportMarkdown() {
+    const updatedAt = store.lastUpdatedAtRef.current;
     const md = board.kind === "game-design"
-      ? gameDesignMarkdown(board)
+      ? gameDesignMarkdown(exportSource(board, boardName, updatedAt))
       : outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Liên kết` });
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${board.kind === "game-design" ? "game-design" : "idea-map"}-${exportVersion(board).replace(/[^a-zA-Z0-9]/g, "-")}.md`;
+    a.download = exportFileName(board, updatedAt, "md");
     a.click();
     URL.revokeObjectURL(url);
   }
 
   function exportVersionedJson() {
-    const payload = boardExport(board, view, boardName);
+    const updatedAt = store.lastUpdatedAtRef.current;
+    const payload = boardExport(board, view, boardName, updatedAt);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
-    a.href = url; a.download = `${board.kind === "game-design" ? "game-design" : "idea-map"}-${exportVersion(board).replace(/[^a-zA-Z0-9]/g, "-")}.json`; a.click(); URL.revokeObjectURL(url);
+    a.href = url; a.download = exportFileName(board, updatedAt, "json"); a.click(); URL.revokeObjectURL(url);
   }
 
   return {

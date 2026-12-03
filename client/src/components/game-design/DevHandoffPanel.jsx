@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { copyText } from "../../lib/clipboard.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_TYPES, TEAM_HANDOFF_TEAMS, exportVersion, gameDesignMarkdown, normalizeTeamHandoff } from "../../lib/game-design.js";
+import { exportSource } from "../../lib/board-export.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { TEAM_LABELS, label, typeLabel } from "./labels.js";
 
-export default function DevHandoffPanel({ board, boardName, selectedIds, onClose, outsideRef }) {
+// `updatedAt`: mốc lưu gần nhất (board trong store không mang nó, CQ-7).
+export default function DevHandoffPanel({ board, boardName, updatedAt, selectedIds, onClose, outsideRef }) {
   const { t, i18n } = useLingui();
   const [scope, setScope] = useState("all");
   const [typeIds, setTypeIds] = useState([]);
@@ -15,14 +17,17 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
   const nodes = scope === "selected" ? selected : scope === "types" ? board.nodes.filter((node) => types.has(node.type)) : board.nodes;
   const selectedTeam = TEAM_HANDOFF_TEAMS.find((item) => item.id === team);
   const teamName = label(i18n, TEAM_LABELS, selectedTeam.id, selectedTeam.label);
-  const version = exportVersion(board);
-  const markdown = useMemo(() => gameDesignMarkdown({ ...board, name: boardName }, { team, ...(scope === "all" ? {} : { nodeIds: nodes.map((node) => node.id) }) }), [board, boardName, scope, nodes, team]);
+  const version = exportVersion({ updatedAt });
+  const markdown = useMemo(() => gameDesignMarkdown(exportSource(board, boardName, updatedAt), { team, ...(scope === "all" ? {} : { nodeIds: nodes.map((node) => node.id) }) }), [board, boardName, updatedAt, scope, nodes, team]);
   const summary = useMemo(() => Object.fromEntries(["draft", "ready", "handed-off"].map((status) => [status, nodes.filter((node) => normalizeTeamHandoff(node.design?.teamHandoff)[team].status === status).length])), [nodes, team]);
   const [copied, setCopied] = useState(null); // null | "ok" | "failed"
   // Nội dung đổi (đổi team, phạm vi, loại report) thì nhãn "Đã sao chép" không
   // còn đúng nữa.
   useEffect(() => { setCopied(null); }, [markdown]);
-  useCloseOnOutside(outsideRef, onClose);
+  // Không có outsideRef (render riêng, smoke) thì dùng ref của chính panel
+  // (CQ-24): truyền thẳng `undefined` vào hook là ném lỗi ở mọi lần bấm chuột.
+  const panelRef = useRef(null);
+  useCloseOnOutside(outsideRef || panelRef, onClose);
 
   function download() {
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
@@ -38,7 +43,7 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
     setCopied((await copyText(markdown)) ? "ok" : "failed");
   }
 
-  return <section className="gd-handoff-panel">
+  return <section ref={panelRef} className="gd-handoff-panel">
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Team handoff</Trans></span><h2><Trans>Bàn giao theo team</Trans></h2></div><button aria-label={t`Đóng bàn giao theo team`} className="btn ghost icon" type="button" onClick={onClose}>×</button></div>
     <p className="gd-handoff-help"><Trans>Xuất context chung cùng brief đúng team; nội dung không liên quan sẽ không bị lẫn vào tài liệu.</Trans></p>
     <p className="gd-handoff-help"><Trans>Version: <code>{version}</code></Trans></p>

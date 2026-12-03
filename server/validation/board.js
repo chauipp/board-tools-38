@@ -98,8 +98,10 @@ export function validateBoardPayload(body) {
     if (badNumber(body[field])) return `${field} không phải số dùng được`;
   }
 
+  // Dựng một lần cho cả board: dựng trong vòng lặp là O(n²), 5000 thẻ mất
+  // khoảng 700ms chặn event loop ở mỗi cú autosave.
+  const nodeIds = new Set((body.nodes || []).map((item) => String(item?.id)));
   for (const node of body.nodes || []) {
-    const nodeIds = new Set((body.nodes || []).map((item) => String(item?.id)));
     const geo = checkGeometry(node, "node");
     if (geo) return geo;
     if (typeof node.title === "string" && node.title.length > BOARD_LIMITS.titleLen) {

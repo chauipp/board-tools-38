@@ -114,7 +114,8 @@ async function fixture(t) {
   const doc = fullBoard();
   const calls = { updates: [], emits: [], filters: [] };
   Board.findById = () => fakeQuery({ ...doc, toObject: () => ({ ...doc }) });
-  Board.findByIdAndUpdate = async (id, update) => { calls.updates.push(update); return null; };
+  // Restore đọc lại bản sau khi ghi; null nghĩa là board đã bị xoá (CQ-30).
+  Board.findByIdAndUpdate = async (id, update) => { calls.updates.push(update); return { _id: ID }; };
   // PUT ghi qua findOneAndUpdate (có điều kiện mốc); trả về bản ghi = đã khớp.
   Board.findOneAndUpdate = async (filter, update) => { calls.filters.push(filter); calls.updates.push(update); return { _id: ID }; };
   BoardSnapshot.findOne = () => fakeQuery({ _id: "s1", boardId: ID, board: (({ _id, name, ownerEmail, members, view, updatedAt, ...rest }) => rest)(fullBoard()) });

@@ -2,6 +2,7 @@ import { sanitizeView, resolveFollow, countWatchers, releaseFollowersOf } from "
 import { sanitizeInk } from "./sanitize-ink.js";
 import { sanitizeGeom } from "./sanitize-geom.js";
 import { sanitizeLaser } from "./sanitize-laser.js";
+import { sanitizeSelection, sanitizeEdgeDraft } from "./sanitize-presence.js";
 
 // boardId -> Map<socket.id, { socketId, email, name, picture, x, y, followingId }>
 const presencePeers = new Map();
@@ -166,7 +167,7 @@ function onConnection(io, socket) {
   // Vùng đang chọn của người này — presence nhẹ, không phải chỉnh sửa dữ
   // liệu, viewer vẫn gửi/nhận được như cursor.
   socket.on("selection:update", (payload) => {
-    const ids = Array.isArray(payload) ? payload.filter((id) => Number.isFinite(id)) : [];
+    const ids = sanitizeSelection(payload);
     const p = peers.get(socket.id);
     if (!p) return;
     p.selectedIds = ids;
@@ -178,7 +179,7 @@ function onConnection(io, socket) {
   socket.on("edge-draft:update", (payload) => {
     const p = peers.get(socket.id);
     if (!p) return;
-    p.edgeDraft = payload && Number.isFinite(payload.x) && Number.isFinite(payload.y) ? payload : null;
+    p.edgeDraft = sanitizeEdgeDraft(payload);
     // Bám theo chuột như cursor:move → cũng volatile. Riêng lúc BUÔNG dây
     // (edgeDraft = null) phải tin cậy, không thì đầu dây nháp treo lại trên màn
     // hình người khác cho tới lần kéo sau.

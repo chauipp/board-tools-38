@@ -52,7 +52,7 @@ export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen,
           <TopMenu label={<IconMenu />} title={t`Menu`}>
             <Link to="/idea-map" className="btn ghost"><Trans>← Danh sách board</Trans></Link>
             <div className="menubar-sep" />
-            <button className="btn ghost" onClick={() => { setIoMode("export"); setIoText(JSON.stringify(boardExport(board, view, boardName), null, 2)); setIoOpen(true); }}><Trans>Xuất JSON</Trans></button>
+            <button className="btn ghost" onClick={() => { setIoMode("export"); setIoText(JSON.stringify(boardExport(board, view, boardName, store.lastUpdatedAtRef.current), null, 2)); setIoOpen(true); }}><Trans>Xuất JSON</Trans></button>
             <button className="btn ghost" onClick={exportVersionedJson}><Trans>Tải JSON</Trans></button>
             <button className="btn ghost" data-mutating onClick={() => { setIoMode("import"); setIoText(""); setIoOpen(true); }}><Trans>Nhập JSON</Trans></button>
             <button className="btn ghost" onClick={openSnapshots}>Snapshots</button>

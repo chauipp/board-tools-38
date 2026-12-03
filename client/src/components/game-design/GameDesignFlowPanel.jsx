@@ -6,14 +6,15 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
 import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_FLOW_LIMITS } from "../../../../shared/game-design-limits.js";
+import { newId } from "../../lib/new-id.js";
 
 const LOOP_FIELDS = [["title", msg`Tên bước`], ["action", msg`Hành động người chơi`], ["outcome", msg`Kết quả / reward`], ["note", msg`Ghi chú`]];
 const PROGRESSION_FIELDS = [["title", msg`Tên mốc`], ["objective", msg`Mục tiêu`], ["unlocks", msg`Mở khóa`], ["description", msg`Mô tả`], ["emotion", msg`Cảm xúc mong muốn`]];
 
 function newItem(kind) {
   return kind === "loop"
-    ? { id: crypto.randomUUID(), title: "", action: "", outcome: "", note: "", cardIds: [] }
-    : { id: crypto.randomUUID(), title: "", objective: "", unlocks: "", description: "", emotion: "", cardIds: [] };
+    ? { id: newId(kind), title: "", action: "", outcome: "", note: "", cardIds: [] }
+    : { id: newId(kind), title: "", objective: "", unlocks: "", description: "", emotion: "", cardIds: [] };
 }
 
 function ReferenceCards({ item, nodes, canEdit, onChange }) {
