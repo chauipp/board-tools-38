@@ -52,7 +52,7 @@ msgstr "← Danh sách board"
 msgid "← Trang chủ"
 msgstr "← Trang chủ"
 
-#: src/pages/BoardList.jsx:88
+#: src/pages/BoardList.jsx:94
 msgid "+ Board mới"
 msgstr "+ Board mới"
 
@@ -245,10 +245,11 @@ msgid "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). 
 msgstr "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 
 #: src/components/LoadError.jsx:7
+#: src/pages/BoardList.jsx:129
 msgid "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại."
 msgstr "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại."
 
-#: src/pages/BoardList.jsx:76
+#: src/pages/BoardList.jsx:82
 #: src/pages/Home.jsx:40
 msgid "Bản đồ ý tưởng"
 msgstr "Bản đồ ý tưởng"
@@ -288,6 +289,7 @@ msgid "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một l�
 msgstr "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại."
 
 #: src/components/LoadError.jsx:11
+#: src/pages/BoardList.jsx:130
 msgid "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại."
 msgstr "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại."
 
@@ -296,7 +298,7 @@ msgstr "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát
 msgid "Bảng màu"
 msgstr "Bảng màu"
 
-#: src/pages/BoardList.jsx:98
+#: src/pages/BoardList.jsx:104
 msgid "Bảng tư duy trực quan"
 msgstr "Bảng tư duy trực quan"
 
@@ -349,7 +351,7 @@ msgstr "Bỏ ghim màn hình"
 msgid "Bộ màu"
 msgstr "Bộ màu"
 
-#: src/pages/BoardList.jsx:78
+#: src/pages/BoardList.jsx:84
 msgid "Board của bạn"
 msgstr "Board của bạn"
 
@@ -357,16 +359,16 @@ msgstr "Board của bạn"
 msgid "Board health"
 msgstr "Board health"
 
-#: src/pages/BoardList.jsx:45
 #: src/pages/BoardList.jsx:49
+#: src/pages/BoardList.jsx:54
 msgid "Board mới"
 msgstr "Board mới"
 
-#: src/pages/BoardList.jsx:106
+#: src/pages/BoardList.jsx:112
 msgid "Board trống"
 msgstr "Board trống"
 
-#: src/pages/BoardList.jsx:98
+#: src/pages/BoardList.jsx:104
 msgid "Brainstorm tự do bằng thẻ, khung và dây nối."
 msgstr "Brainstorm tự do bằng thẻ, khung và dây nối."
 
@@ -520,7 +522,7 @@ msgstr "Chỉ viền"
 
 #: src/components/InviteModal.jsx:97
 #: src/components/InviteModal.jsx:122
-#: src/pages/BoardList.jsx:24
+#: src/pages/BoardList.jsx:28
 msgid "Chỉ xem"
 msgstr "Chỉ xem"
 
@@ -540,7 +542,7 @@ msgstr "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, r
 msgid "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 
-#: src/pages/BoardList.jsx:95
+#: src/pages/BoardList.jsx:101
 msgid "Chọn cách bạn muốn phát triển ý tưởng."
 msgstr "Chọn cách bạn muốn phát triển ý tưởng."
 
@@ -560,7 +562,7 @@ msgstr "Chữ nhật"
 msgid "Chữ nhỏ"
 msgstr "Chữ nhỏ"
 
-#: src/pages/BoardList.jsx:22
+#: src/pages/BoardList.jsx:26
 msgid "Chủ sở hữu"
 msgstr "Chủ sở hữu"
 
@@ -572,7 +574,7 @@ msgstr "Chữ vừa"
 msgid "Chưa có A/B test ở trạng thái Running."
 msgstr "Chưa có A/B test ở trạng thái Running."
 
-#: src/pages/BoardList.jsx:123
+#: src/pages/BoardList.jsx:140
 msgid "Chưa có board nào — bấm \"+ Board mới\" để bắt đầu."
 msgstr "Chưa có board nào — bấm \"+ Board mới\" để bắt đầu."
 
@@ -696,7 +698,7 @@ msgstr "Cổ điển"
 msgid "Có hướng"
 msgstr "Có hướng"
 
-#: src/pages/BoardList.jsx:118
+#: src/pages/BoardList.jsx:124
 msgid "Có lỗi xảy ra, thử tải lại trang."
 msgstr "Có lỗi xảy ra, thử tải lại trang."
 
@@ -706,7 +708,7 @@ msgstr "Có rủi ro"
 
 #: src/components/InviteModal.jsx:96
 #: src/components/InviteModal.jsx:121
-#: src/pages/BoardList.jsx:23
+#: src/pages/BoardList.jsx:27
 msgid "Có thể sửa"
 msgstr "Có thể sửa"
 
@@ -714,7 +716,7 @@ msgstr "Có thể sửa"
 msgid "Combat"
 msgstr "Combat"
 
-#: src/pages/BoardList.jsx:107
+#: src/pages/BoardList.jsx:113
 msgid "Combat — loop, action, balance, playtest"
 msgstr "Combat — loop, action, balance, playtest"
 
@@ -870,7 +872,7 @@ msgid "Đang tải snapshots…"
 msgstr "Đang tải snapshots…"
 
 #: src/components/InviteModal.jsx:104
-#: src/pages/BoardList.jsx:120
+#: src/pages/BoardList.jsx:137
 #: src/pages/Calculator.jsx:145
 #: src/pages/IdeaMap.jsx:311
 msgid "Đang tải…"
@@ -1004,7 +1006,7 @@ msgstr "Documents"
 msgid "Đối đầu thử"
 msgstr "Đối đầu thử"
 
-#: src/pages/BoardList.jsx:83
+#: src/pages/BoardList.jsx:89
 #: src/pages/Calculator.jsx:218
 #: src/pages/Home.jsx:25
 msgid "Đổi giao diện sáng/tối"
@@ -1057,6 +1059,10 @@ msgstr "Đóng Reports"
 msgid "Đóng Snapshots"
 msgstr "Đóng Snapshots"
 
+#: src/pages/BoardList.jsx:134
+msgid "Đóng thông báo lỗi"
+msgstr "Đóng thông báo lỗi"
+
 #: src/components/game-design/GameDesignImpactPanel.jsx:36
 msgid "Downstream"
 msgstr "Downstream"
@@ -1089,7 +1095,7 @@ msgstr "Đường thẳng"
 msgid "Ê-líp"
 msgstr "Ê-líp"
 
-#: src/pages/BoardList.jsx:109
+#: src/pages/BoardList.jsx:115
 msgid "Economy — source, sink, balance, playtest"
 msgstr "Economy — source, sink, balance, playtest"
 
@@ -1186,11 +1192,11 @@ msgstr "Game brief"
 msgid "Game context"
 msgstr "Game context"
 
-#: src/pages/BoardList.jsx:101
+#: src/pages/BoardList.jsx:107
 msgid "Game Design"
 msgstr "Game Design"
 
-#: src/pages/BoardList.jsx:148
+#: src/pages/BoardList.jsx:165
 msgid "GAME DESIGN"
 msgstr "GAME DESIGN"
 
@@ -1524,7 +1530,7 @@ msgstr "Khôi phục"
 msgid "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 msgstr "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 
-#: src/pages/BoardList.jsx:104
+#: src/pages/BoardList.jsx:110
 msgid "Khởi tạo từ template"
 msgstr "Khởi tạo từ template"
 
@@ -1597,6 +1603,10 @@ msgstr "Không nhãn"
 msgid "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (npm run dev trong thư mục server) và biến MONGODB_URI đã đúng chưa."
 msgstr "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (npm run dev trong thư mục server) và biến MONGODB_URI đã đúng chưa."
 
+#: src/pages/BoardList.jsx:132
+msgid "Không tạo được board. Thử lại sau."
+msgstr "Không tạo được board. Thử lại sau."
+
 #: src/components/board/TreeDock.jsx:28
 msgid "Không tên"
 msgstr "Không tên"
@@ -1616,6 +1626,10 @@ msgstr "Không thể tải PDF lên."
 #: src/components/IdeaCard.jsx:133
 msgid "Không trạng thái"
 msgstr "Không trạng thái"
+
+#: src/pages/BoardList.jsx:131
+msgid "Không xoá được board. Thử lại sau."
+msgstr "Không xoá được board. Thử lại sau."
 
 #: src/components/InviteModal.jsx:66
 msgid "Không xoá được thành viên khỏi board."
@@ -1666,7 +1680,7 @@ msgstr "Laser — chỉ trỏ khi thuyết trình (K)"
 msgid "Learnings"
 msgstr "Learnings"
 
-#: src/pages/BoardList.jsx:108
+#: src/pages/BoardList.jsx:114
 msgid "Level — progression, level cards, playtest"
 msgstr "Level — progression, level cards, playtest"
 
@@ -2450,11 +2464,11 @@ msgstr "Tạo"
 msgid "Tạo bảng tăng trưởng theo level, wave hoặc mốc economy. Curve được lưu cùng Balance sheet."
 msgstr "Tạo bảng tăng trưởng theo level, wave hoặc mốc economy. Curve được lưu cùng Balance sheet."
 
-#: src/pages/BoardList.jsx:112
+#: src/pages/BoardList.jsx:118
 msgid "Tạo board"
 msgstr "Tạo board"
 
-#: src/pages/BoardList.jsx:94
+#: src/pages/BoardList.jsx:100
 msgid "Tạo board mới"
 msgstr "Tạo board mới"
 
@@ -2500,7 +2514,7 @@ msgstr "Team nhận"
 msgid "Technical notes cho dev"
 msgstr "Technical notes cho dev"
 
-#: src/pages/BoardList.jsx:101
+#: src/pages/BoardList.jsx:107
 msgid "Template mechanic, quest, skill và tiêu chí giao dev."
 msgstr "Template mechanic, quest, skill và tiêu chí giao dev."
 
@@ -2512,7 +2526,7 @@ msgstr "Template nhanh"
 msgid "Tên badge"
 msgstr "Tên badge"
 
-#: src/pages/BoardList.jsx:45
+#: src/pages/BoardList.jsx:49
 msgid "Tên board mới"
 msgstr "Tên board mới"
 
@@ -2820,7 +2834,7 @@ msgstr "Trường hợp đặc biệt"
 msgid "Tự động"
 msgstr "Tự động"
 
-#: src/pages/BoardList.jsx:148
+#: src/pages/BoardList.jsx:165
 msgid "TƯ DUY"
 msgstr "TƯ DUY"
 
@@ -3014,12 +3028,12 @@ msgstr "Xoá ảnh"
 msgid "Xoá badge"
 msgstr "Xoá badge"
 
-#: src/pages/BoardList.jsx:158
+#: src/pages/BoardList.jsx:175
 msgid "Xoá board"
 msgstr "Xoá board"
 
 #. placeholder {0}: board.name
-#: src/pages/BoardList.jsx:60
+#: src/pages/BoardList.jsx:65
 msgid "Xoá board \"{0}\"? Thao tác này không hoàn tác được."
 msgstr "Xoá board \"{0}\"? Thao tác này không hoàn tác được."
 
