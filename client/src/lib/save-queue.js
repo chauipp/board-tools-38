@@ -702,11 +702,17 @@ export function createSaveQueue({
     };
     // Phản hồi của thế hệ cũ: bỏ qua hẳn (xem `generation`).
     const current = () => gen === generation;
+    let accepted = false;
     save(next, baseUpdatedAt, saveId)
-      .then((res) => { if (current()) saved(res); })
+      .then((res) => { if (current()) { accepted = true; saved(res); } })
       .catch((e) => {
         if (!current()) return;
-        if (e.code !== "CONFLICT") { failed(e); return; }
+        // Server ĐÃ nhận cú này, lỗi là của code xử lý phản hồi phía máy mình
+        // (CQ-5). Vẫn đi tiếp nhánh lỗi như trước để hàng đợi không kẹt ở
+        // `saving` (lần gửi lại sẽ 409 rồi ghép), nhưng phải để lại dấu vết:
+        // trước đây nó trông y như một cú lưu mất mạng.
+        if (accepted) console.error("[save-queue] lỗi khi xử lý phản hồi của cú lưu server đã nhận", e);
+        if (e?.code !== "CONFLICT") { failed(e); return; }
         // Có người lưu chen vào giữa. Bản của họ đi kèm ngay trong lỗi; đắp
         // những gì mình đã đổi (base → next) lên đó rồi lưu lại. Gói giữ lại
         // (nếu có) không gồm cú này — nó 409 — nên chỉ dùng nó khi mới hơn.

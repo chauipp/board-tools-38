@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 const AB_TEST_FIELDS = [
   ["hypothesis", msg`Giả thuyết`, "textarea"],
@@ -13,7 +14,7 @@ const AB_TEST_FIELDS = [
 
 function newABTest() {
   return {
-    id: globalThis.crypto?.randomUUID?.() || `ab-test-${Date.now()}`,
+    id: newId("ab-test"),
     hypothesis: "", control: "", variant: "", primaryMetric: "", successCriteria: "", segment: "", status: "draft"
   };
 }

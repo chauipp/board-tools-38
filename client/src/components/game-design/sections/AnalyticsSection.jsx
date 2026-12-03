@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 const ANALYTICS_FIELDS = [
   ["eventName", msg`Event name`, "input"],
@@ -11,7 +12,7 @@ const ANALYTICS_FIELDS = [
 ];
 
 function newAnalyticsEvent() {
-  return { id: globalThis.crypto?.randomUUID?.() || `analytics-${Date.now()}`, eventName: "", trigger: "", properties: "", kpi: "", owner: "" };
+  return { id: newId("analytics"), eventName: "", trigger: "", properties: "", kpi: "", owner: "" };
 }
 
 export function AnalyticsSection({ events, canEdit, collapsed, onToggle, onChange }) {

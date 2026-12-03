@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ListEditor } from "./ListEditor.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 function newReviewComment() {
-  return { id: globalThis.crypto?.randomUUID?.() || `review-${Date.now()}-${Math.random().toString(36).slice(2)}`, text: "", author: "", resolved: false };
+  return { id: newId("review"), text: "", author: "", resolved: false };
 }
 
 export function ReviewSection({ review, canEdit, collapsed, onToggle, onChange }) {

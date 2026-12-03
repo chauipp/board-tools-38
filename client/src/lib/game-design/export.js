@@ -18,13 +18,13 @@ export function exportVersion(board) {
   return typeof board?.updatedAt === "string" && board.updatedAt.trim() ? board.updatedAt.trim() : "unsaved";
 }
 
-export function exportPackage(board, exportedAt = new Date().toISOString()) {
+export function exportPackage(board, exportedAt = new Date().toISOString(), version = exportVersion(board)) {
   return {
     format: "game-design-board-export/v1",
     exportedAt,
     boardName: String(board?.name || "Untitled").trim() || "Untitled",
     boardKind: board?.kind || "game-design",
-    version: exportVersion(board),
+    version,
     board
   };
 }

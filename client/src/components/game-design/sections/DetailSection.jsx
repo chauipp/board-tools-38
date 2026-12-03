@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 export const DETAIL_SECTIONS = [
   {
@@ -29,7 +30,7 @@ export const DETAIL_SECTIONS = [
 ];
 
 function newDetailItem(section) {
-  const id = globalThis.crypto?.randomUUID?.() || `detail-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const id = newId("detail");
   return { id, ...Object.fromEntries(section.fields.map(([key]) => [key, ""])) };
 }
 

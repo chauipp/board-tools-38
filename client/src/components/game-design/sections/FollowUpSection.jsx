@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 function newFollowUpTask() {
-  return { id: globalThis.crypto?.randomUUID?.() || `follow-up-${Date.now()}`, text: "", owner: "", deadline: "", done: false, cardIds: [] };
+  return { id: newId("follow-up"), text: "", owner: "", deadline: "", done: false, cardIds: [] };
 }
 
 export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, onChange }) {

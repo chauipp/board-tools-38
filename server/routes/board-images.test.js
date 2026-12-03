@@ -225,3 +225,12 @@ test("restore snapshot cũ có ảnh base64: board nhận imageFile, phản hồ
   assert.equal(JSON.stringify(calls.updates[0]).includes("data:image"), false);
   assert.equal(res.body.board.nodes[0].imageFile.fileId, inlineImageFileId(ID, PNG, "png"));
 });
+
+test("CQ-30: board bị xoá giữa lúc restore thì trả 404, không phát board:update", async (t) => {
+  const { json, calls } = await fixture(t);
+  Board.findByIdAndUpdate = async () => null;
+  const res = await json("POST", `/api/boards/${ID}/snapshots/s1/restore`, {});
+  assert.equal(res.status, 404);
+  assert.deepEqual(res.body, { error: "not_found" });
+  assert.equal(calls.emits.length, 0);
+});

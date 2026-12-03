@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
+import { newId } from "../../../lib/new-id.js";
 
 const DECISION_FIELDS = [
   ["decision", msg`Quyết định`, "textarea"],
@@ -14,7 +15,7 @@ const DECISION_FIELDS = [
 
 function newDecision() {
   return {
-    id: globalThis.crypto?.randomUUID?.() || `decision-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    id: newId("decision"),
     decision: "", rationale: "", evidence: "", alternatives: "", owner: "", date: "", status: "active", cardIds: []
   };
 }

@@ -340,10 +340,19 @@ export async function run(log) {
       throw new Error(`panel ${name} không dựng được: ${e.message}`);
     }
     if (!host.textContent.trim()) throw new Error(`panel ${name} dựng ra rỗng`);
+    // CQ-24: không truyền outsideRef thì panel phải tự dùng ref của chính nó.
+    // Trước đây Reports và Dev handoff đọc `undefined.current` ở MỌI lần bấm
+    // chuột trên trang (lỗi trong listener, không làm hỏng render).
+    const listenerErrors = [];
+    const onError = (event) => { listenerErrors.push(event.error?.message || event.message); event.preventDefault(); };
+    window.addEventListener("error", onError);
+    await act(async () => { document.body.dispatchEvent(new window.Event("pointerdown", { bubbles: true })); });
+    window.removeEventListener("error", onError);
+    if (listenerErrors.length) throw new Error(`CQ-24: bấm ra ngoài panel ${name} ném lỗi: ${listenerErrors[0]}`);
     await act(async () => { root.unmount(); });
     host.remove();
   }
-  log(`dựng được cả ${sweep.length} panel của dock`);
+  log(`dựng được cả ${sweep.length} panel của dock, bấm ra ngoài không ném lỗi`);
 
   // Error boundary của dock: một panel ném lỗi khi render chỉ được hỏng CHÍNH
   // nó — board và các phần khác vẫn hiện, panel lỗi hiện thông báo + nút đóng

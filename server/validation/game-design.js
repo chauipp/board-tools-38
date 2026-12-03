@@ -174,7 +174,7 @@ export function validateGameDesignBalance(value, nodes) {
     !Array.isArray(value.metrics) || value.metrics.length > GAME_DESIGN_BALANCE_LIMITS.metrics ||
     (value.curves !== undefined && (!Array.isArray(value.curves) || value.curves.length > GAME_DESIGN_BALANCE_LIMITS.curves))
   ) return "gameDesignBalance không hợp lệ";
-  const keys = new Set(), ids = new Set(), nodeIds = new Set((nodes || []).map((node) => String(node?.id)));
+  const keys = new Set(), ids = new Set(), nodeIds = new Set(Array.isArray(nodes) ? nodes.map((node) => String(node?.id)) : []);
   for (const item of value.metrics) {
     if (
       !item || typeof item !== "object" || Array.isArray(item) ||

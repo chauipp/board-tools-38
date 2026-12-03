@@ -1805,3 +1805,51 @@ test("sameContent: bỏ qua thứ tự thuộc tính, giữ thứ tự phần t�
   assert.ok(sameContent({ x: 0, w: undefined }, { x: 0 }), "khoá undefined như JSON: coi là không có");
   assert.ok(!sameContent(null, {}));
 });
+
+// CQ-5: phản hồi lỗi không phải Error (reject(null)) không được làm kẹt hàng đợi.
+test("CQ-5: save reject(null) vẫn rơi vào nhánh lỗi, hàng đợi không kẹt ở trạng thái đang lưu", async () => {
+  const puts = [];
+  let n = 0;
+  const q = createSaveQueue({
+    canSave: () => true,
+    save: (next) => { puts.push(next); return n++ === 0 ? Promise.reject(null) : Promise.resolve({ updatedAt: "t" + puts.length }); },
+    rebase: (server, b, next) => next,
+    merge: (m) => m,
+    adopt: () => {},
+    getBase: () => ({ v: 0 }),
+    setBase: () => {},
+    getStamp: () => "t0",
+    setStamp: () => {},
+    onState: () => {}
+  });
+  q.saveNow({ v: 1 });
+  await settle();
+  q.saveNow({ v: 2 });
+  await settle();
+  assert.equal(puts.length, 2, "cú lưu sau phải được gửi");
+  assert.deepEqual(puts[1], { v: 2 });
+});
+
+// CQ-5: server đã nhận cú lưu nhưng code xử lý phản hồi phía máy mình ném lỗi:
+// phải để lại dấu vết (trước đây lỗi này bị coi như cú lưu thất bại, không log).
+test("CQ-5: lỗi nội bộ sau khi server đã nhận cú lưu được log ra console.error", async (t) => {
+  const logged = [];
+  t.mock.method(console, "error", (...args) => logged.push(args));
+  let throwOnce = true;
+  const q = createSaveQueue({
+    canSave: () => true,
+    save: () => Promise.resolve({ updatedAt: "t1" }),
+    rebase: (server, b, next) => next,
+    merge: (m) => m,
+    adopt: () => {},
+    getBase: () => ({ v: 0 }),
+    setBase: () => { if (throwOnce) { throwOnce = false; throw new Error("bug khi đặt nền"); } },
+    getStamp: () => "t0",
+    setStamp: () => {},
+    onState: () => {}
+  });
+  q.saveNow({ v: 1 });
+  await settle();
+  assert.equal(logged.length, 1);
+  assert.match(String(logged[0][0]), /save-queue/);
+});

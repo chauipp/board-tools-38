@@ -131,6 +131,8 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
     new: true,
     projection: { recentSaveIds: 1, recentSaveAt: 1, ...Object.fromEntries(BOARD_COUNTER_FIELDS.map((f) => [f, 1])) }
   });
+  // Board bị xoá giữa lúc đọc và lúc ghi: không có gì để phát hay đồng bộ ref.
+  if (!after) return res.status(404).json({ error: "not_found" });
   const payload = {
     ...content,
     ...counters,

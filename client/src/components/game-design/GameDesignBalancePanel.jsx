@@ -5,9 +5,10 @@ import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { mergeEditedKeys } from "../../lib/game-design-form.js";
 import { DropWarning } from "./sections/ListEditor.jsx";
 import { BALANCE_TEMPLATE_LABELS, balanceText, label } from "./labels.js";
+import { newId } from "../../lib/new-id.js";
 
-function newMetric() { return { id: globalThis.crypto?.randomUUID?.() || `metric-${Date.now()}`, key: "", name: "", value: "", min: "", max: "", unit: "", formula: "", cardIds: [] }; }
-function newCurve(metrics) { return { id: globalThis.crypto?.randomUUID?.() || `curve-${Date.now()}`, name: "Level progression", metricKey: metrics[0]?.key || "", start: "1", end: "10", steps: 10, mode: "linear" }; }
+function newMetric() { return { id: newId("metric"), key: "", name: "", value: "", min: "", max: "", unit: "", formula: "", cardIds: [] }; }
+function newCurve(metrics) { return { id: newId("curve"), name: "Level progression", metricKey: metrics[0]?.key || "", start: "1", end: "10", steps: 10, mode: "linear" }; }
 
 export default function GameDesignBalancePanel({ balance, nodes, canEdit, onSave, onClose, outsideRef }) {
   const { t, i18n } = useLingui();

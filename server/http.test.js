@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asyncRoute } from "./http.js";
+import { asyncRoute, pipeToResponse } from "./http.js";
 
 function fakeRes() {
   return {
@@ -60,4 +60,39 @@ test("asyncRoute: không lỗi thì onError không chạy", async () => {
   let called = false;
   await asyncRoute(async () => {}, "x", { onError: () => { called = true; } })({}, fakeRes());
   assert.equal(called, false);
+});
+
+test("CQ-2: lỗi 500 được log phía server (response vẫn không lộ chi tiết)", async (t) => {
+  const logged = [];
+  t.mock.method(console, "error", (...args) => logged.push(args));
+  const res = fakeRes();
+  const error = new Error("mongo down: secret detail");
+  await asyncRoute(async () => { throw error; }, "Không lưu được.")({ method: "PUT", originalUrl: "/api/boards/1" }, res);
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, { error: "Không lưu được." });
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].includes(error));
+});
+
+test("CQ-2: handler ném lỗi sau khi đã trả lời thì chuyển cho next, không ghi response lần hai", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const res = { ...fakeRes(), headersSent: true, status() { throw new Error("headers already sent"); } };
+  const error = new Error("late");
+  let passed;
+  await asyncRoute(async () => { throw error; }, "x")({}, res, (e) => { passed = e; });
+  assert.equal(passed, error);
+});
+
+test("CQ-3: stream file lỗi giữa chừng không làm sập tiến trình, response bị cắt", async (t) => {
+  const { Readable, Writable } = await import("node:stream");
+  const warned = [];
+  t.mock.method(console, "warn", (...args) => warned.push(args));
+  const body = new Readable({ read() {} });
+  const res = new Writable({ write(_chunk, _enc, cb) { cb(); } });
+  pipeToResponse(body, res);
+  body.push("phần đầu");
+  body.destroy(new Error("R2 đứt kết nối"));
+  await new Promise((resolve) => res.on("close", resolve));
+  assert.equal(res.destroyed, true);
+  assert.equal(warned.length, 1);
 });

@@ -415,3 +415,18 @@ test("payload rác không làm nổ", () => {
     assert.equal(typeof validateBoardPayload(bad), "string", JSON.stringify(bad));
   }
 });
+
+test("CQ-1: nodes không phải mảng kèm gameDesignBalance trả lỗi 400, không throw", () => {
+  const body = { ...good(), kind: "game-design", gameDesignBalance: { metrics: [] }, nodes: {} };
+  let result;
+  assert.doesNotThrow(() => { result = validateBoardPayload(body); });
+  assert.equal(typeof result, "string");
+});
+
+test("CQ-19: validate 5000 thẻ chạy tuyến tính (không dựng lại tập id cho mỗi thẻ)", () => {
+  const nodes = Array.from({ length: 5000 }, (_, i) => ({ id: i + 1, x: i, y: 0, w: 260, title: "t" }));
+  const body = { ...good(), nodes, edges: [], nextNodeId: 5001 };
+  const started = performance.now();
+  assert.equal(validateBoardPayload(body), null);
+  assert.ok(performance.now() - started < 150, "validate 5000 thẻ phải dưới 150ms");
+});
