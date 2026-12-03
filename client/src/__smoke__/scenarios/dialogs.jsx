@@ -10,6 +10,8 @@ import ToolRail from "../../components/ToolRail.jsx";
 import InviteModal from "../../components/InviteModal.jsx";
 import BoardList from "../../pages/BoardList.jsx";
 import CommentsPopover from "../../components/board/CommentsPopover.jsx";
+import AuthGate from "../../components/AuthGate.jsx";
+import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,5 +92,36 @@ export async function run(log) {
   if (!rw.host.querySelector("textarea") || !rw.host.querySelector(".cmt-delete")) throw new Error("popover bình luận của người sửa được phải có ô viết và nút xoá");
   await rw.done();
   log("U-19: popover bình luận chỉ đọc với người chỉ xem, đủ ô viết/nút xoá với người sửa được");
+
+  // U-21: server lỗi (5xx) hay mất mạng lúc hỏi "tôi là ai" không có nghĩa là
+  // chưa đăng nhập. Trước đây người đang đăng nhập bị đưa ra màn đăng nhập,
+  // không một lời; đăng nhập lại thì báo "Đăng nhập thất bại".
+  let meStatus = 503;
+  const fetchBeforeAuth = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).includes("/api/auth/me")
+    ? (meStatus === 200 ? { ok: true, status: 200, json: async () => ({ user: { name: "Tôi", email: "toi@example.com" } }) } : { ok: false, status: meStatus, json: async () => ({ error: "db_down" }) })
+    : fetchBeforeAuth(url, opts);
+  try {
+    const gate = await mount(<AuthProvider><AuthGate><div className="app-ok">ĐÃ VÀO</div></AuthGate></AuthProvider>);
+    await act(async () => { await wait(30); });
+    const loginShown = !!gate.host.querySelector("form, .login-gate, input[type=password]");
+    const retry = Array.from(gate.host.querySelectorAll("button")).find((b) => /thử lại/i.test(b.textContent));
+    log(`U-21: /api/auth/me trả 503: ${loginShown ? "HIỆN MÀN ĐĂNG NHẬP" : "không hiện màn đăng nhập"} · nút Thử lại ${retry ? "có" : "không có"}`);
+    if (loginShown) throw new Error("U-21: server lỗi lúc kiểm phiên đăng nhập mà vẫn hiện màn đăng nhập");
+    if (!retry) throw new Error("U-21: server lỗi lúc kiểm phiên đăng nhập mà không có thông báo + nút Thử lại");
+    meStatus = 200;
+    await act(async () => { retry.click(); await wait(30); });
+    if (!gate.host.querySelector(".app-ok")) throw new Error("U-21: bấm Thử lại khi server đã lành mà không vào được app");
+    await gate.done();
+    // Ngược lại: 401 (thật sự chưa đăng nhập) vẫn là màn đăng nhập.
+    meStatus = 401;
+    const gate401 = await mount(<AuthProvider><AuthGate><div className="app-ok">ĐÃ VÀO</div></AuthGate></AuthProvider>);
+    await act(async () => { await wait(30); });
+    if (gate401.host.querySelector(".app-ok") || /thử lại/i.test(gate401.host.textContent) || !gate401.host.querySelector("input")) throw new Error("U-21: 401 (chưa đăng nhập) phải hiện màn đăng nhập");
+    await gate401.done();
+  } finally {
+    globalThis.fetch = fetchBeforeAuth;
+  }
+  log("U-21: lỗi server lúc kiểm phiên → báo lỗi + Thử lại, không đẩy ra màn đăng nhập");
   return true;
 }
