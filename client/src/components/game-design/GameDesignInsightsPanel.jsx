@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { localDate } from "../../lib/game-design/dates.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { normalizeABTests, normalizeAnalyticsEvents, normalizeDelivery, normalizeFollowUpTasks, normalizePlaytestSession, normalizePostLaunchReview } from "../../lib/game-design.js";
@@ -12,7 +13,8 @@ export default function GameDesignInsightsPanel({ nodes, onOpenCard, onClose, ou
   // của dock thành null.
   const panelRef = useRef(null);
   useCloseOnOutside(outsideRef || panelRef, onClose);
-  const today = new Date().toISOString().slice(0, 10);
+  // Ngày địa phương, cùng hệ với deadline (P3 ngày giờ).
+  const today = localDate();
   const allNodes = Array.isArray(nodes) ? nodes : [];
   const cards = allNodes.map((node) => {
     const delivery = normalizeDelivery(node.design?.delivery);

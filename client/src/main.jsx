@@ -18,7 +18,7 @@ import BoardList from "./pages/BoardList.jsx";
 const IdeaMap = React.lazy(() => import("./pages/IdeaMap.jsx"));
 const Calculator = React.lazy(() => import("./pages/Calculator.jsx"));
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
-import LoginGate from "./components/LoginGate.jsx";
+import AuthGate from "./components/AuthGate.jsx";
 
 function IdentityChip() {
   const { user, logout } = useAuth();
@@ -59,13 +59,6 @@ function GlobalIdentityChip() {
 function IdeaMapRoute() {
   const { boardId } = useParams();
   return <IdeaMap key={boardId} />;
-}
-
-function AuthGate({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <LoginGate />;
-  return children;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(

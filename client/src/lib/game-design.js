@@ -5,7 +5,7 @@ export { emptyGameDesignBrief, normalizeGameDesignBrief, hasGameDesignBrief } fr
 export { emptyGameDesignFlow, normalizeGameDesignFlow, hasGameDesignFlow } from "./game-design/flow.js";
 export {
   emptyGameDesignBalance, BALANCE_TEMPLATES, appendBalanceTemplate, normalizeGameDesignBalance,
-  balanceCurveTable, balanceMetricsForCard, evaluateBalanceFormula, balanceWarnings, balanceHealth
+  balanceCurveTable, balanceMetricsForCard, evaluateBalanceFormula, balanceWarnings, balanceHealth, balanceVariables, balanceResult, parseBalanceNumber
 } from "./game-design/balance.js";
 export { emptyGameDesignDetails, normalizeTechnicalNotes, normalizeGameDesignDetails, normalizeAcceptanceCriteria, acceptanceProgress } from "./game-design/details.js";
 export { emptyPlaytestSession, normalizePlaytestSession, hasPlaytestSession, playtestComparison } from "./game-design/playtest.js";

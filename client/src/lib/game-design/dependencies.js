@@ -1,4 +1,5 @@
 import { hasDelivery, normalizeDelivery } from "./delivery.js";
+import { localDate } from "./dates.js";
 
 export function dependencyAnalysis(board) {
   const nodes = Array.isArray(board?.nodes) ? board.nodes : [];
@@ -43,7 +44,7 @@ export function dependencyImpact(board, cardId) {
   }
   const upstreamIds = walk(analysis.prerequisites), downstreamIds = walk(analysis.dependents);
   const nodeById = new Map((board?.nodes || []).map((node) => [String(node.id), node]));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   const milestoneIds = downstreamIds.filter((id) => hasDelivery(nodeById.get(id)?.design?.delivery) && normalizeDelivery(nodeById.get(id)?.design?.delivery).milestone);
   const riskIds = downstreamIds.filter((id) => {
     const delivery = normalizeDelivery(nodeById.get(id)?.design?.delivery);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { getMe, logout as apiLogout } from "../lib/auth.js";
 
 const AuthContext = createContext(null);
@@ -6,12 +6,21 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Mã lỗi khi KHÔNG hỏi được server "tôi là ai" (5xx, mất mạng). Khác hẳn
+  // "chưa đăng nhập" (401 → user null): trước đây hai trường hợp gộp làm một, và
+  // người đang đăng nhập bị đưa ra màn đăng nhập mỗi lần server/DB trục trặc (U-21).
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    getMe()
+  const checkSession = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return getMe()
       .then(setUser)
+      .catch((e) => setError(e?.code || "AUTH_ME_FAILED"))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { checkSession(); }, [checkSession]);
 
   useEffect(() => {
     function onExpired() {
@@ -27,7 +36,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, setUser, logout }}>
+    <AuthContext.Provider value={{ user, loading, error, retry: checkSession, setUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

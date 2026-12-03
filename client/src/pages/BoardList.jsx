@@ -8,6 +8,10 @@ import LocaleToggle from "../components/LocaleToggle.jsx";
 export default function BoardList() {
   const [boards, setBoards] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  // Lỗi của một thao tác (tạo / xoá board), tách khỏi lỗi tải danh sách: danh
+  // sách vẫn dùng được, chỉ cần nói đúng lý do và tắt được (U-22). Trước đây mọi
+  // lỗi đều thành "Có lỗi xảy ra, thử tải lại trang." treo mãi trên trang.
+  const [actionError, setActionError] = useState(null); // { kind: "create" | "delete", code }
   const [creating, setCreating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createKind, setCreateKind] = useState("idea");
@@ -45,11 +49,12 @@ export default function BoardList() {
     const name = window.prompt(t`Tên board mới`, t`Board mới`);
     if (name == null) return;            // bấm Huỷ
     setCreating(true);
+    setActionError(null);
     try {
       const { id } = await createBoard(name.trim() || t`Board mới`, createKind, createTemplate);
       navigate(`/idea-map/${id}`);
     } catch (e) {
-      setLoadError(e.code || "UNKNOWN");
+      setActionError({ kind: "create", code: e.code || "UNKNOWN" });
       setCreating(false);
     }
   }
@@ -59,11 +64,12 @@ export default function BoardList() {
   async function handleDelete(board) {
     if (!window.confirm(t`Xoá board "${board.name}"? Thao tác này không hoàn tác được.`)) return;
     setDeletingId(board.id);
+    setActionError(null);
     try {
       await deleteBoard(board.id);
       setBoards((prev) => prev.filter((b) => b.id !== board.id));
     } catch (e) {
-      setLoadError(e.code || "UNKNOWN");
+      setActionError({ kind: "delete", code: e.code || "UNKNOWN" });
     } finally {
       setDeletingId(null);
     }
@@ -116,6 +122,17 @@ export default function BoardList() {
 
       {loadError && (
         <p style={{ color: "#c33" }}><Trans>Có lỗi xảy ra, thử tải lại trang.</Trans></p>
+      )}
+      {actionError && (
+        <p className="board-action-error" role="alert" style={{ color: "#c33", display: "flex", gap: 8, alignItems: "center" }}>
+          <span>
+            {actionError.code === "board_limit_reached" ? <Trans>Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại.</Trans>
+              : actionError.code === "too_many_boards" ? <Trans>Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại.</Trans>
+              : actionError.kind === "delete" ? <Trans>Không xoá được board. Thử lại sau.</Trans>
+              : <Trans>Không tạo được board. Thử lại sau.</Trans>}
+          </span>
+          <button type="button" className="btn ghost icon" aria-label={t`Đóng thông báo lỗi`} onClick={() => setActionError(null)}>×</button>
+        </p>
       )}
       {boards == null && !loadError && <p><Trans>Đang tải…</Trans></p>}
       {boards != null && boards.length === 0 && (

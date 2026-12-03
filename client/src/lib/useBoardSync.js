@@ -50,10 +50,13 @@ export function useBoardSync({
     if (!snapshotsOpen) return;
     let cancelled = false;
     setSnapshotsLoading(true);
+    // Tải lỗi: snapshots = null để panel báo "không tải được" (U-23). Trước đây
+    // nó bật đèn "Không lưu được lên server" của cả board — sai, board vẫn lưu
+    // bình thường — còn panel thì hiện "Chưa có snapshot".
     listBoardSnapshots(boardId).then((result) => { if (!cancelled) setSnapshots(result.snapshots || []); })
-      .catch(() => { if (!cancelled) setSaveError(true); }).finally(() => { if (!cancelled) setSnapshotsLoading(false); });
+      .catch(() => { if (!cancelled) setSnapshots(null); }).finally(() => { if (!cancelled) setSnapshotsLoading(false); });
     return () => { cancelled = true; };
-  }, [snapshotsOpen, boardId, setSnapshots, setSnapshotsLoading, setSaveError]);
+  }, [snapshotsOpen, boardId, setSnapshots, setSnapshotsLoading]);
 
   useEffect(() => {
     if (!workspace.ready || !board || pendingJumpRef.current == null) return;

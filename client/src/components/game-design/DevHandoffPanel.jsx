@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { copyText } from "../../lib/clipboard.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_TYPES, TEAM_HANDOFF_TEAMS, exportVersion, gameDesignMarkdown, normalizeTeamHandoff } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
@@ -17,7 +18,10 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
   const version = exportVersion(board);
   const markdown = useMemo(() => gameDesignMarkdown({ ...board, name: boardName }, { team, ...(scope === "all" ? {} : { nodeIds: nodes.map((node) => node.id) }) }), [board, boardName, scope, nodes, team]);
   const summary = useMemo(() => Object.fromEntries(["draft", "ready", "handed-off"].map((status) => [status, nodes.filter((node) => normalizeTeamHandoff(node.design?.teamHandoff)[team].status === status).length])), [nodes, team]);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(null); // null | "ok" | "failed"
+  // Nội dung đổi (đổi team, phạm vi, loại report) thì nhãn "Đã sao chép" không
+  // còn đúng nữa.
+  useEffect(() => { setCopied(null); }, [markdown]);
   useCloseOnOutside(outsideRef, onClose);
 
   function download() {
@@ -29,8 +33,9 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
     URL.revokeObjectURL(url);
   }
   async function copy() {
-    await navigator.clipboard?.writeText(markdown);
-    setCopied(true);
+    // "ok" chỉ khi thật sự chép được; "failed" khi không có clipboard API (trang
+    // không HTTPS) hay bị từ chối (P3).
+    setCopied((await copyText(markdown)) ? "ok" : "failed");
   }
 
   return <section className="gd-handoff-panel">
@@ -55,6 +60,6 @@ export default function DevHandoffPanel({ board, boardName, selectedIds, onClose
     <p className="gd-handoff-count"><Trans>Sẽ xuất <strong>{nodes.length}</strong> card.</Trans></p>
     <div className="gd-handoff-summary" aria-label={t`Tóm tắt bàn giao ${teamName}`}><span><Trans>Bản nháp: <strong>{summary.draft}</strong></Trans></span><span><Trans>Sẵn sàng: <strong>{summary.ready}</strong></Trans></span><span><Trans>Đã giao: <strong>{summary["handed-off"]}</strong></Trans></span></div>
     <label><Trans>Preview Markdown</Trans><textarea className="gd-handoff-preview" value={markdown} readOnly rows={14} /></label>
-    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}><Trans>Xuất Markdown</Trans></button><button className="btn ghost" type="button" onClick={copy}>{copied ? t`Đã sao chép` : t`Sao chép Markdown`}</button></div>
+    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}><Trans>Xuất Markdown</Trans></button><button className="btn ghost" type="button" onClick={copy}>{copied === "ok" ? t`Đã sao chép` : copied === "failed" ? t`Không sao chép được — dùng Xuất Markdown` : t`Sao chép Markdown`}</button></div>
   </section>;
 }

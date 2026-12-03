@@ -41,6 +41,8 @@ function decodeEmailFromIdToken(idToken) {
 export default function LoginGate() {
   const { setUser } = useAuth();
   const buttonRef = useRef(null);
+  const [googleUnavailable, setGoogleUnavailable] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState(null);
   const [rejectedEmail, setRejectedEmail] = useState(null);
   const [username, setUsername] = useState("");
@@ -72,10 +74,15 @@ export default function LoginGate() {
         window.google.accounts.id.initialize({
           client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
           callback: async (response) => {
+            // Chọn tài khoản xong là chờ server xác minh: hiện trạng thái đang
+            // đăng nhập, như đường mật khẩu (P3 đăng nhập).
+            setGoogleBusy(true);
+            setError(null);
             try {
               const user = await loginWithGoogle(response.credential);
               setUser(user);
             } catch (e) {
+              setGoogleBusy(false);
               if (e.code === "NOT_ALLOWED") {
                 setRejectedEmail(decodeEmailFromIdToken(response.credential));
                 setError("not_allowed");
@@ -89,7 +96,10 @@ export default function LoginGate() {
           window.google.accounts.id.renderButton(buttonRef.current, { theme: "outline", size: "large" });
         }
       })
-      .catch(() => setError("login_failed"));
+      // Script Google bị chặn / mất mạng: người dùng CHƯA làm gì, nên không báo
+      // "Đăng nhập thất bại" — chỉ nói nút Google không dùng được, đăng nhập
+      // bằng mật khẩu vẫn chạy (P3 đăng nhập).
+      .catch(() => { if (!cancelled) setGoogleUnavailable(true); });
     return () => {
       cancelled = true;
     };
@@ -105,6 +115,12 @@ export default function LoginGate() {
           <Trans>Đăng nhập để tiếp tục.</Trans>
         </p>
         <div ref={buttonRef} />
+        {googleUnavailable && (
+          <p className="login-note" style={{ fontSize: 12, color: "var(--ink-dim)" }}>
+            <Trans>Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu.</Trans>
+          </p>
+        )}
+        {googleBusy && <p className="login-note" role="status" style={{ fontSize: 12 }}><Trans>Đang đăng nhập…</Trans></p>}
         <div className="login-divider">
           <span>
             <Trans>hoặc</Trans>

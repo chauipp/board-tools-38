@@ -18,7 +18,8 @@ export default function InviteModal({ boardId, onClose }) {
   const [submitting, setSubmitting] = useState(false);
 
   const reload = useCallback(() => {
-    getMembers(boardId).then(setMembers).catch(() => setMembers([]));
+    // Tải lỗi: "error" để báo đúng là lỗi, không giả làm "Chưa mời ai" (U-23).
+    getMembers(boardId).then(setMembers).catch(() => setMembers("error"));
   }, [boardId]);
 
   useEffect(() => { reload(); }, [reload]);
@@ -102,10 +103,11 @@ export default function InviteModal({ boardId, onClose }) {
         {error && <p style={{ color: "#c33", fontSize: 12, margin: "0 0 10px" }}>{error}</p>}
 
         {members == null && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Đang tải…</Trans></p>}
-        {members?.length === 0 && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Chưa mời ai vào board này.</Trans></p>}
+        {members === "error" && <p role="alert" style={{ fontSize: 12.5, color: "var(--danger)" }}><Trans>Không tải được danh sách thành viên. Đóng rồi mở lại để thử lại.</Trans></p>}
+        {Array.isArray(members) && members.length === 0 && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Chưa mời ai vào board này.</Trans></p>}
 
         <div style={{ display: "grid", gap: 8, maxHeight: 260, overflowY: "auto" }}>
-          {members?.map((m) => (
+          {Array.isArray(members) && members.map((m) => (
             <div key={m.email} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
               {m.picture
                 ? <img src={m.picture} alt="" referrerPolicy="no-referrer" style={{ width: 24, height: 24, borderRadius: "50%" }} />

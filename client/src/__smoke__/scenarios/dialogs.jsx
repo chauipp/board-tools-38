@@ -10,6 +10,11 @@ import ToolRail from "../../components/ToolRail.jsx";
 import InviteModal from "../../components/InviteModal.jsx";
 import BoardList from "../../pages/BoardList.jsx";
 import CommentsPopover from "../../components/board/CommentsPopover.jsx";
+import AuthGate from "../../components/AuthGate.jsx";
+import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
+import Calculator from "../../pages/Calculator.jsx";
+import LoginGate from "../../components/LoginGate.jsx";
+import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,5 +95,172 @@ export async function run(log) {
   if (!rw.host.querySelector("textarea") || !rw.host.querySelector(".cmt-delete")) throw new Error("popover bình luận của người sửa được phải có ô viết và nút xoá");
   await rw.done();
   log("U-19: popover bình luận chỉ đọc với người chỉ xem, đủ ô viết/nút xoá với người sửa được");
+
+  // U-21: server lỗi (5xx) hay mất mạng lúc hỏi "tôi là ai" không có nghĩa là
+  // chưa đăng nhập. Trước đây người đang đăng nhập bị đưa ra màn đăng nhập,
+  // không một lời; đăng nhập lại thì báo "Đăng nhập thất bại".
+  let meStatus = 503;
+  const fetchBeforeAuth = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).includes("/api/auth/me")
+    ? (meStatus === 200 ? { ok: true, status: 200, json: async () => ({ user: { name: "Tôi", email: "toi@example.com" } }) } : { ok: false, status: meStatus, json: async () => ({ error: "db_down" }) })
+    : fetchBeforeAuth(url, opts);
+  try {
+    const gate = await mount(<AuthProvider><AuthGate><div className="app-ok">ĐÃ VÀO</div></AuthGate></AuthProvider>);
+    await act(async () => { await wait(30); });
+    const loginShown = !!gate.host.querySelector("form, .login-gate, input[type=password]");
+    const retry = Array.from(gate.host.querySelectorAll("button")).find((b) => /thử lại/i.test(b.textContent));
+    log(`U-21: /api/auth/me trả 503: ${loginShown ? "HIỆN MÀN ĐĂNG NHẬP" : "không hiện màn đăng nhập"} · nút Thử lại ${retry ? "có" : "không có"}`);
+    if (loginShown) throw new Error("U-21: server lỗi lúc kiểm phiên đăng nhập mà vẫn hiện màn đăng nhập");
+    if (!retry) throw new Error("U-21: server lỗi lúc kiểm phiên đăng nhập mà không có thông báo + nút Thử lại");
+    meStatus = 200;
+    await act(async () => { retry.click(); await wait(30); });
+    if (!gate.host.querySelector(".app-ok")) throw new Error("U-21: bấm Thử lại khi server đã lành mà không vào được app");
+    await gate.done();
+    // Ngược lại: 401 (thật sự chưa đăng nhập) vẫn là màn đăng nhập.
+    meStatus = 401;
+    const gate401 = await mount(<AuthProvider><AuthGate><div className="app-ok">ĐÃ VÀO</div></AuthGate></AuthProvider>);
+    await act(async () => { await wait(30); });
+    if (gate401.host.querySelector(".app-ok") || /thử lại/i.test(gate401.host.textContent) || !gate401.host.querySelector("input")) throw new Error("U-21: 401 (chưa đăng nhập) phải hiện màn đăng nhập");
+    await gate401.done();
+  } finally {
+    globalThis.fetch = fetchBeforeAuth;
+  }
+  log("U-21: lỗi server lúc kiểm phiên → báo lỗi + Thử lại, không đẩy ra màn đăng nhập");
+
+  // U-22: tạo board khi đã chạm trần (403 board_limit_reached) hay tạo quá
+  // nhanh (429 too_many_boards) phải nói đúng lý do, không phải "thử tải lại
+  // trang"; và báo lỗi tắt được, không treo mãi trên trang.
+  const fetchBeforeList = globalThis.fetch;
+  let createReply = { status: 403, error: "board_limit_reached" };
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).endsWith("/api/boards") && opts?.method === "POST") return { ok: false, status: createReply.status, json: async () => ({ error: createReply.error }) };
+    if (String(url).endsWith("/api/boards")) return { ok: true, status: 200, json: async () => [] };
+    return fetchBeforeList(url, opts);
+  };
+  const realPrompt = window.prompt;
+  window.prompt = () => "Board thử";
+  try {
+    const list = await mount(<MemoryRouter><BoardList /></MemoryRouter>);
+    const create = async () => {
+      await act(async () => { Array.from(list.host.querySelectorAll("button")).find((b) => b.textContent.includes("+ Board mới")).click(); });
+      await act(async () => { Array.from(list.host.querySelectorAll(".board-create-modal button")).find((b) => b.textContent.includes("Tạo board")).click(); await wait(30); });
+    };
+    await create();
+    const text1 = list.host.textContent;
+    log(`U-22: tạo board khi đã chạm trần: ${text1.includes("tối đa số board") ? "báo đúng lý do" : "KHÔNG nói lý do"}${text1.includes("thử tải lại trang") ? " · vẫn bảo tải lại trang" : ""}`);
+    if (!text1.includes("tối đa số board") || text1.includes("thử tải lại trang")) throw new Error("U-22: tạo board khi đã chạm trần không nói đúng lý do");
+    createReply = { status: 429, error: "too_many_boards" };
+    await create();
+    if (!list.host.textContent.includes("quá nhiều board")) throw new Error("U-22: tạo board quá nhanh (429) không nói đúng lý do");
+    const dismiss = list.host.querySelector(".board-action-error button");
+    if (!dismiss) throw new Error("U-22: báo lỗi tạo board không có nút tắt");
+    await act(async () => { dismiss.click(); });
+    if (list.host.querySelector(".board-action-error")) throw new Error("U-22: bấm tắt mà báo lỗi vẫn còn");
+    await list.done();
+  } finally {
+    globalThis.fetch = fetchBeforeList;
+    window.prompt = realPrompt;
+  }
+  log("U-22: danh sách board báo đúng lý do khi không tạo được board, báo lỗi tắt được");
+
+  // U-23: tải danh sách lỗi thì phải nói là lỗi, không giả làm danh sách rỗng
+  // ("Chưa có snapshot", "Chưa mời ai") — người dùng tưởng mình mất dữ liệu.
+  const snap = await mount(<BoardSnapshotsPanel snapshots={null} loading={false} canEdit onCreate={() => {}} onRestore={() => {}} onClose={() => {}} />);
+  const snapText = snap.host.textContent;
+  log(`U-23: tải snapshot lỗi: ${snapText.includes("Chưa có snapshot") ? "HIỆN 'Chưa có snapshot'" : snapText.includes("Không tải được") ? "báo lỗi tải" : "không báo gì"}`);
+  if (snapText.includes("Chưa có snapshot") || !snapText.includes("Không tải được")) throw new Error("U-23: tải snapshot lỗi mà panel báo như chưa có snapshot nào");
+  await snap.done();
+  const fetchBeforeMembers = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).endsWith("/members") ? { ok: false, status: 500, json: async () => ({}) } : fetchBeforeMembers(url, opts);
+  try {
+    const inv = await mount(<InviteModal boardId="b1" onClose={() => {}} />);
+    await act(async () => { await wait(30); });
+    const invText = inv.host.textContent;
+    log(`U-23: tải thành viên lỗi: ${invText.includes("Chưa mời ai") ? "HIỆN 'Chưa mời ai'" : invText.includes("Không tải được") ? "báo lỗi tải" : "không báo gì"}`);
+    if (invText.includes("Chưa mời ai") || !invText.includes("Không tải được")) throw new Error("U-23: tải danh sách thành viên lỗi mà hộp mời báo như chưa mời ai");
+    await inv.done();
+  } finally {
+    globalThis.fetch = fetchBeforeMembers;
+  }
+  log("U-23: snapshot và thành viên tải lỗi thì báo lỗi, không giả làm danh sách rỗng");
+
+  // U-25: Calculator bắt Ctrl+Z ở cả trang. Đang gõ trong một ô thì Ctrl+Z phải
+  // lùi phần vừa gõ của ô đó — trước đây: trang trống lịch sử thì không làm gì
+  // (và chặn luôn undo của trình duyệt); vừa thêm dòng thì xoá cả dòng.
+  const fetchBeforeCalc = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).includes("/api/calculator")
+    ? { ok: true, status: 200, json: async () => (opts?.method === "PUT" ? { ok: true } : { budget: 100, nextStatId: 2, stats: [{ id: 1, name: "HP", cost: 1, a: 0, b: 0 }], savedAt: null }) }
+    : fetchBeforeCalc(url, opts);
+  try {
+    const calc = await mount(<MemoryRouter><Calculator /></MemoryRouter>);
+    await act(async () => { await wait(30); });
+    const nameInputs = () => Array.from(calc.host.querySelectorAll(".ledger input[type=text]"));
+    const typeInto = async (el, value) => {
+      await act(async () => {
+        el.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+        el.focus();
+        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(el, value);
+        el.dispatchEvent(new window.Event("input", { bubbles: true }));
+      });
+    };
+    const ctrlZ = async (el) => { await act(async () => { el.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true })); await wait(10); }); };
+    // Ca 1: trang mới, gõ tên rồi Ctrl+Z ngay trong ô.
+    await typeInto(nameInputs()[0], "HP tối đa");
+    await ctrlZ(nameInputs()[0]);
+    log(`U-25: trang mới, gõ "HP tối đa" rồi Ctrl+Z trong ô: ô còn "${nameInputs()[0].value}"`);
+    if (nameInputs()[0].value !== "HP") throw new Error("U-25: Ctrl+Z trong ô không lùi phần vừa gõ");
+    // Ca 2: thêm một dòng, gõ tên dòng mới, Ctrl+Z: chỉ lùi tên, dòng vẫn còn.
+    await act(async () => { Array.from(calc.host.querySelectorAll("button")).find((b) => b.textContent.includes("+ Thêm chỉ số")).click(); });
+    const rowsBefore = nameInputs().length;
+    await typeInto(nameInputs()[rowsBefore - 1], "Giáp");
+    await ctrlZ(nameInputs()[rowsBefore - 1]);
+    log(`U-25: thêm dòng, gõ "Giáp" rồi Ctrl+Z: ${nameInputs().length} dòng (trước ${rowsBefore}) · ô cuối "${nameInputs()[nameInputs().length - 1]?.value}"`);
+    if (nameInputs().length !== rowsBefore) throw new Error("U-25: Ctrl+Z khi đang gõ trong dòng mới xoá luôn cả dòng");
+    await calc.done();
+  } finally {
+    globalThis.fetch = fetchBeforeCalc;
+  }
+  log("U-25: Ctrl+Z trong ô của Calculator lùi phần vừa gõ của ô đó");
+
+  // P3 đăng nhập: (1) script Google bị chặn / mất mạng thì KHÔNG được hiện
+  // "Đăng nhập thất bại" ngay khi mở trang — người dùng chưa làm gì, và đăng
+  // nhập bằng mật khẩu vẫn dùng được; (2) đang chờ server sau khi chọn tài khoản
+  // Google thì phải có trạng thái đang đăng nhập.
+  const fetchBeforeLogin = globalThis.fetch;
+  let releaseGoogle;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).includes("/api/auth/me")) return { ok: false, status: 401, json: async () => ({}) };
+    if (String(url).includes("/api/auth/google")) { await new Promise((r) => { releaseGoogle = r; }); return { ok: false, status: 500, json: async () => ({}) }; }
+    return fetchBeforeLogin(url, opts);
+  };
+  try {
+    document.querySelectorAll('script[src*="accounts.google.com/gsi"]').forEach((el) => el.remove());
+    delete window.google;
+    const login = await mount(<AuthProvider><LoginGate /></AuthProvider>);
+    await act(async () => { await wait(20); });
+    await act(async () => { document.querySelector('script[src*="accounts.google.com/gsi"]')?.dispatchEvent(new window.Event("error")); await wait(20); });
+    const t1 = login.host.textContent;
+    log(`đăng nhập: script Google không tải được: ${t1.includes("Đăng nhập thất bại") ? "HIỆN 'Đăng nhập thất bại' ngay" : "không báo thất bại"} · ${t1.includes("mật khẩu") ? "vẫn mời dùng mật khẩu" : "?"}`);
+    if (t1.includes("Đăng nhập thất bại")) throw new Error("script Google không tải được mà hiện 'Đăng nhập thất bại' khi người dùng chưa làm gì");
+    if (!t1.includes("Không tải được đăng nhập Google")) throw new Error("script Google không tải được mà không nói gì về nút Google");
+    await login.done();
+
+    let googleCallback = null;
+    window.google = { accounts: { id: { initialize: ({ callback }) => { googleCallback = callback; }, renderButton: () => {} } } };
+    const login2 = await mount(<AuthProvider><LoginGate /></AuthProvider>);
+    await act(async () => { await wait(20); });
+    if (!googleCallback) throw new Error("LoginGate không khởi tạo Google Sign-In (kiểm sai chỗ)");
+    let pending;
+    await act(async () => { pending = googleCallback({ credential: "x.eyJlbWFpbCI6ImFAYi5jIn0.y" }); await wait(20); });
+    const busy = login2.host.textContent.includes("Đang đăng nhập");
+    log(`đăng nhập Google, đang chờ server: ${busy ? "có trạng thái đang đăng nhập" : "KHÔNG có trạng thái nào"}`);
+    await act(async () => { releaseGoogle?.(); await pending; await wait(20); });
+    if (!busy) throw new Error("đang chờ server sau khi chọn tài khoản Google mà không có trạng thái đang đăng nhập");
+    await login2.done();
+  } finally {
+    globalThis.fetch = fetchBeforeLogin;
+    delete window.google;
+  }
+  log("đăng nhập: Google không tải được thì không báo thất bại; chờ server thì hiện đang đăng nhập");
   return true;
 }
