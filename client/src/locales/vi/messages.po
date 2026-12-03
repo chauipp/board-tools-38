@@ -48,7 +48,7 @@ msgstr "{watcherCount} đang xem màn hình bạn"
 msgid "← Danh sách board"
 msgstr "← Danh sách board"
 
-#: src/pages/Calculator.jsx:214
+#: src/pages/Calculator.jsx:225
 msgid "← Trang chủ"
 msgstr "← Trang chủ"
 
@@ -65,7 +65,7 @@ msgid "+ Tạo & nối"
 msgstr "+ Tạo & nối"
 
 #: src/components/game-design/GameDesignBalancePanel.jsx:61
-#: src/pages/Calculator.jsx:262
+#: src/pages/Calculator.jsx:273
 msgid "+ Thêm chỉ số"
 msgstr "+ Thêm chỉ số"
 
@@ -91,11 +91,11 @@ msgstr "<0>Evidence:</0> {0}"
 msgid "<0>Lý do:</0> {0}"
 msgstr "<0>Lý do:</0> {0}"
 
-#: src/pages/Calculator.jsx:280
+#: src/pages/Calculator.jsx:291
 msgid "A gây <0>{dmgToB}</0> sát thương/lượt lên B  ·  B gây <1>{dmgToA}</1> sát thương/lượt lên A"
 msgstr "A gây <0>{dmgToB}</0> sát thương/lượt lên B  ·  B gây <1>{dmgToA}</1> sát thương/lượt lên A"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:38
+#: src/components/game-design/GameDesignInsightsPanel.jsx:40
 msgid "A/B đang chạy"
 msgstr "A/B đang chạy"
 
@@ -120,7 +120,7 @@ msgstr "Actual metrics"
 msgid "Ẩn bản đồ thu nhỏ"
 msgstr "Ẩn bản đồ thu nhỏ"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:39
+#: src/components/game-design/GameDesignInsightsPanel.jsx:41
 #: src/components/game-design/sections/AnalyticsSection.jsx:22
 msgid "Analytics events"
 msgstr "Analytics events"
@@ -254,7 +254,7 @@ msgstr "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không
 msgid "Bản đồ ý tưởng"
 msgstr "Bản đồ ý tưởng"
 
-#: src/components/game-design/DevHandoffPanel.jsx:37
+#: src/components/game-design/DevHandoffPanel.jsx:42
 msgid "Bàn giao theo team"
 msgstr "Bàn giao theo team"
 
@@ -264,7 +264,7 @@ msgid "Bản nháp"
 msgstr "Bản nháp"
 
 #. placeholder {0}: summary.draft
-#: src/components/game-design/DevHandoffPanel.jsx:56
+#: src/components/game-design/DevHandoffPanel.jsx:61
 msgid "Bản nháp: <0>{0}</0>"
 msgstr "Bản nháp: <0>{0}</0>"
 
@@ -272,7 +272,7 @@ msgstr "Bản nháp: <0>{0}</0>"
 msgid "Bàn tính đối đầu"
 msgstr "Bàn tính đối đầu"
 
-#: src/pages/Calculator.jsx:210
+#: src/pages/Calculator.jsx:221
 msgid "Bàn Tính Đối Đầu"
 msgstr "Bàn Tính Đối Đầu"
 
@@ -306,7 +306,7 @@ msgstr "Bảng tư duy trực quan"
 msgid "Bề rộng cục tẩy"
 msgstr "Bề rộng cục tẩy"
 
-#: src/pages/Calculator.jsx:297
+#: src/pages/Calculator.jsx:308
 msgid "Bế tắc: không bên nào đủ tấn công xuyên phá giáp đối phương. Đây là dấu hiệu nên xem lại cách quy đổi điểm."
 msgstr "Bế tắc: không bên nào đủ tấn công xuyên phá giáp đối phương. Đây là dấu hiệu nên xem lại cách quy đổi điểm."
 
@@ -322,8 +322,8 @@ msgstr "Biến thể card"
 msgid "Bình luận"
 msgstr "Bình luận"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:37
-#: src/components/game-design/GameDesignInsightsPanel.jsx:42
+#: src/components/game-design/GameDesignInsightsPanel.jsx:39
+#: src/components/game-design/GameDesignInsightsPanel.jsx:44
 msgid "Blocked"
 msgstr "Blocked"
 
@@ -355,7 +355,7 @@ msgstr "Bộ màu"
 msgid "Board của bạn"
 msgstr "Board của bạn"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:35
+#: src/components/game-design/GameDesignInsightsPanel.jsx:37
 msgid "Board health"
 msgstr "Board health"
 
@@ -384,19 +384,19 @@ msgstr "Brief riêng cho từng team. Chọn “Đã bàn giao” sau khi bạn 
 msgid "Build / version"
 msgstr "Build / version"
 
-#: src/pages/Calculator.jsx:241
+#: src/pages/Calculator.jsx:252
 msgid "Build A"
 msgstr "Build A"
 
-#: src/pages/Calculator.jsx:301
+#: src/pages/Calculator.jsx:312
 msgid "Build A thắng ở lượt {rounds}, còn lại {hp} máu."
 msgstr "Build A thắng ở lượt {rounds}, còn lại {hp} máu."
 
-#: src/pages/Calculator.jsx:242
+#: src/pages/Calculator.jsx:253
 msgid "Build B"
 msgstr "Build B"
 
-#: src/pages/Calculator.jsx:303
+#: src/pages/Calculator.jsx:314
 msgid "Build B thắng ở lượt {rounds}, còn lại {hp} máu."
 msgstr "Build B thắng ở lượt {rounds}, còn lại {hp} máu."
 
@@ -409,7 +409,7 @@ msgstr "Bước {0}"
 msgid "Bút (P)"
 msgstr "Bút (P)"
 
-#: src/pages/Calculator.jsx:299
+#: src/pages/Calculator.jsx:310
 msgid "Cả hai cùng gục ở lượt {rounds} — hoà."
 msgstr "Cả hai cùng gục ở lượt {rounds} — hoà."
 
@@ -434,7 +434,7 @@ msgstr "Cảm xúc mong muốn"
 msgid "Camera của bạn đang được chia sẻ cho những người đang ghim"
 msgstr "Camera của bạn đang được chia sẻ cho những người đang ghim"
 
-#: src/pages/Calculator.jsx:281
+#: src/pages/Calculator.jsx:292
 msgid "Cần có ít nhất Máu, Giáp và Tấn công trong bảng để xem trước đối đầu."
 msgstr "Cần có ít nhất Máu, Giáp và Tấn công trong bảng để xem trước đối đầu."
 
@@ -442,11 +442,11 @@ msgstr "Cần có ít nhất Máu, Giáp và Tấn công trong bảng để xem 
 msgid "Cần có trước"
 msgstr "Cần có trước"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:39
+#: src/components/game-design/GameDesignInsightsPanel.jsx:41
 msgid "Cần lặp lại"
 msgstr "Cần lặp lại"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:41
+#: src/components/game-design/GameDesignInsightsPanel.jsx:43
 msgid "Cần xử lý trước"
 msgstr "Cần xử lý trước"
 
@@ -455,7 +455,7 @@ msgid "Cao"
 msgstr "Cao"
 
 #. placeholder {0}: selected.length
-#: src/components/game-design/DevHandoffPanel.jsx:46
+#: src/components/game-design/DevHandoffPanel.jsx:51
 msgid "Card đang chọn ({0})"
 msgstr "Card đang chọn ({0})"
 
@@ -499,7 +499,7 @@ msgstr "Chỉ mình bạn thấy"
 msgid "Chỉ mời được địa chỉ Gmail hoặc email đã được cấp quyền đăng nhập."
 msgstr "Chỉ mời được địa chỉ Gmail hoặc email đã được cấp quyền đăng nhập."
 
-#: src/pages/Calculator.jsx:239
+#: src/pages/Calculator.jsx:250
 msgid "Chỉ số"
 msgstr "Chỉ số"
 
@@ -508,7 +508,7 @@ msgstr "Chỉ số"
 msgid "Chỉ số {0}"
 msgstr "Chỉ số {0}"
 
-#: src/pages/Calculator.jsx:176
+#: src/pages/Calculator.jsx:187
 msgid "Chỉ số mới"
 msgstr "Chỉ số mới"
 
@@ -534,7 +534,7 @@ msgstr "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 msgid "Chỉ xem thẻ liên quan"
 msgstr "Chỉ xem thẻ liên quan"
 
-#: src/pages/Calculator.jsx:211
+#: src/pages/Calculator.jsx:222
 msgid "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, rồi mô phỏng xem ai thắng."
 
@@ -570,7 +570,7 @@ msgstr "Chủ sở hữu"
 msgid "Chữ vừa"
 msgstr "Chữ vừa"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:46
+#: src/components/game-design/GameDesignInsightsPanel.jsx:48
 msgid "Chưa có A/B test ở trạng thái Running."
 msgstr "Chưa có A/B test ở trạng thái Running."
 
@@ -642,11 +642,11 @@ msgstr "Chưa có quyết định được ghi lại."
 msgid "Chưa có quyết định nào được ghi lại trên board này."
 msgstr "Chưa có quyết định nào được ghi lại trên board này."
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:47
+#: src/components/game-design/GameDesignInsightsPanel.jsx:49
 msgid "Chưa có review cần lặp lại."
 msgstr "Chưa có review cần lặp lại."
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:51
+#: src/components/game-design/BoardSnapshotsPanel.jsx:52
 msgid "Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn."
 msgstr "Chưa có snapshot. Hãy tạo một mốc trước khi thử nghiệm hoặc review lớn."
 
@@ -666,7 +666,7 @@ msgstr "Chưa có yêu cầu chỉnh sửa."
 msgid "Chưa mời ai vào board này."
 msgstr "Chưa mời ai vào board này."
 
-#: src/pages/Calculator.jsx:305
+#: src/pages/Calculator.jsx:316
 msgid "Chưa phân thắng bại sau {rounds} lượt — trận kéo dài, có thể cần xem lại tỉ lệ sát thương/máu."
 msgstr "Chưa phân thắng bại sau {rounds} lượt — trận kéo dài, có thể cần xem lại tỉ lệ sát thương/máu."
 
@@ -720,11 +720,11 @@ msgstr "Combat"
 msgid "Combat — loop, action, balance, playtest"
 msgstr "Combat — loop, action, balance, playtest"
 
-#: src/pages/Calculator.jsx:267
+#: src/pages/Calculator.jsx:278
 msgid "Còn lại — Build A"
 msgstr "Còn lại — Build A"
 
-#: src/pages/Calculator.jsx:271
+#: src/pages/Calculator.jsx:282
 msgid "Còn lại — Build B"
 msgstr "Còn lại — Build B"
 
@@ -803,12 +803,12 @@ msgid "Đã bàn giao"
 msgstr "Đã bàn giao"
 
 #. placeholder {0}: summary["handed-off"]
-#: src/components/game-design/DevHandoffPanel.jsx:56
+#: src/components/game-design/DevHandoffPanel.jsx:61
 msgid "Đã giao: <0>{0}</0>"
 msgstr "Đã giao: <0>{0}</0>"
 
-#: src/components/game-design/DevHandoffPanel.jsx:58
-#: src/components/game-design/GameDesignReportsPanel.jsx:43
+#: src/components/game-design/DevHandoffPanel.jsx:63
+#: src/components/game-design/GameDesignReportsPanel.jsx:48
 msgid "Đã sao chép"
 msgstr "Đã sao chép"
 
@@ -843,7 +843,7 @@ msgstr "Đang đăng nhập…"
 msgid "Đang ghim màn hình của {0}…"
 msgstr "Đang ghim màn hình của {0}…"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:56
+#: src/components/game-design/BoardSnapshotsPanel.jsx:57
 msgid "Đang khôi phục…"
 msgstr "Đang khôi phục…"
 
@@ -851,7 +851,7 @@ msgstr "Đang khôi phục…"
 msgid "Đang lưu giao diện…"
 msgstr "Đang lưu giao diện…"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:49
+#: src/components/game-design/BoardSnapshotsPanel.jsx:50
 msgid "Đang lưu…"
 msgstr "Đang lưu…"
 
@@ -867,13 +867,13 @@ msgstr "Đăng nhập để tiếp tục."
 msgid "Đăng nhập thất bại, thử lại."
 msgstr "Đăng nhập thất bại, thử lại."
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:51
+#: src/components/game-design/BoardSnapshotsPanel.jsx:52
 msgid "Đang tải snapshots…"
 msgstr "Đang tải snapshots…"
 
 #: src/components/InviteModal.jsx:105
 #: src/pages/BoardList.jsx:137
-#: src/pages/Calculator.jsx:145
+#: src/pages/Calculator.jsx:156
 #: src/pages/IdeaMap.jsx:311
 msgid "Đang tải…"
 msgstr "Đang tải…"
@@ -998,16 +998,16 @@ msgstr "Độ đậm vệt"
 msgid "Độ dày nét"
 msgstr "Độ dày nét"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:34
+#: src/components/game-design/GameDesignReportsPanel.jsx:39
 msgid "Documents"
 msgstr "Documents"
 
-#: src/pages/Calculator.jsx:277
+#: src/pages/Calculator.jsx:288
 msgid "Đối đầu thử"
 msgstr "Đối đầu thử"
 
 #: src/pages/BoardList.jsx:89
-#: src/pages/Calculator.jsx:218
+#: src/pages/Calculator.jsx:229
 #: src/pages/Home.jsx:25
 msgid "Đổi giao diện sáng/tối"
 msgstr "Đổi giao diện sáng/tối"
@@ -1047,15 +1047,15 @@ msgstr "Đóng Game flow"
 msgid "Đóng Impact"
 msgstr "Đóng Impact"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:35
+#: src/components/game-design/GameDesignInsightsPanel.jsx:37
 msgid "Đóng Insights"
 msgstr "Đóng Insights"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:34
+#: src/components/game-design/GameDesignReportsPanel.jsx:39
 msgid "Đóng Reports"
 msgstr "Đóng Reports"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:45
+#: src/components/game-design/BoardSnapshotsPanel.jsx:46
 msgid "Đóng Snapshots"
 msgstr "Đóng Snapshots"
 
@@ -1200,7 +1200,7 @@ msgstr "Game Design"
 msgid "GAME DESIGN"
 msgstr "GAME DESIGN"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:34
+#: src/components/game-design/GameDesignInsightsPanel.jsx:36
 msgid "Game design insights"
 msgstr "Game design insights"
 
@@ -1237,7 +1237,7 @@ msgstr "Ghi chú bàn giao"
 msgid "Ghim màn hình"
 msgstr "Ghim màn hình"
 
-#: src/pages/Calculator.jsx:240
+#: src/pages/Calculator.jsx:251
 msgid "Giá / điểm"
 msgstr "Giá / điểm"
 
@@ -1276,7 +1276,7 @@ msgstr "Giao diện lưu trên máy — chờ đồng bộ"
 msgid "Giấy kraft"
 msgstr "Giấy kraft"
 
-#: src/components/game-design/DevHandoffPanel.jsx:53
+#: src/components/game-design/DevHandoffPanel.jsx:58
 msgid "Giữ Ctrl/Cmd để chọn nhiều loại."
 msgstr "Giữ Ctrl/Cmd để chọn nhiều loại."
 
@@ -1352,7 +1352,7 @@ msgid "hoặc"
 msgstr "hoặc"
 
 #: src/components/board/HistoryIsland.jsx:16
-#: src/pages/Calculator.jsx:215
+#: src/pages/Calculator.jsx:226
 msgid "Hoàn tác (Ctrl+Z)"
 msgstr "Hoàn tác (Ctrl+Z)"
 
@@ -1396,7 +1396,7 @@ msgstr "Impact"
 msgid "Input / điều khiển"
 msgstr "Input / điều khiển"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:35
+#: src/components/game-design/GameDesignInsightsPanel.jsx:37
 msgid "Insights"
 msgstr "Insights"
 
@@ -1521,12 +1521,12 @@ msgstr "Khóa bố cục tự động"
 msgid "Khoảng cách"
 msgstr "Khoảng cách"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:56
+#: src/components/game-design/BoardSnapshotsPanel.jsx:57
 msgid "Khôi phục"
 msgstr "Khôi phục"
 
 #. placeholder {0}: snapshot.label || at(snapshot.createdAt)
-#: src/components/game-design/BoardSnapshotsPanel.jsx:34
+#: src/components/game-design/BoardSnapshotsPanel.jsx:35
 msgid "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 msgstr "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 
@@ -1538,7 +1538,7 @@ msgstr "Khởi tạo từ template"
 msgid "Không có"
 msgstr "Không có"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:41
+#: src/components/game-design/GameDesignInsightsPanel.jsx:43
 msgid "Không có blocker, quá hạn hay follow-up mở."
 msgstr "Không có blocker, quá hạn hay follow-up mở."
 
@@ -1575,7 +1575,7 @@ msgid "Không lưới"
 msgstr "Không lưới"
 
 #: src/components/board/HistoryIsland.jsx:20
-#: src/pages/Calculator.jsx:222
+#: src/pages/Calculator.jsx:233
 msgid "Không lưu được lên server."
 msgstr "Không lưu được lên server."
 
@@ -1599,7 +1599,12 @@ msgstr "Không mời được thành viên."
 msgid "Không nhãn"
 msgstr "Không nhãn"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:51
+#: src/components/game-design/DevHandoffPanel.jsx:63
+#: src/components/game-design/GameDesignReportsPanel.jsx:48
+msgid "Không sao chép được — dùng Xuất Markdown"
+msgstr "Không sao chép được — dùng Xuất Markdown"
+
+#: src/components/game-design/BoardSnapshotsPanel.jsx:52
 msgid "Không tải được danh sách snapshot. Đóng rồi mở lại panel để thử lại."
 msgstr "Không tải được danh sách snapshot. Đóng rồi mở lại panel để thử lại."
 
@@ -1676,7 +1681,7 @@ msgid "KPI liên quan"
 msgstr "KPI liên quan"
 
 #: src/components/board/HistoryIsland.jsx:17
-#: src/pages/Calculator.jsx:216
+#: src/pages/Calculator.jsx:227
 msgid "Làm lại (Ctrl+Shift+Z)"
 msgstr "Làm lại (Ctrl+Shift+Z)"
 
@@ -1712,12 +1717,12 @@ msgstr "Linear"
 msgid "Live tuning & rollout"
 msgstr "Live tuning & rollout"
 
-#: src/components/game-design/DevHandoffPanel.jsx:50
+#: src/components/game-design/DevHandoffPanel.jsx:55
 #: src/components/game-design/sections/CardActionSections.jsx:29
 msgid "Loại card"
 msgstr "Loại card"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:36
+#: src/components/game-design/GameDesignReportsPanel.jsx:41
 msgid "Loại report"
 msgstr "Loại report"
 
@@ -1770,7 +1775,7 @@ msgstr "Lưu Game brief"
 msgid "Lưu Game flow"
 msgstr "Lưu Game flow"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:46
+#: src/components/game-design/BoardSnapshotsPanel.jsx:47
 msgid "Lưu tối đa 30 mốc an toàn cho board. Khôi phục sẽ thay toàn bộ nội dung board và đồng bộ cho mọi người đang xem."
 msgstr "Lưu tối đa 30 mốc an toàn cho board. Khôi phục sẽ thay toàn bộ nội dung board và đồng bộ cho mọi người đang xem."
 
@@ -1868,7 +1873,7 @@ msgstr "Mở khoá"
 msgid "Mở khóa"
 msgstr "Mở khóa"
 
-#: src/pages/Calculator.jsx:283
+#: src/pages/Calculator.jsx:294
 msgid "Mô phỏng đối đầu"
 msgstr "Mô phỏng đối đầu"
 
@@ -1958,7 +1963,7 @@ msgstr "Mũi tên"
 msgid "Naming convention"
 msgstr "Naming convention"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:47
+#: src/components/game-design/GameDesignInsightsPanel.jsx:49
 #: src/components/game-design/sections/PostLaunchReviewSection.jsx:44
 msgid "Needs iteration"
 msgstr "Needs iteration"
@@ -1990,7 +1995,7 @@ msgstr "Nét liền"
 msgid "Next decision"
 msgstr "Next decision"
 
-#: src/pages/Calculator.jsx:225
+#: src/pages/Calculator.jsx:236
 msgid "Ngân sách điểm"
 msgstr "Ngân sách điểm"
 
@@ -2153,11 +2158,11 @@ msgstr "PDF vượt giới hạn 30MB."
 msgid "Pending"
 msgstr "Pending"
 
-#: src/components/game-design/DevHandoffPanel.jsx:43
+#: src/components/game-design/DevHandoffPanel.jsx:48
 msgid "Phạm vi xuất"
 msgstr "Phạm vi xuất"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:41
+#: src/components/game-design/GameDesignReportsPanel.jsx:46
 msgid "Phạm vi: <0>{count}</0> card."
 msgstr "Phạm vi: <0>{count}</0> card."
 
@@ -2205,7 +2210,7 @@ msgstr "Player journey"
 msgid "Player Loop"
 msgstr "Player Loop"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:38
+#: src/components/game-design/GameDesignInsightsPanel.jsx:40
 #: src/components/game-design/labels.js:23
 #: src/components/game-design/sections/CardActionSections.jsx:34
 msgid "Playtest"
@@ -2227,7 +2232,7 @@ msgstr "Playtest session"
 msgid "Playtest sessions cùng các card có decision log."
 msgstr "Playtest sessions cùng các card có decision log."
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:47
+#: src/components/game-design/GameDesignInsightsPanel.jsx:49
 msgid "Post-launch cần iteration"
 msgstr "Post-launch cần iteration"
 
@@ -2239,8 +2244,8 @@ msgstr "Post-launch review"
 msgid "Prerequisites"
 msgstr "Prerequisites"
 
-#: src/components/game-design/DevHandoffPanel.jsx:57
-#: src/components/game-design/GameDesignReportsPanel.jsx:42
+#: src/components/game-design/DevHandoffPanel.jsx:62
+#: src/components/game-design/GameDesignReportsPanel.jsx:47
 msgid "Preview Markdown"
 msgstr "Preview Markdown"
 
@@ -2268,12 +2273,12 @@ msgstr "Progression simulator"
 msgid "Properties"
 msgstr "Properties"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:37
+#: src/components/game-design/GameDesignInsightsPanel.jsx:39
 msgid "Quá hạn"
 msgstr "Quá hạn"
 
 #. placeholder {0}: item.delivery.deadline
-#: src/components/game-design/GameDesignInsightsPanel.jsx:43
+#: src/components/game-design/GameDesignInsightsPanel.jsx:45
 msgid "Quá hạn {0}"
 msgstr "Quá hạn {0}"
 
@@ -2318,7 +2323,7 @@ msgstr "Reference"
 msgid "Rejected"
 msgstr "Rejected"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:34
+#: src/components/game-design/GameDesignReportsPanel.jsx:39
 msgid "Report Center"
 msgstr "Report Center"
 
@@ -2355,7 +2360,7 @@ msgstr "Rực"
 msgid "Running"
 msgstr "Running"
 
-#: src/pages/Calculator.jsx:209
+#: src/pages/Calculator.jsx:220
 msgid "Sa bàn thiết kế"
 msgstr "Sa bàn thiết kế"
 
@@ -2373,7 +2378,7 @@ msgid "Sẵn sàng bàn giao"
 msgstr "Sẵn sàng bàn giao"
 
 #. placeholder {0}: summary.ready
-#: src/components/game-design/DevHandoffPanel.jsx:56
+#: src/components/game-design/DevHandoffPanel.jsx:61
 msgid "Sẵn sàng: <0>{0}</0>"
 msgstr "Sẵn sàng: <0>{0}</0>"
 
@@ -2385,8 +2390,8 @@ msgstr "Sáng"
 msgid "Sáng/tối"
 msgstr "Sáng/tối"
 
-#: src/components/game-design/DevHandoffPanel.jsx:58
-#: src/components/game-design/GameDesignReportsPanel.jsx:43
+#: src/components/game-design/DevHandoffPanel.jsx:63
+#: src/components/game-design/GameDesignReportsPanel.jsx:48
 msgid "Sao chép Markdown"
 msgstr "Sao chép Markdown"
 
@@ -2395,7 +2400,7 @@ msgid "Sao chép toàn bộ spec để thử phương án khác. Bản sao khôn
 msgstr "Sao chép toàn bộ spec để thử phương án khác. Bản sao không giữ status hoặc dây nối."
 
 #. placeholder {0}: nodes.length
-#: src/components/game-design/DevHandoffPanel.jsx:55
+#: src/components/game-design/DevHandoffPanel.jsx:60
 msgid "Sẽ xuất <0>{0}</0> card."
 msgstr "Sẽ xuất <0>{0}</0> card."
 
@@ -2407,11 +2412,11 @@ msgstr "Server không phản hồi — chưa ghim được màn hình."
 msgid "Skill / Item"
 msgstr "Skill / Item"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:53
+#: src/components/game-design/BoardSnapshotsPanel.jsx:54
 msgid "Snapshot không tên"
 msgstr "Snapshot không tên"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:45
+#: src/components/game-design/BoardSnapshotsPanel.jsx:46
 msgid "Snapshots"
 msgstr "Snapshots"
 
@@ -2484,7 +2489,7 @@ msgstr "Tạo board mới"
 msgid "Tạo card liên quan"
 msgstr "Tạo card liên quan"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:49
+#: src/components/game-design/BoardSnapshotsPanel.jsx:50
 msgid "Tạo snapshot"
 msgstr "Tạo snapshot"
 
@@ -2497,7 +2502,7 @@ msgid "Target audience"
 msgstr "Target audience"
 
 #. placeholder {0}: board.nodes.length
-#: src/components/game-design/DevHandoffPanel.jsx:45
+#: src/components/game-design/DevHandoffPanel.jsx:50
 msgid "Tất cả card ({0})"
 msgstr "Tất cả card ({0})"
 
@@ -2509,12 +2514,12 @@ msgstr "Tẩy cả nét — chạm vào đâu thì mất nguyên nét đó"
 msgid "Tẩy theo độ rộng — chỉ mất đúng phần quét qua, nét bị cắt thành nhiều mảnh (hình khối và chữ vẫn mất cả)"
 msgstr "Tẩy theo độ rộng — chỉ mất đúng phần quét qua, nét bị cắt thành nhiều mảnh (hình khối và chữ vẫn mất cả)"
 
-#: src/components/game-design/DevHandoffPanel.jsx:37
+#: src/components/game-design/DevHandoffPanel.jsx:42
 #: src/components/game-design/sections/TeamHandoffSection.jsx:21
 msgid "Team handoff"
 msgstr "Team handoff"
 
-#: src/components/game-design/DevHandoffPanel.jsx:40
+#: src/components/game-design/DevHandoffPanel.jsx:45
 msgid "Team nhận"
 msgstr "Team nhận"
 
@@ -2559,7 +2564,7 @@ msgstr "Tên đăng nhập"
 msgid "Tên mốc"
 msgstr "Tên mốc"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:48
+#: src/components/game-design/BoardSnapshotsPanel.jsx:49
 msgid "Tên mốc, ví dụ: Trước playtest 03"
 msgstr "Tên mốc, ví dụ: Trước playtest 03"
 
@@ -2612,7 +2617,7 @@ msgstr "Thẻ {0}"
 
 #: src/components/game-design/GameDesignImpactPanel.jsx:17
 #: src/components/game-design/GameDesignImpactPanel.jsx:48
-#: src/components/game-design/GameDesignInsightsPanel.jsx:53
+#: src/components/game-design/GameDesignInsightsPanel.jsx:55
 msgid "Thẻ {id}"
 msgstr "Thẻ {id}"
 
@@ -2697,7 +2702,7 @@ msgstr "Thêm yêu cầu"
 msgid "Theo giao diện sáng/tối"
 msgstr "Theo giao diện sáng/tối"
 
-#: src/components/game-design/DevHandoffPanel.jsx:47
+#: src/components/game-design/DevHandoffPanel.jsx:52
 msgid "Theo loại card"
 msgstr "Theo loại card"
 
@@ -2705,7 +2710,7 @@ msgstr "Theo loại card"
 msgid "Thiết kế"
 msgstr "Thiết kế"
 
-#: src/pages/Calculator.jsx:295
+#: src/pages/Calculator.jsx:306
 msgid "Thiếu chỉ số Máu / Giáp / Tấn công — không mô phỏng được."
 msgstr "Thiếu chỉ số Máu / Giáp / Tấn công — không mô phỏng được."
 
@@ -2721,7 +2726,7 @@ msgstr "Thu gọn công cụ thiết kế"
 msgid "Thử lại"
 msgstr "Thử lại"
 
-#: src/components/game-design/GameDesignInsightsPanel.jsx:46
+#: src/components/game-design/GameDesignInsightsPanel.jsx:48
 msgid "Thử nghiệm đang chạy"
 msgstr "Thử nghiệm đang chạy"
 
@@ -2788,7 +2793,7 @@ msgstr "Tối thiểu đang lớn hơn tối đa."
 msgid "Tóm tắt"
 msgstr "Tóm tắt"
 
-#: src/components/game-design/DevHandoffPanel.jsx:56
+#: src/components/game-design/DevHandoffPanel.jsx:61
 msgid "Tóm tắt bàn giao {teamName}"
 msgstr "Tóm tắt bàn giao {teamName}"
 
@@ -2871,7 +2876,7 @@ msgstr "Tuỳ chỉnh cây…"
 msgid "UI / UX"
 msgstr "UI / UX"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:17
+#: src/components/game-design/BoardSnapshotsPanel.jsx:18
 msgid "Unknown time"
 msgstr "Unknown time"
 
@@ -2891,15 +2896,15 @@ msgstr "Vẽ tay"
 msgid "Version / build"
 msgstr "Version / build"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:45
+#: src/components/game-design/BoardSnapshotsPanel.jsx:46
 msgid "Version history"
 msgstr "Version history"
 
-#: src/components/game-design/BoardSnapshotsPanel.jsx:44
+#: src/components/game-design/BoardSnapshotsPanel.jsx:45
 msgid "Version snapshots"
 msgstr "Version snapshots"
 
-#: src/components/game-design/DevHandoffPanel.jsx:39
+#: src/components/game-design/DevHandoffPanel.jsx:44
 msgid "Version: <0>{version}</0>"
 msgstr "Version: <0>{version}</0>"
 
@@ -3049,7 +3054,7 @@ msgstr "Xoá board \"{0}\"? Thao tác này không hoàn tác được."
 msgid "Xoá cạnh"
 msgstr "Xoá cạnh"
 
-#: src/pages/Calculator.jsx:254
+#: src/pages/Calculator.jsx:265
 msgid "Xoá chỉ số"
 msgstr "Xoá chỉ số"
 
@@ -3073,7 +3078,7 @@ msgstr "Xoá màu"
 msgid "XP & Level"
 msgstr "XP & Level"
 
-#: src/components/game-design/DevHandoffPanel.jsx:38
+#: src/components/game-design/DevHandoffPanel.jsx:43
 msgid "Xuất context chung cùng brief đúng team; nội dung không liên quan sẽ không bị lẫn vào tài liệu."
 msgstr "Xuất context chung cùng brief đúng team; nội dung không liên quan sẽ không bị lẫn vào tài liệu."
 
@@ -3081,8 +3086,8 @@ msgstr "Xuất context chung cùng brief đúng team; nội dung không liên qu
 msgid "Xuất JSON"
 msgstr "Xuất JSON"
 
-#: src/components/game-design/DevHandoffPanel.jsx:58
-#: src/components/game-design/GameDesignReportsPanel.jsx:43
+#: src/components/game-design/DevHandoffPanel.jsx:63
+#: src/components/game-design/GameDesignReportsPanel.jsx:48
 msgid "Xuất Markdown"
 msgstr "Xuất Markdown"
 
@@ -3094,7 +3099,7 @@ msgstr "Xuất MD"
 msgid "Xuất PNG"
 msgstr "Xuất PNG"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:35
+#: src/components/game-design/GameDesignReportsPanel.jsx:40
 msgid "Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <0>{version}</0>"
 msgstr "Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <0>{version}</0>"
 

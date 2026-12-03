@@ -2,19 +2,20 @@ import { useState, useRef } from "react";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-function timestamp(value, unknown) {
+// Theo ngôn ngữ đang chọn trong app, không theo ngôn ngữ trình duyệt (P3).
+function timestamp(value, unknown, locale) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? unknown : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? unknown : date.toLocaleString(locale);
 }
 
 export default function BoardSnapshotsPanel({ snapshots, loading, canEdit, onCreate, onRestore, onClose, outsideRef }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // Esc / bấm ra ngoài đóng panel như mọi panel khác của dock (U-11). Ref của
   // dock chỉ được ĐỌC ở đây: gắn nó làm ref của panel thì panel gỡ ra là ref
   // của dock thành null.
   const panelRef = useRef(null);
   useCloseOnOutside(outsideRef || panelRef, onClose);
-  const at = (value) => timestamp(value, t`Unknown time`);
+  const at = (value) => timestamp(value, t`Unknown time`, i18n.locale);
   const [label, setLabel] = useState("");
   const [creating, setCreating] = useState(false);
   const [restoringId, setRestoringId] = useState(null);

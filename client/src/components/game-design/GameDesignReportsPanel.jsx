@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { copyText } from "../../lib/clipboard.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GAME_DESIGN_REPORTS, exportVersion, gameDesignReport, gameDesignReportNodeIds } from "../../lib/game-design.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
@@ -7,7 +8,10 @@ import { REPORT_DESCRIPTIONS, REPORT_LABELS, label } from "./labels.js";
 export default function GameDesignReportsPanel({ board, boardName, onClose, outsideRef }) {
   const { t, i18n } = useLingui();
   const [reportId, setReportId] = useState("gdd");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(null); // null | "ok" | "failed"
+  // Nội dung đổi (đổi team, phạm vi, loại report) thì nhãn "Đã sao chép" không
+  // còn đúng nữa.
+  useEffect(() => { setCopied(null); }, [markdown]);
   const report = GAME_DESIGN_REPORTS.find((item) => item.id === reportId) || GAME_DESIGN_REPORTS[0];
   const nodeIds = useMemo(() => gameDesignReportNodeIds(board, reportId), [board, reportId]);
   const count = nodeIds == null ? board.nodes.length : nodeIds.length;
@@ -26,20 +30,21 @@ export default function GameDesignReportsPanel({ board, boardName, onClose, outs
   }
 
   async function copy() {
-    await navigator.clipboard?.writeText(markdown);
-    setCopied(true);
+    // "ok" chỉ khi thật sự chép được; "failed" khi không có clipboard API (trang
+    // không HTTPS) hay bị từ chối (P3).
+    setCopied((await copyText(markdown)) ? "ok" : "failed");
   }
 
   return <section className="gd-handoff-panel gd-reports-panel">
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Documents</Trans></span><h2><Trans>Report Center</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Reports`}>×</button></div>
     <p className="gd-handoff-help"><Trans>Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <code>{version}</code></Trans></p>
     <label><Trans>Loại report</Trans>
-      <select value={reportId} onChange={(event) => { setReportId(event.target.value); setCopied(false); }}>
+      <select value={reportId} onChange={(event) => { setReportId(event.target.value); setCopied(null); }}>
         {GAME_DESIGN_REPORTS.map((item) => <option key={item.id} value={item.id}>{label(i18n, REPORT_LABELS, item.id, item.label)}</option>)}
       </select>
     </label>
     <p className="gd-handoff-help">{label(i18n, REPORT_DESCRIPTIONS, report.id, report.description)} <Trans>Phạm vi: <strong>{count}</strong> card.</Trans></p>
     <label><Trans>Preview Markdown</Trans><textarea className="gd-handoff-preview" value={markdown} readOnly rows={16} /></label>
-    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}><Trans>Xuất Markdown</Trans></button><button className="btn ghost" type="button" onClick={copy}>{copied ? t`Đã sao chép` : t`Sao chép Markdown`}</button></div>
+    <div className="gd-handoff-actions"><button className="btn" type="button" onClick={download}><Trans>Xuất Markdown</Trans></button><button className="btn ghost" type="button" onClick={copy}>{copied === "ok" ? t`Đã sao chép` : copied === "failed" ? t`Không sao chép được — dùng Xuất Markdown` : t`Sao chép Markdown`}</button></div>
   </section>;
 }

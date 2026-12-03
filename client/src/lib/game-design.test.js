@@ -430,3 +430,18 @@ test("U-24: balanceVariables tính chuỗi công thức và nhận dấu phẩy 
   assert.equal(parseBalanceNumber("1,000.5"), null, "dấu phẩy hàng nghìn không đoán");
   assert.deepEqual(balanceWarnings({ ...m("x", "1,5"), max: "1" }, {}), ["Kết quả vượt tối đa (1)."]);
 });
+
+// P3 ngày giờ: "Quá hạn" so deadline (ngày ĐỊA PHƯƠNG, từ <input type="date">)
+// với hôm nay theo giờ UTC — ở Việt Nam (UTC+7) tới 7 giờ sáng mới thấy quá hạn.
+test("localDate: hôm nay theo giờ địa phương, không phải UTC", async () => {
+  const { localDate } = await import("./game-design/dates.js");
+  const prev = process.env.TZ;
+  process.env.TZ = "Asia/Ho_Chi_Minh";
+  try {
+    // 03:00 sáng 3/12 ở Việt Nam = 20:00 ngày 2/12 UTC.
+    assert.equal(localDate(new Date("2026-12-02T20:00:00Z")), "2026-12-03");
+    assert.equal(new Date("2026-12-02T20:00:00Z").toISOString().slice(0, 10), "2026-12-02");
+  } finally {
+    if (prev === undefined) delete process.env.TZ; else process.env.TZ = prev;
+  }
+});

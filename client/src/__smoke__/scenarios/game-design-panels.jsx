@@ -12,6 +12,7 @@ import GameDesignInsightsPanel from "../../components/GameDesignInsightsPanel.js
 import GameDesignImpactPanel from "../../components/GameDesignImpactPanel.jsx";
 import PlaytestComparisonPanel from "../../components/PlaytestComparisonPanel.jsx";
 import { createRef } from "react";
+import DevHandoffPanel from "../../components/DevHandoffPanel.jsx";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
@@ -307,6 +308,20 @@ export async function run(log) {
     host.remove();
   }
   log("U-11: Snapshots, Insights, Impact, Playtest đóng bằng Esc và không làm mất ref của dock");
+
+  // P3: jsdom không có navigator.clipboard — đúng như trang chạy không HTTPS.
+  // Bấm "Sao chép Markdown" lúc đó không được báo "Đã sao chép".
+  const handoffHost = document.createElement("div");
+  document.body.append(handoffHost);
+  const handoffRoot = createRoot(handoffHost);
+  const hoBoard = { kind: "game-design", nodes: [{ id: 1, title: "A", type: "mechanic", design: {} }], edges: [], gameDesignBrief: null };
+  await act(async () => { handoffRoot.render(withI18n(<DevHandoffPanel board={hoBoard} boardName="B" selectedIds={new Set()} onClose={() => {}} />)); });
+  const copyBtn = () => Array.from(handoffHost.querySelectorAll("button")).find((b) => /sao chép|Sao chép/.test(b.textContent));
+  await act(async () => { copyBtn().click(); await new Promise((r) => setTimeout(r, 20)); });
+  log(`không có clipboard API, bấm Sao chép Markdown: nút ghi "${copyBtn().textContent}"`);
+  if (copyBtn().textContent.includes("Đã sao chép")) throw new Error("không có clipboard API mà vẫn báo Đã sao chép");
+  await act(async () => { handoffRoot.unmount(); });
+  handoffHost.remove();
 
   // Task 3.3: chuỗi của panel Game Design đi qua Lingui. Bật `en` thì chữ trên
   // panel (kể cả nhãn lấy từ lib/game-design: tên loại thẻ, nhãn field, lỗi
