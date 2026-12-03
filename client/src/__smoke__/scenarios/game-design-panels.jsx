@@ -15,6 +15,7 @@ import { createRef } from "react";
 import DevHandoffPanel from "../../components/DevHandoffPanel.jsx";
 import GameDesignReportsPanel from "../../components/GameDesignReportsPanel.jsx";
 import DecisionTimelinePanel from "../../components/DecisionTimelinePanel.jsx";
+import { lazyPanel } from "../../lib/lazy-panel.jsx";
 import { I18nProvider } from "@lingui/react";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
@@ -343,6 +344,36 @@ export async function run(log) {
     host.remove();
   }
   log(`dựng được cả ${sweep.length} panel của dock`);
+
+  // Error boundary của dock: một panel ném lỗi khi render chỉ được hỏng CHÍNH
+  // nó — board và các phần khác vẫn hiện, panel lỗi hiện thông báo + nút đóng
+  // (đóng = xoá inspector khỏi workspace, nên lần sau vào board không mở lại).
+  // Trước đây một lỗi như vậy làm trắng cả trang (Reports, #37).
+  const Broken = lazyPanel(() => Promise.resolve({ default: function BrokenPanel() { throw new Error("panel hỏng thử"); } }));
+  const boundaryHost = document.createElement("div");
+  document.body.append(boundaryHost);
+  const boundaryRoot = createRoot(boundaryHost);
+  let closedBroken = 0;
+  const realConsoleError = console.error;
+  console.error = () => {};
+  try {
+    await act(async () => {
+      boundaryRoot.render(withI18n(<aside className="edit-dock"><div className="sibling-ok">phần khác của board</div><Broken onClose={() => { closedBroken += 1; }} /></aside>));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  } catch (e) {
+    console.error = realConsoleError;
+    throw new Error(`panel lỗi làm hỏng cả cây giao diện (không có error boundary): ${e.message}`);
+  }
+  console.error = realConsoleError;
+  if (!boundaryHost.querySelector(".sibling-ok")) throw new Error("panel lỗi làm mất phần khác của board");
+  const fallback = boundaryHost.querySelector(".gd-panel-error");
+  if (!fallback) throw new Error("panel lỗi không hiện thông báo lỗi");
+  await act(async () => { fallback.querySelector("button").click(); });
+  if (closedBroken !== 1) throw new Error("nút đóng của panel lỗi không gọi onClose");
+  await act(async () => { boundaryRoot.unmount(); });
+  boundaryHost.remove();
+  log("error boundary: panel lỗi chỉ hỏng chính nó, hiện thông báo + nút đóng");
 
   // P3: jsdom không có navigator.clipboard — đúng như trang chạy không HTTPS.
   // Bấm "Sao chép Markdown" lúc đó không được báo "Đã sao chép".

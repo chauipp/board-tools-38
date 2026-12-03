@@ -817,7 +817,7 @@ msgid "Đã giao: <0>{0}</0>"
 msgstr "Handed off: <0>{0}</0>"
 
 #: src/components/game-design/DevHandoffPanel.jsx:63
-#: src/components/game-design/GameDesignReportsPanel.jsx:48
+#: src/components/game-design/GameDesignReportsPanel.jsx:49
 msgid "Đã sao chép"
 msgstr "Copied"
 
@@ -1008,7 +1008,7 @@ msgstr "Beam intensity"
 msgid "Độ dày nét"
 msgstr "Stroke width"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:39
+#: src/components/game-design/GameDesignReportsPanel.jsx:40
 msgid "Documents"
 msgstr "Documents"
 
@@ -1085,7 +1085,15 @@ msgstr "Close Insights"
 msgid "Đóng mục lục"
 msgstr "Close outline"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:39
+#: src/lib/lazy-panel.jsx:44
+msgid "Đóng panel"
+msgstr "Close panel"
+
+#: src/lib/lazy-panel.jsx:41
+msgid "Đóng panel bị lỗi"
+msgstr "Close the broken panel"
+
+#: src/components/game-design/GameDesignReportsPanel.jsx:40
 msgid "Đóng Reports"
 msgstr "Close Reports"
 
@@ -1642,7 +1650,7 @@ msgid "Không nhãn"
 msgstr "No tag"
 
 #: src/components/game-design/DevHandoffPanel.jsx:63
-#: src/components/game-design/GameDesignReportsPanel.jsx:48
+#: src/components/game-design/GameDesignReportsPanel.jsx:49
 msgid "Không sao chép được — dùng Xuất Markdown"
 msgstr "Could not copy — use Export Markdown"
 
@@ -1776,7 +1784,7 @@ msgstr "Card type"
 msgid "Loại quan hệ"
 msgstr "Relation type"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:41
+#: src/components/game-design/GameDesignReportsPanel.jsx:42
 msgid "Loại report"
 msgstr "Report type"
 
@@ -2250,6 +2258,14 @@ msgstr "Outcome"
 msgid "Owner"
 msgstr "Owner"
 
+#: src/lib/lazy-panel.jsx:43
+msgid "Panel không hiển thị được. Board và dữ liệu vẫn an toàn. Đóng panel rồi mở lại để thử lần nữa."
+msgstr "The panel could not be displayed. The board and its data are safe. Close the panel and open it again to retry."
+
+#: src/lib/lazy-panel.jsx:40
+msgid "Panel này gặp lỗi"
+msgstr "This panel ran into an error"
+
 #: src/components/game-design/sections/DetailSection.jsx:19
 msgid "Parameter"
 msgstr "Parameter"
@@ -2278,7 +2294,7 @@ msgstr "Pending"
 msgid "Phạm vi xuất"
 msgstr "Export scope"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:46
+#: src/components/game-design/GameDesignReportsPanel.jsx:47
 msgid "Phạm vi: <0>{count}</0> card."
 msgstr "Scope: <0>{count}</0> cards."
 
@@ -2362,7 +2378,7 @@ msgid "Prerequisites"
 msgstr "Prerequisites"
 
 #: src/components/game-design/DevHandoffPanel.jsx:62
-#: src/components/game-design/GameDesignReportsPanel.jsx:47
+#: src/components/game-design/GameDesignReportsPanel.jsx:48
 msgid "Preview Markdown"
 msgstr "Preview Markdown"
 
@@ -2444,7 +2460,7 @@ msgstr "Reference"
 msgid "Rejected"
 msgstr "Rejected"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:39
+#: src/components/game-design/GameDesignReportsPanel.jsx:40
 msgid "Report Center"
 msgstr "Report Center"
 
@@ -2516,7 +2532,7 @@ msgid "Sáng/tối"
 msgstr "Light/dark"
 
 #: src/components/game-design/DevHandoffPanel.jsx:63
-#: src/components/game-design/GameDesignReportsPanel.jsx:48
+#: src/components/game-design/GameDesignReportsPanel.jsx:49
 msgid "Sao chép Markdown"
 msgstr "Copy Markdown"
 
@@ -3242,7 +3258,7 @@ msgid "Xuất JSON"
 msgstr "Export JSON"
 
 #: src/components/game-design/DevHandoffPanel.jsx:63
-#: src/components/game-design/GameDesignReportsPanel.jsx:48
+#: src/components/game-design/GameDesignReportsPanel.jsx:49
 msgid "Xuất Markdown"
 msgstr "Export Markdown"
 
@@ -3254,7 +3270,7 @@ msgstr "Export MD"
 msgid "Xuất PNG"
 msgstr "Export PNG"
 
-#: src/components/game-design/GameDesignReportsPanel.jsx:40
+#: src/components/game-design/GameDesignReportsPanel.jsx:41
 msgid "Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <0>{version}</0>"
 msgstr "Export purpose-built documents from the data on the board. Version: <0>{version}</0>"
 
