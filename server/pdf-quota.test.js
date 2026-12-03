@@ -111,14 +111,14 @@ test("thẻ bị xoá thì file thành mồ côi, thẻ quay lại thì file h�
     { fileId: "ctrl-z-lai.pdf", orphanedAt: new Date(1000) }
   ];
   const referenced = new Set(["con-dung.pdf", "ctrl-z-lai.pdf"]);
-  const plan = planRefSync(docs, referenced, 5000);
+  const plan = planRefSync(docs, referenced);
   assert.deepEqual(plan.orphan, ["vua-xoa.pdf"]);
   assert.deepEqual(plan.revive, ["ctrl-z-lai.pdf"]);
 });
 
 test("file đang mồ côi mà vẫn không ai dùng thì không bị đánh dấu lại", () => {
   const docs = [{ fileId: "x.pdf", orphanedAt: new Date(1000) }];
-  const plan = planRefSync(docs, new Set(), 999_999);
+  const plan = planRefSync(docs, new Set());
   // Đánh dấu lại là dời mốc chờ về hiện tại, và file sẽ không bao giờ tới lượt
   // dọn — mỗi vòng reconcile lại đẩy hạn của nó ra xa thêm 24 giờ.
   assert.deepEqual(plan.orphan, []);

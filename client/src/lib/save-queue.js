@@ -832,7 +832,7 @@ export function createSaveQueue({
     if (autoRetry && !retryTimer) armRetry();
   }
 
-  return { saveNow, saveDebounced, cancelTimer, rebaseQueued, deferRemote, discardQueued, setAutoRetry };
+  return { saveNow, saveDebounced, rebaseQueued, deferRemote, discardQueued, setAutoRetry };
 }
 
 // Lỗi lưu (không phải 409) thuộc loại nào (R5-1):

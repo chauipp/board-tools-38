@@ -9,7 +9,7 @@ import { arrangeLockedTrees } from "./locked-tree.js";
 // thẻ trong ?card= sau khi tải xong, và xếp lại các cây khoá khi kích thước thẻ
 // đổi. Trước nằm trong IdeaMap.jsx.
 export function useBoardSync({
-  store, board, boardId, boardRef, roleRef, workspace, inspector, view, viewRef, setView, viewportSize, frameCardSize, saveNow, setSaveError, setSelectedIds, setFlashId, setSnapshots, setSnapshotsLoading, snapshotsOpen, pendingJumpRef, workspaceCameraRef, zoomToNodes
+  store, board, boardId, boardRef, roleRef, workspace, inspector, view, viewRef, setView, viewportSize, frameCardSize, saveNow, setSelectedIds, setFlashId, setSnapshots, setSnapshotsLoading, snapshotsOpen, pendingJumpRef, workspaceCameraRef, zoomToNodes
 }) {
 
   useLayoutEffect(() => {

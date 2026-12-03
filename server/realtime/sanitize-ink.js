@@ -37,7 +37,7 @@ export const LIVE_INK_KINDS = new Set(["pen", ...SHAPE_KINDS, "text"]);
 // đầu mũi tên hiện thành nêm tô đặc lúc peer kéo rồi biến mất khi board:update
 // về — nhấp nháy không giải thích được.
 export const LIVE_INK_FILLABLE_KINDS = new Set(SHAPE_CLOSED);
-export const LIVE_INK_BOX_NUMBERS = 4;
+const LIVE_INK_BOX_NUMBERS = 4;
 // Hình có dạng ĐỈNH THẬT thì pts dài hơn 4 số. Hộp bao chỉ tả được hình "chuẩn"
 // (tam giác cân, chữ nhật thẳng trục), mà hình nhận ra từ nét vẽ tay — hoặc hình
 // vừa bị kéo tay cầm đỉnh — thì đủ loại: tam giác vuông/tù/bè, hình bình hành,

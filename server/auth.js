@@ -170,7 +170,7 @@ export async function verifyGoogleIdToken(idToken) {
 
 const PASSWORD_KEYLEN = 64;
 const USERNAME_RE = /^[a-z0-9._-]{3,64}$/;
-export const PASSWORD_LOCAL_DOMAIN = "password.local";
+const PASSWORD_LOCAL_DOMAIN = "password.local";
 
 function parsePasswordAccountsRaw(raw) {
   const accounts = [];

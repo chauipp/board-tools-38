@@ -13,7 +13,7 @@ import { useBoard } from "../../lib/board-context.js";
 // trình sửa badge, trình sửa màu, menu dây, bình luận. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardPopovers({ addComment, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
-  const { store, selection, camera } = useBoard();
+  const { store, selection } = useBoard();
   const { board } = store;
   const { selectedGroupIds, selectedIds, setSelectedIds } = selection;
   const { t } = useLingui();

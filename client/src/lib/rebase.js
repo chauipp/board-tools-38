@@ -82,16 +82,6 @@ export function diffBoard(base, next) {
   return { collections, scalars };
 }
 
-// Có thay đổi nào để đắp lên không. Không có thì không cần lưu lại lần nữa.
-export function isEmptyDelta(delta) {
-  if (Object.keys(delta.scalars).length) return false;
-  for (const { key } of COLLECTIONS) {
-    const d = delta.collections[key];
-    if (d.removed.length || d.added.length || d.changed.length) return false;
-  }
-  return true;
-}
-
 function maxId(list) {
   let m = 0;
   for (const o of list) if (o && Number.isFinite(o.id) && o.id > m) m = o.id;

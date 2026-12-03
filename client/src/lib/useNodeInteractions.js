@@ -15,7 +15,7 @@ import { useLingui } from "@lingui/react/macro";
 // màu/hình/nét đứt/bậc, khoá, yêu thích, bình luận. Trước nằm trong IdeaMap.jsx.
 // Những hàm IdeaMap khai báo sau hook gắn qua bind() mỗi lượt render.
 export function useNodeInteractions({
-  store, board, user, camera, view, setView, viewRef, viewportRef, cardDragClickGuardRef, cardLevelPref, editingId, setEditingId, frameCardSize, layoutOwners, linkMode, pendingSource, setPendingSource, toggleEdge, recordHistory, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, setBoard, setColorMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, spacePanRef
+  store, board, user, view, setView, viewRef, viewportRef, cardDragClickGuardRef, cardLevelPref, editingId, setEditingId, frameCardSize, layoutOwners, linkMode, pendingSource, setPendingSource, toggleEdge, recordHistory, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, setBoard, setColorMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, spacePanRef
 }) {
   const depsRef = useRef({});
   // Trước là `user.name` tính sau nhánh `if (!board) return`; ở đây hook chạy cả

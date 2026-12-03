@@ -11,7 +11,7 @@ import InviteModal from "../../components/InviteModal.jsx";
 import BoardList from "../../pages/BoardList.jsx";
 import CommentsPopover from "../../components/board/CommentsPopover.jsx";
 import AuthGate from "../../components/AuthGate.jsx";
-import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
+import BoardSnapshotsPanel from "../../components/game-design/BoardSnapshotsPanel.jsx";
 import Calculator from "../../pages/Calculator.jsx";
 import LoginGate from "../../components/LoginGate.jsx";
 import CaptureOverlay from "../../components/board/CaptureOverlay.jsx";

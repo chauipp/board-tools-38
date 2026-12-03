@@ -1,4 +1,4 @@
-import { useRef, useCallback } from "react";
+import { useCallback } from "react";
 import { useFollow } from "./useFollow.js";
 import { panForCenter } from "./minimap.js";
 import { startDrag } from "./drag-session.js";
@@ -10,9 +10,8 @@ import { itemsBounds } from "./selection-box.js";
 // thẻ/khung/người khác, bấm minimap, lia bằng chuột phải hoặc Space, và đổi toạ
 // độ màn hình ↔ canvas. Trước nằm trong IdeaMap.jsx (task 2.5 để lại).
 export function useCameraControls({
-  store, board, boardRef, camera, view, setView, viewRef, viewportRef, frameCardSize, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, setSelectedIds, setBoard, setFlashId, setIsPanning, setSpotlightPeerId, suppressContextMenuRef, undo, socket, sendFollow, viewportSize
+  board, boardRef, view, setView, viewRef, viewportRef, frameCardSize, selectedIds, selectedGroupIds, selectedDrawingIds, setSelectedIds, setFlashId, setIsPanning, setSpotlightPeerId, suppressContextMenuRef, socket, sendFollow, viewportSize
 }) {
-  const depsRef = useRef({});
 
   // Đường ghi camera dành RIÊNG cho vòng bám khi ghim màn hình. Cố ý không đi
   // qua setCamera: setCamera là "người dùng chủ động đổi camera" nên nó huỷ
@@ -188,7 +187,6 @@ export function useCameraControls({
   }
 
   return {
-    followingId, pendingId, followError, watcherCount, follow, stopFollow, setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, toCanvasPoint, eventToCanvas,
-    bind: (d) => { depsRef.current = d; }
+    followingId, pendingId, followError, watcherCount, follow, stopFollow, setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, toCanvasPoint, eventToCanvas
   };
 }

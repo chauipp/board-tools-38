@@ -8,7 +8,7 @@ const LASER_SEND_MS = 40;
 
 // Khoá của vệt do CHÍNH MÌNH vẽ. Vệt của người khác lấy khoá là socketId, mà
 // socketId do server cấp và không bao giờ là chuỗi này.
-export const SELF_KEY = "self";
+const SELF_KEY = "self";
 
 // QUAN TRỌNG — vì sao vệt laser KHÔNG nằm trong state của React.
 //
@@ -20,7 +20,7 @@ export const SELF_KEY = "self";
 //
 // Nên kho này là một object thường có đăng ký nghe. Chỉ LaserLayer nghe nó, nên
 // chỉ LaserLayer vẽ lại. IdeaMap không render thêm một lượt nào.
-export function createLaserStore() {
+function createLaserStore() {
   const trails = new Map();          // khoá -> { color, w, fade, pts: [{x, y, t}] }
   const listeners = new Set();
 
