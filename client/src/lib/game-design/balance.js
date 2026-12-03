@@ -76,8 +76,62 @@ export function normalizeGameDesignBalance(value, nodes) {
   };
 }
 
+// Số trong ô Balance: chấp nhận dấu phẩy thập phân kiểu Việt ("1,5") — ô nhập
+// là chữ tự do, người dùng gõ theo thói quen. Không đoán dấu phẩy hàng nghìn
+// ("1,000.5" → null). Ô trống → null, KHÔNG phải 0 (U-24).
+export function parseBalanceNumber(raw) {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const normalized = /^-?\d+,\d+$/.test(text) ? text.replace(",", ".") : text;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+// Giá trị của mọi key để thế vào công thức: chỉ số có công thức lấy KẾT QUẢ của
+// công thức đó (tính đệ quy), chỉ số thường lấy ô Giá trị. Key đang tính dở
+// (công thức nhắc lại chính nó, như `damage * 1.2`, hay một vòng lặp) lấy ô Giá
+// trị THÔ của nó — đúng nghĩa cũ "Giá trị là gốc, công thức tính từ gốc". Trước đây mọi nơi lấy thẳng ô Giá trị — với chỉ số công thức ô đó
+// trống, Number("") = 0, nên `dps * 60` ra 0 mà không báo gì (U-24).
+export function balanceVariables(metrics) {
+  const list = Array.isArray(metrics) ? metrics : [];
+  const byKey = new Map(list.filter((item) => item?.key).map((item) => [item.key, item]));
+  const done = new Map();
+  const visiting = new Set();
+  const vars = {};
+  function resolve(key) {
+    if (done.has(key)) return done.get(key);
+    const item = byKey.get(key);
+    if (!item) return undefined;
+    if (visiting.has(key)) return parseBalanceNumber(item.value) ?? undefined;
+    visiting.add(key);
+    let value;
+    if (item.formula) {
+      const proxy = new Proxy({}, { get: (_, name) => (typeof name === "string" ? resolve(name) : undefined) });
+      const result = evaluateBalanceFormula(item.formula, proxy);
+      value = result.error ? undefined : result.value;
+    } else {
+      value = parseBalanceNumber(item.value) ?? undefined;
+    }
+    visiting.delete(key);
+    done.set(key, value);
+    return value;
+  }
+  for (const key of byKey.keys()) vars[key] = resolve(key);
+  return vars;
+}
+
+// Kết quả hiển thị của một chỉ số, với `vars` từ balanceVariables: chỉ số có
+// công thức tính lại công thức (để có thông báo lỗi), trong đó chính key của nó
+// là ô Giá trị thô; chỉ số thường giữ nguyên chữ đã nhập ("" → null).
+export function balanceResult(metric, vars = {}) {
+  if (!metric?.formula) return { value: metric?.value === "" ? null : metric?.value ?? null, error: "" };
+  const own = metric.key ? { [metric.key]: parseBalanceNumber(metric.value) ?? undefined } : {};
+  return evaluateBalanceFormula(metric.formula, { ...vars, ...own });
+}
+
 export function balanceCurveTable(curve) {
-  const start = Number(curve?.start), end = Number(curve?.end), steps = Number(curve?.steps);
+  const start = parseBalanceNumber(curve?.start) ?? NaN, end = parseBalanceNumber(curve?.end) ?? NaN, steps = Number(curve?.steps);
   if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isInteger(steps) || steps < 2) return { rows: [], error: "Nhập điểm đầu, điểm cuối và ít nhất 2 mốc hợp lệ." };
   if (curve?.mode === "exponential" && (start <= 0 || end <= 0)) return { rows: [], error: "Curve mũ cần điểm đầu và điểm cuối lớn hơn 0." };
   const rows = Array.from({ length: steps }, (_, index) => {
@@ -123,10 +177,10 @@ export function evaluateBalanceFormula(formula, variables = {}) {
 
 export function balanceWarnings(metric, variables = {}) {
   const warnings = [];
-  const number = (value) => value === "" ? null : Number(value);
+  const number = (value) => parseBalanceNumber(value);
   const min = number(metric?.min), max = number(metric?.max);
   if (min !== null && max !== null && Number.isFinite(min) && Number.isFinite(max) && min > max) warnings.push("Tối thiểu đang lớn hơn tối đa.");
-  const calculated = metric?.formula ? evaluateBalanceFormula(metric.formula, variables) : { value: number(metric?.value), error: "" };
+  const calculated = metric?.formula ? balanceResult(metric, variables) : { value: number(metric?.value), error: "" };
   if (!calculated.error && Number.isFinite(calculated.value)) {
     if (min !== null && Number.isFinite(min) && calculated.value < min) warnings.push(`Kết quả thấp hơn tối thiểu (${min}).`);
     if (max !== null && Number.isFinite(max) && calculated.value > max) warnings.push(`Kết quả vượt tối đa (${max}).`);
@@ -138,8 +192,8 @@ export function balanceWarnings(metric, variables = {}) {
 
 export function balanceHealth(balance, nodes) {
   const metrics = normalizeGameDesignBalance(balance, nodes).metrics;
-  const vars = Object.fromEntries(metrics.map((item) => [item.key, item.value]));
-  const valueOf = (item) => Number(item.formula ? evaluateBalanceFormula(item.formula, vars).value : item.value);
+  const vars = balanceVariables(metrics);
+  const valueOf = (item) => vars[item.key] ?? NaN;
   const rates = metrics.filter((item) => item.unit === "%" || /_rate$/.test(item.key)).map(valueOf).filter(Number.isFinite);
   const warnings = [];
   if (rates.length >= 2) {

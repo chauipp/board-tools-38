@@ -1,7 +1,7 @@
 import { DESIGN_FIELD_LABELS, gameDesignType, isGameDesignRelation, relationDefinition } from "./types.js";
 import { hasGameDesignBrief, normalizeGameDesignBrief } from "./brief.js";
 import { hasGameDesignFlow, normalizeGameDesignFlow } from "./flow.js";
-import { balanceCurveTable, evaluateBalanceFormula, normalizeGameDesignBalance } from "./balance.js";
+import { balanceCurveTable, balanceResult, balanceVariables, normalizeGameDesignBalance } from "./balance.js";
 import { normalizeAcceptanceCriteria, normalizeGameDesignDetails, normalizeTechnicalNotes } from "./details.js";
 import { hasPlaytestSession, normalizePlaytestSession } from "./playtest.js";
 import { normalizeDecisionLog } from "./decisions.js";
@@ -89,9 +89,9 @@ export function gameDesignMarkdown(board, options = {}) {
   if (balance.metrics.length) {
     lines.push("## Balance Sheet", "");
     const nodeById = new Map((board.nodes || []).map((node) => [String(node.id), node]));
-    const vars = Object.fromEntries(balance.metrics.map((metric) => [metric.key, metric.value]));
+    const vars = balanceVariables(balance.metrics);
     balance.metrics.forEach((metric) => {
-      const calculated = metric.formula ? evaluateBalanceFormula(metric.formula, vars) : { value: metric.value, error: "" };
+      const calculated = balanceResult(metric, vars);
       const value = calculated.error ? `Lỗi: ${calculated.error}` : calculated.value;
       const extras = [
         metric.unit,

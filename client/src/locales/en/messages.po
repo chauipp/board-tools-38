@@ -64,7 +64,7 @@ msgstr "+ Invite"
 msgid "+ Tạo & nối"
 msgstr "+ Create & link"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:60
+#: src/components/game-design/GameDesignBalancePanel.jsx:61
 #: src/pages/Calculator.jsx:262
 msgid "+ Thêm chỉ số"
 msgstr "+ Add stat"
@@ -73,7 +73,7 @@ msgstr "+ Add stat"
 msgid "+ Thêm giai đoạn"
 msgstr "+ Add stage"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:58
+#: src/components/game-design/GameDesignBalancePanel.jsx:59
 msgid "+ Thêm progression curve"
 msgstr "+ Add progression curve"
 
@@ -193,11 +193,11 @@ msgstr "Level 5 — note"
 msgid "Bạc hà"
 msgstr "Mint"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:38
+#: src/components/game-design/GameDesignBalancePanel.jsx:39
 msgid "Balance & progression"
 msgstr "Balance & progression"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:40
+#: src/components/game-design/GameDesignBalancePanel.jsx:41
 msgid "Balance health"
 msgstr "Balance health"
 
@@ -205,7 +205,7 @@ msgstr "Balance health"
 msgid "Balance links"
 msgstr "Balance links"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:38
+#: src/components/game-design/GameDesignBalancePanel.jsx:39
 msgid "Balance sheet"
 msgstr "Balance sheet"
 
@@ -504,7 +504,7 @@ msgid "Chỉ số"
 msgstr "Stat"
 
 #. placeholder {0}: index + 1
-#: src/components/game-design/GameDesignBalancePanel.jsx:42
+#: src/components/game-design/GameDesignBalancePanel.jsx:43
 msgid "Chỉ số {0}"
 msgstr "Metric {0}"
 
@@ -590,7 +590,7 @@ msgstr "No cards to analyze yet."
 msgid "Chưa có chỉ số Balance liên kết với card này."
 msgstr "No Balance metrics are linked to this card yet."
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:51
+#: src/components/game-design/GameDesignBalancePanel.jsx:52
 msgid "Chưa có curve. Thêm một metric trước, rồi tạo curve để mô phỏng progression."
 msgstr "No curves yet. Add a metric first, then create a curve to simulate progression."
 
@@ -732,7 +732,7 @@ msgstr "Remaining — Build B"
 msgid "Concluded"
 msgstr "Concluded"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 msgid "Công thức"
 msgstr "Formula"
 
@@ -744,7 +744,7 @@ msgstr "Formulas accept only numbers, keys, + - * / and parentheses."
 msgid "Công thức không hợp lệ."
 msgstr "Invalid formula."
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:39
+#: src/components/game-design/GameDesignBalancePanel.jsx:40
 msgid "Công thức nhận số, key và + − × ÷. Ví dụ: <0>damage * 1.2</0>."
 msgstr "Formulas accept numbers, keys and + − × ÷. Example: <0>damage * 1.2</0>."
 
@@ -785,11 +785,11 @@ msgstr "Scrolling always zooms. Hold Shift to pan"
 msgid "Currency flow"
 msgstr "Currency flow"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:50
+#: src/components/game-design/GameDesignBalancePanel.jsx:51
 msgid "Curve level & economy"
 msgstr "Level & economy curves"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:52
+#: src/components/game-design/GameDesignBalancePanel.jsx:53
 msgid "Curve mới"
 msgstr "New curve"
 
@@ -958,11 +958,11 @@ msgstr "Dependency map"
 msgid "Dev"
 msgstr "Dev"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Điểm cuối"
 msgstr "End"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Điểm đầu"
 msgstr "Start"
 
@@ -1016,7 +1016,7 @@ msgstr "Toggle light/dark theme"
 msgid "Đơn sắc"
 msgstr "Monochrome"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 #: src/components/game-design/sections/DetailSection.jsx:25
 msgid "Đơn vị"
 msgstr "Unit"
@@ -1148,7 +1148,7 @@ msgstr "Examples"
 msgid "Experience"
 msgstr "Experience"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Exponential"
 msgstr "Exponential"
 
@@ -1247,7 +1247,7 @@ msgstr "Cost / point"
 msgid "Giả thuyết"
 msgstr "Hypothesis"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 msgid "Giá trị"
 msgstr "Value"
 
@@ -1280,7 +1280,7 @@ msgstr "Kraft paper"
 msgid "Giữ Ctrl/Cmd để chọn nhiều loại."
 msgstr "Hold Ctrl/Cmd to select multiple types."
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:48
+#: src/components/game-design/GameDesignBalancePanel.jsx:49
 #: src/components/game-design/GameDesignFlowPanel.jsx:25
 #: src/components/game-design/sections/RelatedCards.jsx:11
 msgid "Giữ Ctrl/Cmd để chọn nhiều thẻ."
@@ -1476,14 +1476,14 @@ msgstr "Previous result (Shift+Enter)"
 msgid "Kết quả vượt tối đa ({max})."
 msgstr "Result exceeds the maximum ({max})."
 
-#. placeholder {0}: result.value ?? "—"
+#. placeholder {0}: typeof result.value === "number" ? Number(result.value.toFixed(4)) : result.value ?? "—"
 #. placeholder {1}: item.unit
-#: src/components/game-design/GameDesignBalancePanel.jsx:46
+#: src/components/game-design/GameDesignBalancePanel.jsx:47
 msgid "Kết quả: {0} {1}"
 msgstr "Result: {0} {1}"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:43
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:44
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 msgid "Key công thức"
 msgstr "Formula key"
 
@@ -1659,7 +1659,7 @@ msgstr "Frame"
 msgid "Khung mới"
 msgstr "New frame"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Kiểu"
 msgstr "Mode"
 
@@ -1704,7 +1704,7 @@ msgstr "Pan"
 msgid "Liên kết"
 msgstr "Links"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Linear"
 msgstr "Linear"
 
@@ -1754,7 +1754,7 @@ msgstr "Square grid"
 msgid "Lưu"
 msgstr "Save"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:60
+#: src/components/game-design/GameDesignBalancePanel.jsx:61
 msgid "Lưu Balance sheet"
 msgstr "Save Balance sheet"
 
@@ -1826,7 +1826,7 @@ msgstr "Mechanics catalogue"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:54
+#: src/components/game-design/GameDesignBalancePanel.jsx:55
 msgid "Metric"
 msgstr "Metric"
 
@@ -1885,7 +1885,7 @@ msgstr "Short description"
 msgid "Mở: {0}"
 msgstr "Open: {0}"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:56
+#: src/components/game-design/GameDesignBalancePanel.jsx:57
 msgid "Mốc"
 msgstr "Step"
 
@@ -2260,7 +2260,7 @@ msgstr "Problems found"
 msgid "Progression Map"
 msgstr "Progression Map"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:50
+#: src/components/game-design/GameDesignBalancePanel.jsx:51
 msgid "Progression simulator"
 msgstr "Progression simulator"
 
@@ -2419,7 +2419,7 @@ msgstr "Snapshots"
 msgid "Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng liên quan đến game."
 msgstr "A free-form mind map: drag and drop, link relationships, assign tags and statuses, filter and search — manage every idea about the game."
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:55
+#: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Số mốc"
 msgstr "Steps"
 
@@ -2468,7 +2468,7 @@ msgstr "Triangle"
 msgid "Tạo"
 msgstr "Create"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:50
+#: src/components/game-design/GameDesignBalancePanel.jsx:51
 msgid "Tạo bảng tăng trưởng theo level, wave hoặc mốc economy. Curve được lưu cùng Balance sheet."
 msgstr "Build a growth table by level, wave or economy step. Curves are saved with the Balance sheet."
 
@@ -2526,7 +2526,7 @@ msgstr "Technical notes for dev"
 msgid "Template mechanic, quest, skill và tiêu chí giao dev."
 msgstr "Templates for mechanics, quests, skills and dev handoff criteria."
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:41
+#: src/components/game-design/GameDesignBalancePanel.jsx:42
 msgid "Template nhanh"
 msgstr "Quick templates"
 
@@ -2542,12 +2542,12 @@ msgstr "Name for the new board"
 msgid "Tên bước"
 msgstr "Step name"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:44
 #: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 msgid "Tên chỉ số"
 msgstr "Metric name"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:53
+#: src/components/game-design/GameDesignBalancePanel.jsx:54
 msgid "Tên curve"
 msgstr "Curve name"
 
@@ -2603,7 +2603,7 @@ msgstr "Replaces"
 #. placeholder {0}: item.id
 #. placeholder {0}: node.id
 #: src/components/game-design/DecisionTimelinePanel.jsx:27
-#: src/components/game-design/GameDesignBalancePanel.jsx:48
+#: src/components/game-design/GameDesignBalancePanel.jsx:49
 #: src/components/game-design/GameDesignFlowPanel.jsx:23
 #: src/components/game-design/PlaytestComparisonPanel.jsx:17
 #: src/components/game-design/sections/RelatedCards.jsx:9
@@ -2620,7 +2620,7 @@ msgstr "Card {id}"
 msgid "Thẻ gốc"
 msgstr "Root card"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:48
+#: src/components/game-design/GameDesignBalancePanel.jsx:49
 #: src/components/game-design/GameDesignFlowPanel.jsx:21
 #: src/components/game-design/sections/FollowUpSection.jsx:43
 #: src/components/game-design/sections/PostLaunchReviewSection.jsx:48
@@ -2770,12 +2770,12 @@ msgstr "Filled"
 msgid "Tối"
 msgstr "Dark"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 #: src/components/game-design/sections/DetailSection.jsx:24
 msgid "Tối đa"
 msgstr "Maximum"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:45
+#: src/components/game-design/GameDesignBalancePanel.jsx:46
 #: src/components/game-design/sections/DetailSection.jsx:23
 msgid "Tối thiểu"
 msgstr "Minimum"
@@ -3011,8 +3011,8 @@ msgstr "Tidy up"
 msgid "Xoá"
 msgstr "Delete"
 
-#: src/components/game-design/GameDesignBalancePanel.jsx:42
-#: src/components/game-design/GameDesignBalancePanel.jsx:52
+#: src/components/game-design/GameDesignBalancePanel.jsx:43
+#: src/components/game-design/GameDesignBalancePanel.jsx:53
 #: src/components/game-design/GameDesignBriefPanel.jsx:59
 #: src/components/game-design/GameDesignFlowPanel.jsx:44
 #: src/components/game-design/sections/ListEditor.jsx:65

@@ -406,3 +406,27 @@ test("U-1: brief và flow chuẩn hoá không vượt trần server", async () =
   for (const key of ["title", "action", "note"]) assert.equal(flow.playerLoop[0][key].length, F.text, key);
   for (const key of ["title", "objective"]) assert.equal(flow.progressionMap[0][key].length, F.text, key);
 });
+
+// U-24: công thức dùng một chỉ số cũng là công thức phải lấy KẾT QUẢ của nó,
+// không phải ô "Giá trị" (đang trống → Number("") = 0, ra 0 mà không báo gì);
+// số thập phân viết dấu phẩy ("1,5") phải được nhận.
+test("U-24: balanceVariables tính chuỗi công thức và nhận dấu phẩy thập phân", async () => {
+  const { balanceVariables, parseBalanceNumber } = await import("./game-design/balance.js");
+  const m = (key, value, formula = "") => ({ id: key, key, name: key, value, min: "", max: "", unit: "", formula, cardIds: [] });
+  const metrics = [m("damage", "10"), m("cooldown", "4"), m("dps", "", "damage / cooldown"), m("dpm", "", "dps * 60"), m("crit", "1,5"), m("burst", "", "dps * crit"), m("empty", "")];
+  const vars = balanceVariables(metrics);
+  assert.equal(vars.dps, 2.5);
+  assert.equal(evaluateBalanceFormula("dps * 60", vars).value, 150);
+  assert.equal(vars.dpm, 150);
+  assert.equal(vars.crit, 1.5);
+  assert.equal(vars.burst, 3.75);
+  assert.equal(evaluateBalanceFormula("empty + 1", vars).error, "Chưa có giá trị cho empty.", "ô trống không được tính là 0");
+  // Vòng lặp: không treo, không ra số.
+  const loop = balanceVariables([m("a", "", "b + 1"), m("b", "", "a * 2")]);
+  assert.equal(Number.isFinite(loop.a), false);
+  assert.equal(parseBalanceNumber("1,5"), 1.5);
+  assert.equal(parseBalanceNumber(" 2.25 "), 2.25);
+  assert.equal(parseBalanceNumber(""), null);
+  assert.equal(parseBalanceNumber("1,000.5"), null, "dấu phẩy hàng nghìn không đoán");
+  assert.deepEqual(balanceWarnings({ ...m("x", "1,5"), max: "1" }, {}), ["Kết quả vượt tối đa (1)."]);
+});
