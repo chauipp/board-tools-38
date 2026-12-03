@@ -2,7 +2,7 @@ import { Router } from "express";
 import { Board, BoardSnapshot } from "../models.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
-import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
+import { resolveGameDesignFields, validateBoardPayload, withNormalizedFlow } from "../board-payload.js";
 import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { forgetBoardState } from "../realtime/board-state-cache.js";
@@ -83,10 +83,7 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
   const snapshot = await BoardSnapshot.findOne({ _id: req.params.snapshotId, boardId: found.board._id }).lean();
   if (!snapshot) return res.status(404).json({ error: "snapshot_not_found" });
 
-  const source = snapshot.board;
-  const normalized = Object.prototype.hasOwnProperty.call(source, "gameDesignFlow")
-    ? { ...source, gameDesignFlow: normalizeGameDesignFlow(source.gameDesignFlow) }
-    : source;
+  const normalized = withNormalizedFlow(snapshot.board);
   const invalid = validateBoardPayload(normalized);
   if (invalid) return res.status(409).json({ error: "invalid_snapshot", detail: invalid });
   const gameDesign = resolveGameDesignFields(normalized, found.board);
