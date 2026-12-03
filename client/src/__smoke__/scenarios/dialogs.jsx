@@ -13,6 +13,7 @@ import CommentsPopover from "../../components/board/CommentsPopover.jsx";
 import AuthGate from "../../components/AuthGate.jsx";
 import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
 import Calculator from "../../pages/Calculator.jsx";
+import LoginGate from "../../components/LoginGate.jsx";
 import { AuthProvider } from "../../context/AuthContext.jsx";
 
 const withI18n = (el) => <I18nProvider i18n={i18n}>{el}</I18nProvider>;
@@ -220,5 +221,46 @@ export async function run(log) {
     globalThis.fetch = fetchBeforeCalc;
   }
   log("U-25: Ctrl+Z trong ô của Calculator lùi phần vừa gõ của ô đó");
+
+  // P3 đăng nhập: (1) script Google bị chặn / mất mạng thì KHÔNG được hiện
+  // "Đăng nhập thất bại" ngay khi mở trang — người dùng chưa làm gì, và đăng
+  // nhập bằng mật khẩu vẫn dùng được; (2) đang chờ server sau khi chọn tài khoản
+  // Google thì phải có trạng thái đang đăng nhập.
+  const fetchBeforeLogin = globalThis.fetch;
+  let releaseGoogle;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).includes("/api/auth/me")) return { ok: false, status: 401, json: async () => ({}) };
+    if (String(url).includes("/api/auth/google")) { await new Promise((r) => { releaseGoogle = r; }); return { ok: false, status: 500, json: async () => ({}) }; }
+    return fetchBeforeLogin(url, opts);
+  };
+  try {
+    document.querySelectorAll('script[src*="accounts.google.com/gsi"]').forEach((el) => el.remove());
+    delete window.google;
+    const login = await mount(<AuthProvider><LoginGate /></AuthProvider>);
+    await act(async () => { await wait(20); });
+    await act(async () => { document.querySelector('script[src*="accounts.google.com/gsi"]')?.dispatchEvent(new window.Event("error")); await wait(20); });
+    const t1 = login.host.textContent;
+    log(`đăng nhập: script Google không tải được: ${t1.includes("Đăng nhập thất bại") ? "HIỆN 'Đăng nhập thất bại' ngay" : "không báo thất bại"} · ${t1.includes("mật khẩu") ? "vẫn mời dùng mật khẩu" : "?"}`);
+    if (t1.includes("Đăng nhập thất bại")) throw new Error("script Google không tải được mà hiện 'Đăng nhập thất bại' khi người dùng chưa làm gì");
+    if (!t1.includes("Không tải được đăng nhập Google")) throw new Error("script Google không tải được mà không nói gì về nút Google");
+    await login.done();
+
+    let googleCallback = null;
+    window.google = { accounts: { id: { initialize: ({ callback }) => { googleCallback = callback; }, renderButton: () => {} } } };
+    const login2 = await mount(<AuthProvider><LoginGate /></AuthProvider>);
+    await act(async () => { await wait(20); });
+    if (!googleCallback) throw new Error("LoginGate không khởi tạo Google Sign-In (kiểm sai chỗ)");
+    let pending;
+    await act(async () => { pending = googleCallback({ credential: "x.eyJlbWFpbCI6ImFAYi5jIn0.y" }); await wait(20); });
+    const busy = login2.host.textContent.includes("Đang đăng nhập");
+    log(`đăng nhập Google, đang chờ server: ${busy ? "có trạng thái đang đăng nhập" : "KHÔNG có trạng thái nào"}`);
+    await act(async () => { releaseGoogle?.(); await pending; await wait(20); });
+    if (!busy) throw new Error("đang chờ server sau khi chọn tài khoản Google mà không có trạng thái đang đăng nhập");
+    await login2.done();
+  } finally {
+    globalThis.fetch = fetchBeforeLogin;
+    delete window.google;
+  }
+  log("đăng nhập: Google không tải được thì không báo thất bại; chờ server thì hiện đang đăng nhập");
   return true;
 }

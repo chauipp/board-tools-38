@@ -834,7 +834,8 @@ msgstr "Active"
 msgid "Đang bị chặn"
 msgstr "Blocked"
 
-#: src/components/LoginGate.jsx:145
+#: src/components/LoginGate.jsx:123
+#: src/components/LoginGate.jsx:161
 msgid "Đang đăng nhập…"
 msgstr "Signing in…"
 
@@ -855,15 +856,15 @@ msgstr "Saving your layout…"
 msgid "Đang lưu…"
 msgstr "Saving…"
 
-#: src/components/LoginGate.jsx:145
+#: src/components/LoginGate.jsx:161
 msgid "Đăng nhập"
 msgstr "Sign in"
 
-#: src/components/LoginGate.jsx:105
+#: src/components/LoginGate.jsx:115
 msgid "Đăng nhập để tiếp tục."
 msgstr "Sign in to continue."
 
-#: src/components/LoginGate.jsx:169
+#: src/components/LoginGate.jsx:185
 msgid "Đăng nhập thất bại, thử lại."
 msgstr "Sign-in failed, try again."
 
@@ -1347,7 +1348,7 @@ msgstr "Trapezoid"
 msgid "Hình thoi"
 msgstr "Diamond"
 
-#: src/components/LoginGate.jsx:110
+#: src/components/LoginGate.jsx:126
 msgid "hoặc"
 msgstr "or"
 
@@ -1604,6 +1605,10 @@ msgstr "No tag"
 msgid "Không sao chép được — dùng Xuất Markdown"
 msgstr "Could not copy — use Export Markdown"
 
+#: src/components/LoginGate.jsx:120
+msgid "Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu."
+msgstr "Google sign-in could not be loaded. You can still sign in with your username and password."
+
 #: src/components/game-design/BoardSnapshotsPanel.jsx:52
 msgid "Không tải được danh sách snapshot. Đóng rồi mở lại panel để thử lại."
 msgstr "Could not load the snapshot list. Close and reopen the panel to try again."
@@ -1787,7 +1792,7 @@ msgstr "Rationale"
 msgid "Mặc định"
 msgstr "Default"
 
-#: src/components/LoginGate.jsx:132
+#: src/components/LoginGate.jsx:148
 msgid "Mật khẩu"
 msgstr "Password"
 
@@ -2368,7 +2373,7 @@ msgstr "Design sandbox"
 msgid "Sạch"
 msgstr "Clean"
 
-#: src/components/LoginGate.jsx:159
+#: src/components/LoginGate.jsx:175
 msgid "Sai tên đăng nhập hoặc mật khẩu."
 msgstr "Incorrect username or password."
 
@@ -2453,7 +2458,7 @@ msgstr "Sunset"
 msgid "Tải JSON"
 msgstr "Download JSON"
 
-#: src/components/LoginGate.jsx:151
+#: src/components/LoginGate.jsx:167
 msgid "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgstr "The account {rejectedEmail} does not have access yet."
 
@@ -2461,7 +2466,7 @@ msgstr "The account {rejectedEmail} does not have access yet."
 msgid "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 msgstr "Account changed — reload the page to sync"
 
-#: src/components/LoginGate.jsx:153
+#: src/components/LoginGate.jsx:169
 msgid "Tài khoản này chưa được cấp quyền truy cập."
 msgstr "This account does not have access yet."
 
@@ -2556,7 +2561,7 @@ msgstr "Metric name"
 msgid "Tên curve"
 msgstr "Curve name"
 
-#: src/components/LoginGate.jsx:116
+#: src/components/LoginGate.jsx:132
 msgid "Tên đăng nhập"
 msgstr "Username"
 
@@ -2738,7 +2743,7 @@ msgstr "Zoom out"
 msgid "Thu phóng"
 msgstr "Zoom"
 
-#: src/components/LoginGate.jsx:164
+#: src/components/LoginGate.jsx:180
 msgid "Thử sai quá nhiều lần, đợi vài phút rồi thử lại."
 msgstr "Too many failed attempts. Wait a few minutes and try again."
 
@@ -3103,7 +3108,7 @@ msgstr "Export PNG"
 msgid "Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên board. Version: <0>{version}</0>"
 msgstr "Export purpose-built documents from the data on the board. Version: <0>{version}</0>"
 
-#: src/components/LoginGate.jsx:102
+#: src/components/LoginGate.jsx:112
 #: src/pages/Home.jsx:17
 msgid "Xưởng Game Của Tôi"
 msgstr "My Game Workshop"
