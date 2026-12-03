@@ -157,7 +157,7 @@ export function useCameraControls({
     startDrag(e, { onMove, onEnd: onUp });
   }
 
-  // Chuột → toạ độ canvas. Bản sao của toCanvas trong useInk.js; không gom
+  // Chuột → toạ độ canvas. Bản sao của toCanvas trong ink-session.js; không gom
   // chung được vì ở đó nó nhận `view` qua ref của hook, còn ở đây board đã có
   // sẵn trong tầm tay.
   function clientToCanvas(clientX, clientY) {

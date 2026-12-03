@@ -185,7 +185,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   //
   // Ba nút cỡ chỉ hiện ở kiểu "theo độ rộng", không phải hiện rồi làm mờ: ở kiểu
   // "cả nét" thì bề rộng KHÔNG có tác dụng gì cả (cục tẩy ở đó là một cái que
-  // chỉ, xem ERASE_RADIUS trong useInk.js), nên để chúng nằm đó là mời người
+  // chỉ, xem ERASE_RADIUS trong ink-session.js), nên để chúng nằm đó là mời người
   // dùng chỉnh một thứ không đổi được gì.
   if (tool === "eraser") {
     const partMode = prefs.erase === ERASE_PART;

@@ -331,6 +331,14 @@ export function normalizeGameDesignFlow(flow) {
   };
 }
 
+// Bản sao của payload với gameDesignFlow đã chuẩn hoá, nếu payload có field
+// này; không có thì trả nguyên (thiếu field nghĩa là "không đổi phần này").
+export function withNormalizedFlow(source) {
+  return Object.prototype.hasOwnProperty.call(source, "gameDesignFlow")
+    ? { ...source, gameDesignFlow: normalizeGameDesignFlow(source.gameDesignFlow) }
+    : source;
+}
+
 // Client cũ không biết các field GD mới. Thiếu field vì vậy nghĩa là giữ lại,
 // còn `null` là yêu cầu xóa tường minh từ client mới.
 export function resolveGameDesignFields(body, current) {

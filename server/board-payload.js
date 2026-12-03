@@ -3,5 +3,6 @@
 export { BOARD_LIMITS, validateBoardPayload } from "./validation/board.js";
 export {
   normalizeGameDesignFlow,
-  resolveGameDesignFields
+  resolveGameDesignFields,
+  withNormalizedFlow
 } from "./validation/game-design.js";
