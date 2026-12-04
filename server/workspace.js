@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { Board, WorkspaceState } from "./models.js";
-import { getBoardRole } from "./auth.js";
+import { AUTH_FIELDS, boardRoleFor } from "./board-access.js";
 import { WORKSPACE_CAMERA_LIMITS, WORKSPACE_PANELS, WORKSPACE_TOGGLES } from "../shared/workspace-fields.js";
 
 const toggles = WORKSPACE_TOGGLES;
@@ -68,8 +68,9 @@ export function createWorkspaceRouter(models = { Board, WorkspaceState }) {
     // thứ tự nhận PATCH. Các user/board/profile khác nhau không chặn nhau.
     const previous = pending.get(queueKey) || Promise.resolve();
     const operation = previous.then(async () => {
-      const board = await models.Board.findById(id).select("ownerEmail members");
-      if (!board || !getBoardRole(board, email)) return res.status(404).json({ error: "not_found" });
+      const found = await boardRoleFor(id, email, { projection: AUTH_FIELDS, BoardModel: models.Board });
+      if (!found) return res.status(404).json({ error: "not_found" });
+      const { board } = found;
       const workspaceKey = { email, boardId: board._id, profile };
       if (req.method === "GET") return res.json(response(await models.WorkspaceState.findOne(workspaceKey)));
       if (req.method === "DELETE") {

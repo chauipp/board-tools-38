@@ -8,13 +8,13 @@ import { useLingui } from "@lingui/react/macro";
 // Phần riêng của board game-design: thêm/sửa/nhân bản thẻ GD và thẻ liên quan,
 // lưu brief/flow/balance, phân tích dependency; cùng hai lối xuất Markdown và
 // JSON có phiên bản (dùng cho cả board ý tưởng). Trước nằm trong IdeaMap.jsx.
-// toCanvasPoint gắn qua bind() mỗi lượt render.
+// clientToCanvas gắn qua bind() mỗi lượt render.
 export function useGameDesignBoard({
   store, board, boardRef, role, view, boardName, frameCardSize, viewportRef, setDesignEditId
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
-  const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
+  const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
   // Dependency chỉ là một lớp thông tin dẫn đường trên canvas: giữ phân tích
   // thuần theo snapshot board để card, dây và dock luôn nói cùng một sự thật.
@@ -26,7 +26,7 @@ export function useGameDesignBoard({
   function addGameDesignCard(type = "mechanic") {
     if (board.kind !== "game-design" || role === "viewer") return;
     const rect = viewportRef.current.getBoundingClientRect();
-    const p = toCanvasPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const p = clientToCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2);
     const node = createGameDesignNode(board.nextNodeId, p.x - CARD_W / 2, p.y - 55, type);
     const next = { ...board, nodes: [...board.nodes, node], nextNodeId: node.id + 1 };
     store.commit(next, { from: board }); setDesignEditId(node.id);

@@ -5,6 +5,8 @@ import { rafThrottle } from "./raf-throttle.js";
 import { startDrag } from "./drag-session.js";
 import { toggleId } from "./selection.js";
 import { MIN_GROUP_W, EMPTY_ARRAY, EMPTY_SET, MIN_GROUP_H } from "./board-constants.js";
+import { edgesWithoutEndpoints } from "./board-items.js";
+import { isPanGesture } from "./input-targets.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Khung (nhóm) trên bảng: tô khung mới, gom thẻ đang chọn vào khung, kéo khung
@@ -21,7 +23,7 @@ export function useGroupInteractions({
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
   const startLockedTreeSwap = (...a) => depsRef.current.startLockedTreeSwap(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
-  const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
+  const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
   const [placeDraft, setPlaceDraft] = useState(null); // khung đang tô: {x,y,w,h}
   const [editingGroupTitleId, setEditingGroupTitleId] = useState(null);
@@ -50,13 +52,13 @@ export function useGroupInteractions({
 
   function startPlaceGroup(e) {
     e.preventDefault();
-    const a = toCanvasPoint(e.clientX, e.clientY);
+    const a = clientToCanvas(e.clientX, e.clientY);
     let last = null;
     // Chỉ việc VẼ khung nháp bị bóp theo khung hình; `last` cập nhật ở mọi nhịp
     // chuột nên lúc thả không mất vị trí cuối dù có cancel() lần vẽ còn treo.
     const paint = rafThrottle((rect) => setPlaceDraft(rect));
     function onMove(ev) {
-      const b = toCanvasPoint(ev.clientX, ev.clientY);
+      const b = clientToCanvas(ev.clientX, ev.clientY);
       last = {
         x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
         w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y)
@@ -99,8 +101,7 @@ export function useGroupInteractions({
   }
 
   function handleGroupMouseDown(e, groupId) {
-    if (e.button === 2) { e.stopPropagation(); startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { e.stopPropagation(); startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { e.stopPropagation(); startPan(e); return; }
     if (e.button !== 0) return;
     const group = board.groups.find((g) => g.id === groupId);
     if (!group) return;
@@ -217,10 +218,7 @@ export function useGroupInteractions({
     store.commit({
       ...board,
       groups: board.groups.filter((g) => g.id !== id),
-      edges: board.edges.filter((e) => !(
-        (e.from === id && (e.fromKind || "node") === "group") ||
-        (e.to === id && (e.toKind || "node") === "group")
-      ))
+      edges: edgesWithoutEndpoints(board.edges, { groupIds: new Set([id]) })
     });
     // Như deleteNode: khung đã xoá không được ở lại vùng chọn, không thì hoàn
     // tác xong nó hiện lại ở trạng thái đang chọn (P3 khung).

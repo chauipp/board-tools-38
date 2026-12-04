@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { edgesMatch } from "./board-geometry.js";
+import { edgesMatch, screenToCanvas } from "./board-geometry.js";
 import { startDrag } from "./drag-session.js";
 
 // Dây nối giữa thẻ/khung: chế độ nối (linkMode/pendingSource), kéo dây mới từ
@@ -42,8 +42,7 @@ export function useEdgeInteractions({
     const THRESHOLD = 5;
 
     function toCanvas(clientX, clientY) {
-      const view = viewRef.current;
-      return { x: (clientX - rect.left - view.panX) / view.scale, y: (clientY - rect.top - view.panY) / view.scale };
+      return screenToCanvas(clientX, clientY, rect, viewRef.current);
     }
     function targetAt(clientX, clientY) {
       const t = entityAtPoint(clientX, clientY);
@@ -84,8 +83,7 @@ export function useEdgeInteractions({
     const rect = viewportRef.current.getBoundingClientRect();
 
     function toCanvas(clientX, clientY) {
-      const view = viewRef.current;
-      return { x: (clientX - rect.left - view.panX) / view.scale, y: (clientY - rect.top - view.panY) / view.scale };
+      return screenToCanvas(clientX, clientY, rect, viewRef.current);
     }
     function targetAt(clientX, clientY) {
       const t = entityAtPoint(clientX, clientY);
@@ -122,8 +120,7 @@ export function useEdgeInteractions({
     const fixedId = end === "from" ? edge.to : edge.from;
 
     function toCanvas(clientX, clientY) {
-      const view = viewRef.current;
-      return { x: (clientX - rect.left - view.panX) / view.scale, y: (clientY - rect.top - view.panY) / view.scale };
+      return screenToCanvas(clientX, clientY, rect, viewRef.current);
     }
     function targetAt(clientX, clientY) {
       const t = entityAtPoint(clientX, clientY);

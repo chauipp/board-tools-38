@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { moveDrawing } from "./shape.js";
+import { isEditableTarget } from "./input-targets.js";
 
 // Phím tắt toàn cục của bảng (một listener keydown trên window) và nhích vùng
 // chọn bằng phím mũi tên — cả loạt nhích chỉ ghi lịch sử một lần. Trước nằm
@@ -23,8 +24,7 @@ export function useBoardKeyboard({
   const onKeyDownRef = useRef(null);
   useEffect(() => {
     onKeyDownRef.current = function onKeyDown(e) {
-      const tag = (e.target.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+      if (isEditableTarget(e.target)) return;
       const key = e.key.toLowerCase();
       // Đang trình chiếu: ←/→/Esc được ưu tiên, mọi phím tắt khác tạm tắt.
       if (presentIndex != null) {

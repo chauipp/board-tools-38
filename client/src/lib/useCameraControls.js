@@ -5,6 +5,7 @@ import { startDrag } from "./drag-session.js";
 import { MIN_SCALE, MAX_SCALE } from "./board-constants.js";
 import { computeZoom } from "./camera.js";
 import { itemsBounds } from "./selection-box.js";
+import { screenToCanvas } from "./board-geometry.js";
 
 // Các thao tác chỉ đổi camera: zoom bằng nút, vừa khung, nhảy tới
 // thẻ/khung/người khác, bấm minimap, lia bằng chuột phải hoặc Space, và đổi toạ
@@ -157,29 +158,14 @@ export function useCameraControls({
     startDrag(e, { onMove, onEnd: onUp });
   }
 
-  // Chuột → toạ độ canvas. Bản sao của toCanvas trong ink-session.js; không gom
-  // chung được vì ở đó nó nhận `view` qua ref của hook, còn ở đây board đã có
-  // sẵn trong tầm tay.
+  // Điểm trên bảng (toạ độ canvas) ứng với một điểm trên màn hình. Đọc camera
+  // qua viewRef chứ không phải `view` của lượt render: hàm này được gọi từ trong
+  // listener của một cú kéo dài vài giây, mà closure của listener giữ `view`
+  // của lượt render lúc ấn chuột — camera có thể đã đổi từ lúc đó.
+  //
+  // Trước có thêm `toCanvasPoint` giống hệt hàm này (CQ-21); giờ chỉ còn một.
   function clientToCanvas(clientX, clientY) {
-    const rect = viewportRef.current.getBoundingClientRect();
-    const view = viewRef.current;
-    return {
-      x: (clientX - rect.left - view.panX) / view.scale,
-      y: (clientY - rect.top - view.panY) / view.scale
-    };
-  }
-
-  // Điểm trên bảng (toạ độ canvas) ứng với một điểm trên màn hình. Đọc qua
-  // boardRef chứ không phải `board`: hàm này được gọi từ trong listener của một
-  // cú kéo dài vài giây, mà closure của listener giữ `board` của lượt render lúc
-  // mousedown — camera có thể đã đổi từ lúc đó.
-  function toCanvasPoint(clientX, clientY) {
-    const rect = viewportRef.current.getBoundingClientRect();
-    const view = viewRef.current;
-    return {
-      x: (clientX - rect.left - view.panX) / view.scale,
-      y: (clientY - rect.top - view.panY) / view.scale
-    };
+    return screenToCanvas(clientX, clientY, viewportRef.current.getBoundingClientRect(), viewRef.current);
   }
 
   function eventToCanvas(e) {
@@ -187,6 +173,6 @@ export function useCameraControls({
   }
 
   return {
-    followingId, pendingId, followError, watcherCount, follow, stopFollow, setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, toCanvasPoint, eventToCanvas
+    followingId, pendingId, followError, watcherCount, follow, stopFollow, setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, eventToCanvas
   };
 }

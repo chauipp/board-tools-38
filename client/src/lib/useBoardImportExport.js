@@ -4,6 +4,7 @@ import { CARD_W } from "./board-constants.js";
 import { normalizeGameDesignBoard } from "./normalize-board.js";
 import { parseBoardImport } from "./board-export.js";
 import { keepCounters } from "./rebase.js";
+import { newNode } from "./board-items.js";
 import { useLingui } from "@lingui/react/macro";
 import { BOARD_SNAPSHOT_LIMITS } from "../../../shared/board-snapshots.js";
 
@@ -71,15 +72,7 @@ export function useBoardImportExport({
     const gridH = rows * (estH + 24) - 24;
     const pos = gridLayout(items, { x: Math.round(cx - gridW / 2), y: Math.round(cy - gridH / 2) }, cols);
     let nextId = board.nextNodeId;
-    const newNodes = titles.map((title, i) => ({
-      id: nextId + i,
-      title,
-      desc: "",
-      tagId: null,
-      statusId: null,
-      x: pos.get(i).x,
-      y: pos.get(i).y
-    }));
+    const newNodes = titles.map((title, i) => newNode(nextId + i, title, pos.get(i).x, pos.get(i).y));
     store.commit({ ...board, nodes: [...board.nodes, ...newNodes], nextNodeId: nextId + titles.length });
     setCaptureOpen(false);
     setCaptureText("");

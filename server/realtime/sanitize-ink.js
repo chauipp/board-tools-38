@@ -3,20 +3,16 @@
 import { sanitizeLiveText, sanitizeLiveMoves } from "../live-text.js";
 import { SHAPE_KINDS, SHAPE_CLOSED, VERTEX_NUMBERS } from "../../shared/ink-kinds.js";
 import { LIVE_COORD_MAX } from "../../shared/live-limits.js";
+import { validPts, validColor, validStrokeWidth } from "./sanitize-stroke.js";
 
 // Gói live:ink mang ĐIỂM MỚI THÊM của một nét đang vẽ. Trần này để một client
 // lỗi (hoặc cố tình) không bơm được mảng khổng lồ rồi bắt server phát cho cả
 // phòng — cùng lý do với MAX_LIVE_GEOM_ITEMS.
 export const MAX_LIVE_INK_NUMBERS = 200;
 export const MAX_LIVE_ERASE_IDS = 200;
-// color là token kiểu "pen-red" — 32 ký tự là quá rộng rãi cho nó. w hợp lệ từ
-// client hiện là 2/4/8; chấp một dải rộng hơn thay vì đúng ba giá trị đó để
-// không phải redeploy server mỗi khi client đổi danh sách độ dày. Chặn ở đây
-// để một client lỗi (hoặc cố tình) không bơm chuỗi màu khổng lồ hay w khổng lồ
-// rồi bắt server phát vệt bút phủ kín màn hình cho cả phòng tới khi hết TTL.
-export const MAX_LIVE_INK_COLOR_LEN = 32;
-export const MIN_LIVE_INK_W = 1;
-export const MAX_LIVE_INK_W = 64;
+// Trần màu/độ dày nét nằm ở sanitize-stroke.js (dùng chung với laser và lượt
+// dời nét); export lại ở đây cho những chỗ vẫn import từ file này.
+export { MAX_LIVE_INK_COLOR_LEN, MIN_LIVE_INK_W, MAX_LIVE_INK_W } from "./sanitize-stroke.js";
 
 // Biên độ tuyệt đối cho từng số trong `pts`. Number.isFinite một mình KHÔNG đủ:
 // nó cho qua 1e9. Với nét bút, thiệt hại tối đa của toạ độ khổng lồ chỉ là một
@@ -100,8 +96,7 @@ export function sanitizeInk(payload) {
   }
 
   const pts = payload.pts.slice(0, MAX_LIVE_INK_NUMBERS);
-  if (pts.length < 2 || pts.length % 2 !== 0) return null;
-  if (!pts.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_LIVE_INK_COORD)) return null;
+  if (!validPts(pts)) return null;
 
   const clean = { strokeId, seq: Number.isFinite(payload.seq) ? payload.seq : 0, pts };
   // Nét bút không mang kind, đúng như client phát — giữ gói nhẹ và giữ
@@ -117,10 +112,10 @@ export function sanitizeInk(payload) {
   }
 
   if (clean.seq === 0) {
-    if (typeof payload.color !== "string" || payload.color.length > MAX_LIVE_INK_COLOR_LEN) return null;
+    if (!validColor(payload.color)) return null;
     // Chữ không có `w` — cỡ chữ của nó đã được sanitizeLiveText kiểm ở trên.
     if (kind !== "text") {
-      if (!Number.isFinite(payload.w) || payload.w < MIN_LIVE_INK_W || payload.w > MAX_LIVE_INK_W) return null;
+      if (!validStrokeWidth(payload.w)) return null;
       clean.w = payload.w;
     }
     clean.color = payload.color;
