@@ -9,14 +9,12 @@ Thay cho ba file cũ:
 
 Plan và các vòng review 1–2 có thể đọc bằng `git show 15af96e:<path>` trên nhánh `refactor/7.2-docs`. Phần kiểm toán vòng 3 được viết sau commit đó; năm phát hiện của vòng này được giữ ở mục 4.2. Báo cáo trạng thái cũ chưa được Git theo dõi.
 
-## Hiện trạng (cập nhật 2026-12-03 17:03, Claude)
+## Hiện trạng (cập nhật 2026-12-04 09:57, Claude)
 
-- **`main`:** `16883ff` (merge #38). Chuỗi #25–#30 đã merge hết; mục 3.1 (M-2, task 3.3, bốn đề xuất lớn, dọn máy) xong về code. #31–#38 cũng đã merge nhưng **chưa được ghi** vào bảng PR mục 1 và mục 2.
-- **PR đang mở:** [#39](https://github.com/chauipp/board-tools-38/pull/39): nhóm 1 của rà soát chất lượng code (mục 4.3), nhánh `fix/code-review-quick-wins` từ `16883ff`, code `8c632c2`. Chờ review; chưa kiểm tay.
-- **PR đang mở (2):** [#40](https://github.com/chauipp/board-tools-38/pull/40): nhóm 2 (CQ-6, 8, 10, 20), nhánh `fix/code-review-group-2`, code `1a15833`. Base là `fix/code-review-quick-wins` (#39): merge #39 trước, rồi đổi base của #40 sang `main`. Chưa kiểm tay.
-- **PR đang mở (3):** [#41](https://github.com/chauipp/board-tools-38/pull/41): nhóm 3 (CQ-35, 42, 43), nhánh `fix/code-review-group-3`, code `17db33b`. Base là `fix/code-review-group-2` (#40): thứ tự merge #39 → #40 → #41, đổi base sau mỗi lần merge. Chưa kiểm tay.
-- **PR đang mở (4):** [#42](https://github.com/chauipp/board-tools-38/pull/42): nhóm 4 (CQ-11, 12, 14, 16), nhánh `fix/code-review-group-4`, code `4c703a3`. Base là `fix/code-review-group-3` (#41): thứ tự merge #39 → #40 → #41 → #42, đổi base sau mỗi lần merge. Chưa kiểm tay phần vẽ và kéo thẻ/khung.
-- **Phát hiện còn mở:** các mục CQ ở mục 4.3 chưa sửa; CQ-13 chờ chủ dự án quyết. M-2, R28-1, R29-1, R29-2, R30-1 đã đóng.
+- **`main`:** `a0b5c93` (merge #39, CI xanh run 47082166754). Chuỗi #25–#30 đã merge hết; mục 3.1 (M-2, task 3.3, bốn đề xuất lớn, dọn máy) xong về code. #31–#38 cũng đã merge nhưng **chưa được ghi** vào bảng PR mục 1 và mục 2.
+- **⚠️ Nhóm 2–4 chưa vào `main`:** #40, #41, #42 đã merge (2026-12-03 17:03–17:04, `sansanhatecode`) nhưng vào **nhánh base của chúng** (`fix/code-review-quick-wins`, `fix/code-review-group-2`, `fix/code-review-group-3`), không phải `main`, vì base chưa được đổi sau khi #39 merge. `main` mới có nhóm 1. Cách đưa vào: [#43](https://github.com/chauipp/board-tools-38/pull/43) (nhánh nhóm 5, chứa nhóm 2–5) vào `main`.
+- **PR đang mở:** [#43](https://github.com/chauipp/board-tools-38/pull/43): nhóm 2–5 vào `main`, nhánh `fix/code-review-group-5` (tách từ `35acc5f`), code nhóm 5 `99a1601`. Không xung đột với `main`. Trước deploy: chạy thử `node scripts/pdf-usage.mjs` trên DB thật. Chưa kiểm tay nhóm 2–4.
+- **Phát hiện còn mở:** các mục CQ mức trung bình/thấp ở mục 4.3 chưa sửa; CQ-38 mở một phần. M-2, R28-1, R29-1, R29-2, R30-1 đã đóng.
 - **Trước khi deploy:** chạy `npm run migrate:images` (chạy thử, rồi `-- --go`) trên bản sao DB+R2 (#29). Chưa làm.
 - **Chưa kiểm tay:** Pointer Events trên máy cảm ứng/bút (#28), ảnh (#29), diff với hai tài khoản (#30).
 
@@ -81,10 +79,11 @@ Khối này phải sửa mỗi khi một dòng trên đổi (luật 4).
 | [#29](https://github.com/chauipp/board-tools-38/pull/29) | Ảnh thẻ ra kho file, migrate base64 | `bca9df6` | `main` | ✅ **Đã merge** `029aa39` | — (CI head #101). Chưa chạy migrate trên bản sao DB+R2: phải làm trước khi deploy |
 | [#30](https://github.com/chauipp/board-tools-38/pull/30) | `board:update` gửi diff | `7165c74` | `main` | ✅ **Đã merge** `e966f58` | — (CI head #103). Chưa kiểm tay hai tài khoản |
 | #31–#38 | Tài liệu #25–#30, sửa lỗi UI (nhóm A–E, Reports, error boundary dock) | — | `main` | ✅ Đã merge (`0c03083` … `16883ff`) | **Chưa ghi chi tiết** vào bảng này và mục 2 |
-| [#39](https://github.com/chauipp/board-tools-38/pull/39) | Rà soát chất lượng code, nhóm 1 (CQ-1, 2, 3, 4, 5, 7, 19, 22, 24, 30) | `8c632c2` + commit tracker | `main` | 🔄 Mở | Chờ review; chưa kiểm tay |
-| [#40](https://github.com/chauipp/board-tools-38/pull/40) | Rà soát chất lượng code, nhóm 2 (CQ-6, 8, 10, 20) | `1a15833` + commit tracker | `fix/code-review-quick-wins` (#39) | 🔄 Mở | #39 (merge trước, rồi đổi base sang `main`); chưa kiểm tay |
-| [#41](https://github.com/chauipp/board-tools-38/pull/41) | Rà soát chất lượng code, nhóm 3 (CQ-35, 42, 43) | `17db33b` + commit tracker | `fix/code-review-group-2` (#40) | 🔄 Mở | #39 → #40 (merge trước, đổi base sau mỗi lần merge); chưa kiểm tay |
-| [#42](https://github.com/chauipp/board-tools-38/pull/42) | Rà soát chất lượng code, nhóm 4 (CQ-11, 12, 14, 16) | `4c703a3` + commit tracker | `fix/code-review-group-3` (#41) | 🔄 Mở | #39 → #40 → #41 (merge trước, đổi base sau mỗi lần merge); chưa kiểm tay |
+| [#39](https://github.com/chauipp/board-tools-38/pull/39) | Rà soát chất lượng code, nhóm 1 (CQ-1, 2, 3, 4, 5, 7, 19, 22, 24, 30) | `8c632c2` + commit tracker | `main` | ✅ **Đã merge** `a0b5c93` | — (CI `main` xanh, run 47082166754). Chưa kiểm tay |
+| [#40](https://github.com/chauipp/board-tools-38/pull/40) | Rà soát chất lượng code, nhóm 2 (CQ-6, 8, 10, 20) | `1a15833` + commit tracker | `fix/code-review-quick-wins` (#39) | ✅ Đã merge `5ccd114` **vào `fix/code-review-quick-wins`, không vào `main`** | Base chưa đổi sang `main` trước khi merge; code chưa có trên `main` (xem Hiện trạng) |
+| [#41](https://github.com/chauipp/board-tools-38/pull/41) | Rà soát chất lượng code, nhóm 3 (CQ-35, 42, 43) | `17db33b` + commit tracker | `fix/code-review-group-2` (#40) | ✅ Đã merge `0dab1c3` **vào `fix/code-review-group-2`, không vào `main`** | Base chưa đổi sang `main` trước khi merge; code chưa có trên `main` (xem Hiện trạng) |
+| [#42](https://github.com/chauipp/board-tools-38/pull/42) | Rà soát chất lượng code, nhóm 4 (CQ-11, 12, 14, 16) | `4c703a3` + commit tracker | `fix/code-review-group-3` (#41) | ✅ Đã merge `ef3a62a` **vào `fix/code-review-group-3`, không vào `main`** | Base chưa đổi sang `main` trước khi merge; code chưa có trên `main` (xem Hiện trạng) |
+| [#43](https://github.com/chauipp/board-tools-38/pull/43) | Rà soát chất lượng code, nhóm 2–5 vào `main` (nhóm 5: CQ-13) | `99a1601` + commit tracker | `main` | 🔄 Mở | Mang theo nhóm 2–4 (#40–#42 đã merge vào nhánh base, không vào `main`); chưa kiểm tay |
 
 Ghi chú:
 - **Đã đóng:** [#3](https://github.com/chauipp/board-tools-38/pull/3) `codex/project-refactor`, theo quyết định chủ dự án. Nhánh vẫn giữ.
@@ -116,6 +115,10 @@ Mọi merge đều là merge commit và mang tên tài khoản GitHub của ch�
 | #22 | 2026-11-30 (trước 10:52) · `c242924` | `82d16db` | ✅ CI #82 | Chủ dự án bấm |
 | #23 | 2026-11-30 (trước 11:04) · `59a5d6e` | `3252722` | ✅ CI #84 | Chủ dự án bấm; CI head #83 xanh; chưa kiểm tay |
 | #24 | 2026-11-30 (trước 11:11) · `d56049b` | `f4d38c7` | CI #86 đang chạy lúc ghi | Chỉ tài liệu; chủ dự án bấm |
+| #39 | 2026-12-03 17:03 · `a0b5c93` | `e9c37ac` | ✅ 47082166754 | Chủ dự án bấm (`sansanhatecode`) |
+| #40 | 2026-12-03 17:03 · `5ccd114` | `ab2e0d8` | — | Vào `fix/code-review-quick-wins`, **không vào `main`** |
+| #41 | 2026-12-03 17:03 · `0dab1c3` | `d7eb7e7` | — | Vào `fix/code-review-group-2`, **không vào `main`** |
+| #42 | 2026-12-03 17:04 · `ef3a62a` | `35acc5f` | — | Vào `fix/code-review-group-3`, **không vào `main`** |
 
 Quy trình mỗi lần merge:
 1. Kiểm head, CI, mergeable trên GitHub.
@@ -314,7 +317,7 @@ Chủ dự án chọn sửa **nhóm 1** trước (10:45): CQ-1, 2, 3, 4, 5, 7, 1
 | CQ-10 | Cao | 1 | `normalize-board.js:27-45`, `game-design-form.js:18-53`, `game-design/cards.js:16-27` | Danh sách section thẻ design viết 4 lần | 🔧 Sửa `1a15833` ([#40](https://github.com/chauipp/board-tools-38/pull/40), stack lên #39): `lib/game-design/sections.js` (`DESIGN_SECTIONS`, `normalizeDesignSections`) dùng ở `normalize-board.js`, `formFromNode` và `formPayload`. `emptyDesign` là mặc định cho thẻ mới nên để riêng. 3 test `game-design-sections.test.js` là test canh, không có bản đỏ vì 3 chỗ hiện chưa lệch |
 | CQ-11 | Cao | 2/5 | `client/src/lib/useInk.js:146-1059` | `handleMouseDown` khoảng 914 dòng, 6 việc | 🔧 Sửa `4c703a3` ([#42](https://github.com/chauipp/board-tools-38/pull/42), stack lên #41): file mới `lib/ink-session.js` với một session `{ move, finish, dispose }` cho mỗi tool (`eraserSession`, `shapeSession`, `penSession`), bộ đếm giữ tay chung `createHold`, `resetInk`/`clearDraft`/`clearPen`/`saveStroke`/`cutParts`. `useInk.js` từ 1096 còn 215 dòng; `handleMouseDown` còn 82 dòng, chỉ gắn/gỡ listener. `penSession` vẫn dài nhất (473 dòng, 203 dòng code) nhưng đã chia thành khoảng 12 hàm con có tên. Comment giữ nguyên. Hằng `HOLD_*_MS` chuyển sang `ink-session.js` (smoke `board` import theo) |
 | CQ-12 | Cao | 2/1 | `useNodeInteractions.js:232-441`, `useGroupInteractions.js:103-246` | Lõi kéo chép giữa hai handler | 🔧 Sửa `4c703a3` ([#42](https://github.com/chauipp/board-tools-38/pull/42), stack lên #41): `lib/move-session.js` (`createMoveSession`: `step`, `apply`, `payload`, `finalItems`; `MOVE_SNAP_PX = 6` thay `6 / scale` viết tay) dùng ở `handleNodeMouseDown` (210 → 124 dòng) và `handleGroupMouseDown` (144 → 67 dòng). Test mới `move-session.test.js` (3 test) |
-| CQ-13 | TB | 6 | `server/routes/boards.js:263-275` | Xoá board không xoá `BoardSnapshot`/`WorkspaceState` | **Chờ chủ dự án quyết**: có giữ snapshot để cứu không |
+| CQ-13 | TB | 6 | `server/routes/boards.js:263-275` | Xoá board không xoá `BoardSnapshot`/`WorkspaceState` | 🔧 Sửa `99a1601` ([#43](https://github.com/chauipp/board-tools-38/pull/43), vào `main`). Chủ dự án chọn (2026-12-04): **giữ snapshot 24 giờ rồi xoá**, như file của board. Module mới `server/deleted-boards.js`: `forgetDeletedBoard` (DELETE board gọi: xoá `WorkspaceState` ngay, đặt `orphanedAt` cho snapshot; lỗi thì chỉ `console.warn`) và `sweepDeletedBoards` (cron `reconcile` gọi: bắt snapshot/workspace của board đã xoá từ trước, xoá snapshot mồ côi quá `PDF_ORPHAN_GRACE_HOURS`). Field mới `BoardSnapshot.orphanedAt`. Sửa kèm: `collectAllReferencedIds` bỏ snapshot mồ côi ra, vì trước đây snapshot của board đã xoá làm mỗi vòng reconcile hồi sinh file của board đó, nên file không bao giờ bị dọn. `scripts/pdf-usage.mjs` in thêm số snapshot. 6 test mới (`deleted-boards.test.js` 4, `routes/boards.test.js` 2); 2 test route đỏ trước, xanh sau |
 | CQ-14 | TB | 2/1 | `server/routes/boards.js:106-261` | PUT 156 dòng, 7 việc; khối 404/409 lặp | 🔧 Sửa `4c703a3` ([#42](https://github.com/chauipp/board-tools-38/pull/42), stack lên #41): tách `sendConflict` (khối 404/409 dùng hai lần), `isStaleBase`, `moveInlineImagesToStorage`, `writeSave`; PUT còn 71 dòng (41 dòng code). `withNormalizedFlow` mới trong `validation/game-design.js` thay đoạn chuẩn hoá `gameDesignFlow` chép ở PUT và ở restore snapshot |
 | CQ-15 | TB | 2/1 | `save-queue.js:612-762` | `send` 150 dòng; nhánh `adoptPlanned` lặp | Mở |
 | CQ-16 | TB | 2/1 | `rebase.js:380-452, 514-573, 624-696` | Ba hàm 60–72 dòng, vòng merge theo field gần giống nhau | 🔧 Sửa `4c703a3` ([#42](https://github.com/chauipp/board-tools-38/pull/42), stack lên #41): helper chung `changedFields`, `fieldAsIn`, `copyField` cho vòng ghép theo trường của `mergeFields`, `applyStep` (qua `stepFields`) và `guardChanges`; tách `rebaseCollection`, `applyGuards`, `stepCollection`. `rebaseBoardDetailed` và `applyStep` còn dưới 40 dòng; `guardChanges` còn 66 dòng (từ 72) |
@@ -451,6 +454,8 @@ Claude, #39 `8c632c2` (2026-12-03 11:23): `npm run verify` exit 0: lint 0 lỗi,
 Claude, #40 `1a15833` (nhóm 2, 2026-12-03 11:50, chạy trên cây trước khi commit; commit không đổi code): `npm run verify` exit 0. Kết quả: lint 0, i18n 778 chuỗi, typecheck đạt, 988 test client, build, 10 smoke (kể cả source-check CQ-8 mới), 270 test server.
 
 Claude, #41 `17db33b` (nhóm 3, 2026-12-03 12:23, chạy trên cây trước khi commit; commit không đổi code): `npm run verify` exit 0. Kết quả: lint 0, i18n 778 chuỗi, typecheck đạt, 975 test client, build, 10 smoke, 270 test server.
+
+Claude, #43 `99a1601` (nhóm 5, 2026-12-04 08:25, chạy trên cây trước khi commit; commit không đổi code): `npm run verify` exit 0. Kết quả: lint 0, i18n 778 chuỗi, typecheck đạt, 978 test client, build, 10 smoke, 276 test server (thêm 6). Smoke `board` lại in 11 cảnh báo "not wrapped in act"; nhóm 5 chỉ đổi server nên không liên quan (xem dòng nhóm 4).
 
 Claude, #42 `4c703a3` (nhóm 4, 2026-12-03 14:44, chạy trên cây trước khi commit; commit không đổi code): `npm run verify` exit 0. Kết quả: lint 0, i18n 778 chuỗi, typecheck đạt, 978 test client (thêm 3 test `move-session`), build, 10 smoke, 270 test server. Lần chạy này smoke `board` in ra 11 cảnh báo React "not wrapped in act", 3 cảnh báo dư nằm sau bước "workspace restore". Chạy lại `board` hai lần trên cây này và một lần trên `d7eb7e7` (nhóm 3): cả ba lần đều 8 cảnh báo, nên 3 cảnh báo dư là do thời điểm, không do code mới.
 
@@ -626,7 +631,7 @@ Chưa kiểm: dán ảnh (listener `paste`, R21-3), Ctrl+Z ở trang Bàn tính,
 
 ## 7. Thư mục chính, worktree và thay đổi chưa commit (đối chiếu 2026-11-30 07:29)
 
-**Cập nhật 2026-12-03 17:03 (Claude):** thư mục chính ở `fix/code-review-group-4` (#42), tách từ `fix/code-review-group-3` (#41), tách từ `fix/code-review-group-2` (#40), tách từ `fix/code-review-quick-wins` (#39), mà #39 tách từ `main` `16883ff`. Cả bốn nhánh đã commit và push. `conversation/ui-bug-survey/` chưa track (của phiên khác). Phần dưới là đối chiếu cũ, giữ để tra cứu.
+**Cập nhật 2026-12-04 09:57 (Claude):** thư mục chính ở `fix/code-review-group-5` (#43, đã commit và push), tách từ `fix/code-review-group-4` (#42), tách từ `fix/code-review-group-3` (#41), tách từ `fix/code-review-group-2` (#40), tách từ `fix/code-review-quick-wins` (#39), mà #39 tách từ `main` `16883ff`. Cả bốn nhánh đã commit và push. `conversation/ui-bug-survey/` chưa track (của phiên khác). Phần dưới là đối chiếu cũ, giữ để tra cứu.
 
 Thư mục chính ở `fix/l1-exhaustive-deps` (#21), từ `main` `3465f0d`. Commit tracker của #21 gồm dòng Codex 07:32 và các dòng Claude 07:35 chưa commit trước đó. Nhánh `fix/sync-r5-7a-r4-5` giữ trên GitHub. Dev server `server-manual-test` + `client` vẫn chạy code thư mục chính trên DB thử nghiệm.
 
@@ -913,3 +918,9 @@ Mỗi thao tác một dòng; thêm vào **cuối** danh sách.
 | 2026-12-03 14:44 | Claude | — | Sửa nhóm 4 trên `fix/code-review-group-4` (từ `d7eb7e7` của #41): CQ-11 (`ink-session.js`), CQ-12 (`move-session.js`), CQ-14 (tách PUT, `withNormalizedFlow`), CQ-16 (helper ghép theo trường trong `rebase.js`); CQ-38 sửa một phần (chi tiết ở mục 4.3) | `verify` exit 0 (mục 5). Chưa commit, chờ chủ dự án. Chưa kiểm tay phần vẽ (bút, hình, gôm, giữ tay) và kéo thẻ/khung |
 | 2026-12-03 (sau 14:50) | Chủ dự án | #42 | "commit rồi mở PR đi" (nhóm 4) | — |
 | 2026-12-03 17:03 | Claude | #42 | Chủ dự án yêu cầu commit và mở PR: commit `4c703a3`, push `fix/code-review-group-4`, mở [#42](https://github.com/chauipp/board-tools-38/pull/42) với base `fix/code-review-group-3` (stack lên #41) bằng tài khoản `sansanhatecode`; commit tracker này | CI chưa xem. Thứ tự merge #39 → #40 → #41 → #42. Claude không merge |
+| 2026-12-03 (sau 17:03) | Chủ dự án | #39–#42 | "merge vào main, nhóm 5 mai sẽ làm sau". Chủ dự án tự merge #39–#42 trên GitHub (17:03–17:04) | #39 vào `main`; #40–#42 vào nhánh base của chúng, không vào `main` |
+| 2026-12-03 (sau 17:03) | Claude | #39–#42 | Bắt đầu quy trình merge (chỉ đọc trạng thái PR); chủ dự án dừng lệnh giữa chừng | Không merge, không đổi gì |
+| 2026-12-04 (trước 08:20) | Chủ dự án | — | "sửa tiếp nhóm 5"; quyết CQ-13: giữ snapshot 24 giờ rồi xoá, `WorkspaceState` xoá ngay | Nhóm 5 = CQ-13 (theo thứ tự đề xuất trong báo cáo gốc) |
+| 2026-12-04 08:32 | Claude | — | Phát hiện #40–#42 merge vào nhánh base chứ không vào `main` (ghi ở Hiện trạng, mục 1, mục 2). Sửa CQ-13 trên `fix/code-review-group-5` (từ `35acc5f`): `server/deleted-boards.js`, `BoardSnapshot.orphanedAt`, DELETE board, cron `reconcile`, `pdf-usage.mjs` | `verify` exit 0 (mục 5). Chưa commit, chờ chủ dự án |
+| 2026-12-04 (sau 08:32) | Chủ dự án | #43 | "commit rồi mở PR đi" (nhóm 5) | — |
+| 2026-12-04 09:57 | Claude | #43 | Commit `99a1601`, push `fix/code-review-group-5`, mở [#43](https://github.com/chauipp/board-tools-38/pull/43) với base `main` (mang nhóm 2–5) bằng tài khoản `sansanhatecode` (lần đầu lỗi vì `gh` đang ở tài khoản khác, đã chuyển); commit tracker này | `git merge-tree` với `main`: không xung đột. CI chưa xem. Claude không merge |
