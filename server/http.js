@@ -25,6 +25,20 @@ export function asyncRoute(handler, fallbackMessage, { onError } = {}) {
   };
 }
 
+// Chốt cuối chuỗi middleware (CQ-31): lỗi lọt tới đây — body-parser từ chối
+// thân request (JSON hỏng, quá 20mb), hoặc route gọi next(e) — trước đây ra
+// trang HTML mặc định của Express, trong khi client chỉ đọc JSON. Lỗi 4xx của
+// body-parser giữ đúng mã; còn lại là 500 và được log ở server.
+export function jsonErrorHandler(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error(`[http] ${req.method || ""} ${req.originalUrl || ""}:`, err);
+  const error = err?.type === "entity.too.large" ? "payload_too_large"
+    : err?.type === "entity.parse.failed" ? "invalid_json"
+    : status >= 500 ? "server_error" : "bad_request";
+  res.status(status).json({ error });
+}
+
 // Stream file (R2) lỗi giữa chừng thì phát 'error'; không có listener thì Node
 // ném ra và sập cả tiến trình. `pipeline` cắt response khi lỗi. Header đã gửi
 // nên không còn trả mã lỗi được. Client tự đóng kết nối thì không cần log.

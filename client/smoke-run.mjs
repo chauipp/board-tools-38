@@ -343,9 +343,13 @@ if (SCENARIO === "source-checks") {
   // Chữ tiếng Việt có dấu chưa qua Lingui trong JSX (PR E). i18n-check chỉ so
   // catalog với những chuỗi ĐÃ bọc t``/<Trans>/msg``; chuỗi viết thẳng vào JSX
   // thì nó không thấy, và bản tiếng Anh hiện nguyên tiếng Việt. Dò: nội dung
-  // chữ giữa hai thẻ, thuộc tính title/aria-label/placeholder/alt, và chuỗi
-  // "…" đứng sau ?, :, (, , trong biểu thức — sau khi che comment, <Trans>…</Trans>
-  // và t`…`/msg`…`.
+  // chữ giữa hai thẻ, thuộc tính title/aria-label/placeholder/alt (cả dạng
+  // "…" lẫn {`…`}), và chuỗi "…" đứng sau ?, :, (, , trong biểu thức — sau khi
+  // che comment, <Trans>…</Trans> và t`…`/msg`…`.
+  //
+  // CQ-25: chữ giữa hai thẻ có xen biểu thức ("Tiêu chí {done}/{total}") từng
+  // lọt vì mẫu cũ không cho `{` trong đoạn chữ. Giờ che các biểu thức {…} không
+  // chứa JSX trước (che từ trong ra, nên lồng nhau cũng hết), rồi mới dò chữ.
   {
     const VI = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯư\u1EA0-\u1EF9]/;
     const jsxFiles = [];
@@ -366,7 +370,10 @@ if (SCENARIO === "source-checks") {
         .replace(/\b(t|msg)`(?:[^`\\]|\\.)*`/g, (m) => m.replace(/[^\n]/g, " "));
       const where = (i) => `${file.pathname.split("/src/").pop()}:${src.slice(0, i).split("\n").length}`;
       for (const m of masked.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) if (VI.test(m[2])) raw.push(`${where(m.index)} ${m[1]}="${m[2]}"`);
-      for (const m of masked.matchAll(/>([^<>{}]+)</g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1].trim()}"`);
+      for (const m of masked.matchAll(/\b(title|aria-label|placeholder|alt)=\{`([^`]*)`\}/g)) if (VI.test(m[2])) raw.push(`${where(m.index)} ${m[1]}={\`${m[2]}\`}`);
+      let text = masked;
+      for (let prev = ""; prev !== text;) { prev = text; text = text.replace(/\{[^{}<]*\}/g, (m) => m.replace(/[^\n]/g, " ")); }
+      for (const m of text.matchAll(/>([^<>]+)</g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1].trim().replace(/\s+/g, " ")}"`);
       for (const m of masked.matchAll(/[?:(,]\s*"([^"\n]*)"/g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1]}"`);
     }
     // Nút chỉ có một ký hiệu (× ✎ ↶ ↷ ☰ + −) mà không có aria-label/title thì

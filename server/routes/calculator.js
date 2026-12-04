@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { Calculator } from "../models.js";
 import { sanitizeCalculator, isStaleWrite } from "../calculator.js";
+import { asyncRoute } from "../http.js";
 
 const router = Router();
 
@@ -43,39 +44,31 @@ function calculatorPayload(doc) {
   };
 }
 
-router.get("/", requireAuth, async (req, res) => {
-  try {
-    const doc = await ensureCalculatorFor(req.user.email.toLowerCase());
-    res.json(calculatorPayload(doc));
-  } catch (e) {
-    res.status(500).json({ error: "Không đọc được dữ liệu bàn tính." });
+router.get("/", requireAuth, asyncRoute(async (req, res) => {
+  const doc = await ensureCalculatorFor(req.user.email.toLowerCase());
+  res.json(calculatorPayload(doc));
+}, "Không đọc được dữ liệu bàn tính."));
+
+router.put("/", requireAuth, asyncRoute(async (req, res) => {
+  const clean = sanitizeCalculator(req.body);
+  if (!clean) return res.status(400).json({ error: "invalid_payload" });
+
+  const email = req.user.email.toLowerCase();
+  const savedAt = typeof req.body.savedAt === "number" ? req.body.savedAt : null;
+  const current = await Calculator.findOne({ email }).select("savedAt").lean();
+  // Cú ghi đã lỗi thời (một request cũ về sau request mới, hoặc tab khác đang
+  // mở bản cũ hơn) thì bỏ qua — nhưng vẫn trả ok, vì với client thì "bản của
+  // tôi không phải bản mới nhất" không phải lỗi cần báo đỏ lên màn hình.
+  if (isStaleWrite(savedAt, current?.savedAt)) {
+    return res.json({ ok: true, stale: true });
   }
-});
 
-router.put("/", requireAuth, async (req, res) => {
-  try {
-    const clean = sanitizeCalculator(req.body);
-    if (!clean) return res.status(400).json({ error: "invalid_payload" });
-
-    const email = req.user.email.toLowerCase();
-    const savedAt = typeof req.body.savedAt === "number" ? req.body.savedAt : null;
-    const current = await Calculator.findOne({ email }).select("savedAt").lean();
-    // Cú ghi đã lỗi thời (một request cũ về sau request mới, hoặc tab khác đang
-    // mở bản cũ hơn) thì bỏ qua — nhưng vẫn trả ok, vì với client thì "bản của
-    // tôi không phải bản mới nhất" không phải lỗi cần báo đỏ lên màn hình.
-    if (isStaleWrite(savedAt, current?.savedAt)) {
-      return res.json({ ok: true, stale: true });
-    }
-
-    await Calculator.findOneAndUpdate(
-      { email },
-      { ...clean, savedAt },
-      { upsert: true }
-    );
-    res.json({ ok: true });
-  } catch (e) {
-    res.status(500).json({ error: "Không lưu được dữ liệu bàn tính." });
-  }
-});
+  await Calculator.findOneAndUpdate(
+    { email },
+    { ...clean, savedAt },
+    { upsert: true }
+  );
+  res.json({ ok: true });
+}, "Không lưu được dữ liệu bàn tính."));
 
 export default router;

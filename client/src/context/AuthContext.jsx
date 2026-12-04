@@ -30,9 +30,19 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("auth:expired", onExpired);
   }, []);
 
+  // Đăng xuất phía client luôn xảy ra, kể cả khi server không trả lời: trước
+  // đây lỗi mạng làm bỏ qua setUser(null) (người dùng bấm mà không ra được) và
+  // thành unhandled rejection. Server không xoá được phiên thì chỉ ghi log; lần
+  // tải trang sau getMe() sẽ thấy phiên còn và đăng nhập lại như cũ.
   async function logout() {
-    await apiLogout();
-    setUser(null);
+    try {
+      const ok = await apiLogout();
+      if (!ok) console.warn("[auth] server did not confirm logout");
+    } catch (e) {
+      console.warn("[auth] logout request failed:", e);
+    } finally {
+      setUser(null);
+    }
   }
 
   return (
