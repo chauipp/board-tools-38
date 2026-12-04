@@ -108,7 +108,9 @@ const boardSnapshotSchema = new mongoose.Schema(
     label: { type: String, default: "", trim: true, maxlength: BOARD_SNAPSHOT_LIMITS.label },
     createdBy: { type: String, required: true, lowercase: true, trim: true },
     board: { type: Object, required: true },
-    createdAt: { type: Date, default: Date.now, index: true }
+    createdAt: { type: Date, default: Date.now, index: true },
+    // Board đã bị xoá: snapshot chờ cron dọn sau thời gian chờ (deleted-boards.js).
+    orphanedAt: { type: Date, default: null, index: true }
   },
   { minimize: false, versionKey: false }
 );

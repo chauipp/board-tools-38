@@ -4,6 +4,7 @@ import "./config.js";
 import { Board, BoardSnapshot, PdfFile, PdfQuotaState } from "./models.js";
 import { deletePdf, listStoredPdfs, isR2Enabled } from "./pdf-storage.js";
 import { sendAlert } from "./notify.js";
+import { sweepDeletedBoards } from "./deleted-boards.js";
 
 // Cloudflare tính dung lượng theo GB thập phân (10^9), không phải GiB, nên quy
 // đổi ở đây cũng vậy — lấy 2^30 thì ngưỡng 8 "GB" của mình sẽ to hơn 8 GB mà
@@ -300,10 +301,14 @@ export async function orphanBoardFiles(boardId) {
 // Snapshot cũng được tính: trước kia ảnh trong snapshot là base64 tự chứa, giờ
 // nó trỏ tới file trong kho — không đếm thì xoá ảnh khỏi board rồi 24 giờ sau
 // khôi phục snapshot là ra thẻ ảnh hỏng.
+//
+// Trừ snapshot của board đã xoá (`orphanedAt` khác null): không bỏ chúng ra thì
+// mỗi vòng lại hồi sinh file của board đã xoá, và file đó không bao giờ được
+// dọn. Snapshot và file của board đó cùng hết thời gian chờ một lúc.
 async function collectAllReferencedIds() {
   const [boards, snapshots] = await Promise.all([
     Board.find({}, { "nodes.pdf": 1, "nodes.imageFile": 1 }).lean(),
-    BoardSnapshot.find({}, { "board.nodes.pdf": 1, "board.nodes.imageFile": 1 }).lean()
+    BoardSnapshot.find({ orphanedAt: null }, { "board.nodes.pdf": 1, "board.nodes.imageFile": 1 }).lean()
   ]);
   const ids = new Set();
   for (const nodes of [...boards.map((b) => b.nodes), ...snapshots.map((s) => s.board?.nodes)]) {
@@ -331,6 +336,9 @@ async function deleteFiles(fileIds) {
 // Một lượt đối chiếu + dọn rác đầy đủ. dryRun=true thì chỉ trả về dự định.
 export async function reconcile({ dryRun = false } = {}) {
   const now = Date.now();
+  // Trước khi gom tham chiếu: snapshot vừa được đánh dấu ở đây thì không còn
+  // giữ file của board đã xoá ngay trong vòng này.
+  const boards = await sweepDeletedBoards({ now, graceMs: QUOTA.graceMs, dryRun });
   const [stored, docs, referencedIds] = await Promise.all([
     listStoredPdfs(),
     PdfFile.find({}).select("fileId size createdAt orphanedAt").lean(),
@@ -346,7 +354,7 @@ export async function reconcile({ dryRun = false } = {}) {
     referencedIds
   );
 
-  if (dryRun) return { plan, drift, dryRun: true };
+  if (dryRun) return { plan, drift, boards, dryRun: true };
 
   if (plan.ghosts.length) await PdfFile.deleteMany({ fileId: { $in: plan.ghosts } });
   if (plan.adopt.length) {
@@ -366,6 +374,7 @@ export async function reconcile({ dryRun = false } = {}) {
     orphaned: drift.orphan.length,
     revived: drift.revive.length,
     deleted: deleted.length,
+    boards,
     deletedBytes: docs
       .filter((doc) => deleted.includes(doc.fileId))
       .reduce((sum, doc) => sum + (doc.size || 0), 0)
@@ -413,7 +422,9 @@ export async function runQuotaCheck({ sweep = true, notify = true } = {}) {
     console.log(
       `[pdf-quota] dọn rác: xoá ${cleanup.deleted} file (${formatBytes(cleanup.deletedBytes)}), ` +
       `mồ côi thêm ${cleanup.orphaned}, hồi sinh ${cleanup.revived}, ` +
-      `ghost ${cleanup.ghosts}, nhận vào sổ ${cleanup.adopted}`
+      `ghost ${cleanup.ghosts}, nhận vào sổ ${cleanup.adopted}; board đã xoá: ` +
+      `xoá ${cleanup.boards.deletedSnapshots} snapshot hết hạn chờ, đánh dấu thêm ${cleanup.boards.markedSnapshots}, ` +
+      `xoá ${cleanup.boards.deletedWorkspaceStates} workspace sót`
     );
   }
   console.log(`[pdf-quota] ${line}`);

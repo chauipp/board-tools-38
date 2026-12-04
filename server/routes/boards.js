@@ -10,6 +10,7 @@ import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, save
 import { broadcastBoardUpdate, boardUpdatePayload } from "../realtime/broadcast.js";
 import { boardStateEpoch, forgetBoardState } from "../realtime/board-state-cache.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
+import { forgetDeletedBoard } from "../deleted-boards.js";
 import { convertInlineImages, hasInlineImages, inlineImageErrorResponse, isInlineImage } from "../inline-images.js";
 
 // CRUD của chính board: danh sách, tạo, đọc, lưu, xoá.
@@ -283,6 +284,11 @@ router.delete("/:id", asyncRoute(async (req, res) => {
   // xảy ra được, và trong thời gian chờ thì bytes vẫn còn để cứu.
   await orphanBoardFiles(found.board._id).catch((e) => {
     console.warn(`[pdf-quota] không đánh dấu được PDF của board vừa xoá: ${e.message}`);
+  });
+  // Snapshot cùng thời gian chờ như file; WorkspaceState xoá luôn. Lỗi ở đây
+  // không làm hỏng cú xoá: cron (sweepDeletedBoards) bắt lại phần sót.
+  await forgetDeletedBoard(found.board._id).catch((e) => {
+    console.warn(`[deleted-boards] không dọn được snapshot/workspace của board vừa xoá: ${e.message}`);
   });
   res.json({ ok: true });
 }, "Không xoá được board."));
