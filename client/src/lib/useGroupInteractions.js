@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { computeSnap } from "./snap.js";
+import { createMoveSession } from "./move-session.js";
 import { edgeKey } from "./tree-layout.js";
 import { rafThrottle } from "./raf-throttle.js";
 import { startDrag } from "./drag-session.js";
@@ -16,11 +16,9 @@ export function useGroupInteractions({
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
-  const commitStroke = (...a) => depsRef.current.commitStroke(...a);
   const enterMode = (...a) => depsRef.current.enterMode(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
-  const handleNodeMouseDown = (...a) => depsRef.current.handleNodeMouseDown(...a);
   const startLockedTreeSwap = (...a) => depsRef.current.startLockedTreeSwap(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
   const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
@@ -139,95 +137,21 @@ export function useGroupInteractions({
     const startX = e.clientX, startY = e.clientY;
     const scale = view.scale;
     const boardBeforeDrag = board;
-    const movingGroupIds = new Set(dragGroupIds);
-    const startGroupPositions = new Map(
-      dragGroupIds.map((id) => {
-        const g = board.groups.find((gg) => gg.id === id);
-        return [id, { x: g.x, y: g.y, w: g.w, h: g.h }];
-      })
-    );
-    const startNodePositions = new Map(
-      memberIds.map((id) => {
-        const n = board.nodes.find((nn) => nn.id === id);
-        return [id, { x: n.x, y: n.y }];
-      })
-    );
-    // Kích thước thẻ trong khung và các hình chữ nhật để bắt dính đều KHÔNG đổi
-    // trong suốt cú kéo — dựng sẵn một lần thay vì dựng lại ở mỗi nhịp chuột.
-    const memberSizes = new Map(memberIds.map((id) => [id, frameCardSize(id)]));
-    const nodeWidths = new Map(board.nodes.map((n) => [n.id, n.w]));
-    const otherRects = [
-      ...board.nodes.filter((n) => !startNodePositions.has(n.id)).map((n) => {
-        const { w, h } = frameCardSize(n.id);
-        return { x: n.x, y: n.y, w, h };
-      }),
-      ...board.groups.filter((g) => !movingGroupIds.has(g.id)).map((g) => ({ x: g.x, y: g.y, w: g.w, h: g.h }))
-    ];
+    const session = createMoveSession({ board, nodeIds: memberIds, groupIds: dragGroupIds, cardSize: frameCardSize, scale });
     let latest = board;
     let moved = false;
 
     const onMove = (ev) => {
-      let dx = (ev.clientX - startX) / scale;
-      let dy = (ev.clientY - startY) / scale;
+      const dx = (ev.clientX - startX) / scale;
+      const dy = (ev.clientY - startY) / scale;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      startGroupPositions.forEach((start) => {
-        const gx = start.x + dx, gy = start.y + dy;
-        minX = Math.min(minX, gx); minY = Math.min(minY, gy);
-        maxX = Math.max(maxX, gx + start.w); maxY = Math.max(maxY, gy + start.h);
-      });
-      memberIds.forEach((id) => {
-        const start = startNodePositions.get(id);
-        const { w, h } = memberSizes.get(id);
-        const nx = start.x + dx, ny = start.y + dy;
-        minX = Math.min(minX, nx); minY = Math.min(minY, ny);
-        maxX = Math.max(maxX, nx + w); maxY = Math.max(maxY, ny + h);
-      });
-      const movingRect = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-
-      if (ev.altKey) {
-        setSnapGuides(EMPTY_ARRAY);
-      } else {
-        const snap = computeSnap(movingRect, otherRects, 6 / scale);
-        dx += snap.dx; dy += snap.dy;
-        setSnapGuides(snap.guides);
-      }
-
-      setBoard((prev) => {
-        const next = {
-          ...prev,
-          groups: prev.groups.map((g) => {
-            const start = startGroupPositions.get(g.id);
-            if (!start) return g;
-            return { ...g, x: Math.round(start.x + dx), y: Math.round(start.y + dy) };
-          }),
-          nodes: prev.nodes.map((n) => {
-            const start = startNodePositions.get(n.id);
-            if (!start) return n;
-            return { ...n, x: Math.round(start.x + dx), y: Math.round(start.y + dy) };
-          })
-        };
-        latest = next;
-        return next;
-      });
+      const step = session.step(dx, dy, ev.altKey);
+      setSnapGuides(step.guides);
+      setBoard((prev) => (latest = session.apply(prev, step)));
       // Chỉ phát khi thật sự có dịch chuyển: bấm-không-kéo không được sinh
       // ra gói nào, để bên người xem không phải dựng overlay rồi lại nhả ra.
-      if (moved) publishGeom(movingItems(dx, dy));
+      if (moved) publishGeom(session.payload(step.items));
     };
-
-    function movingItems(dx, dy) {
-      return {
-        groups: dragGroupIds.map((id) => {
-          const start = startGroupPositions.get(id);
-          return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: start.w, h: start.h };
-        }),
-        nodes: memberIds.map((id) => {
-          const start = startNodePositions.get(id);
-          return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: nodeWidths.get(id) };
-        })
-      };
-    }
 
     function onUp() {
       setSnapGuides(EMPTY_ARRAY);
@@ -236,10 +160,7 @@ export function useGroupInteractions({
       // lưu lại đúng trạng thái cũ.
       if (!moved) return;
       recordHistory(boardBeforeDrag);
-      finishGeom({
-        groups: latest.groups.filter((g) => movingGroupIds.has(g.id)),
-        nodes: latest.nodes.filter((n) => startNodePositions.has(n.id))
-      });
+      finishGeom(session.finalItems(latest));
       saveNow(latest);
     }
     startDrag(e, { onMove, onEnd: onUp });

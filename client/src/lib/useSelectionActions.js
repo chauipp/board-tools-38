@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { layerLayout } from "./layout.js";
 import { edgeKey } from "./tree-layout.js";
 
@@ -8,7 +7,6 @@ import { edgeKey } from "./tree-layout.js";
 export function useSelectionActions({
   store, board, frameCardSize, layoutOwners, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, clearSelection, chipDrag, colorDrag, dropTargetId, setColorMenu, setCommentsFor, setEdgeMenu, suppressContextMenuRef
 }) {
-  const depsRef = useRef({});
 
   // Thả badge/màu vào một thẻ ĐANG nằm trong vùng chọn nhiều thì cả vùng chọn
   // nhận — cùng quy tắc với menu màu chuột phải (xem chỗ dựng ColorMenu bên
@@ -110,7 +108,6 @@ export function useSelectionActions({
   }
 
   return {
-    dropIdsFor, isNodeDropTarget, deleteSelection, applyToSelection, applyColorToSelection, tidySelection, openColorMenu,
-    bind: (d) => { depsRef.current = d; }
+    dropIdsFor, isNodeDropTarget, deleteSelection, applyToSelection, applyColorToSelection, tidySelection, openColorMenu
   };
 }

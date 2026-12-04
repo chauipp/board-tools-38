@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diffCollection, diffBoard, isEmptyDelta, rebaseBoard, rebaseBoardDetailed, reservePlan, isSaneBoard } from "./rebase.js";
+import { COLLECTIONS, diffCollection, diffBoard, rebaseBoard, rebaseBoardDetailed, reservePlan, isSaneBoard } from "./rebase.js";
 
 // Board tối thiểu nhưng ĐỦ mọi bộ sưu tập: thiếu một bộ thì rebaseBoard vẫn
 // chạy (nó tự lùi về mảng rỗng), và một bài kiểm chạy trên board thiếu field sẽ
@@ -23,6 +23,12 @@ test("diffCollection tách đúng thêm / sửa / xoá", () => {
   assert.deepEqual(d.added.map((o) => o.id), [4]);
   assert.deepEqual(d.changed.map((o) => o.id), [2]);
 });
+
+// Delta không có thay đổi nào (trước là isEmptyDelta trong rebase.js, chỉ test dùng).
+function isEmptyDelta(delta) {
+  return !Object.keys(delta.scalars).length &&
+    COLLECTIONS.every(({ key }) => !delta.collections[key].removed.length && !delta.collections[key].added.length && !delta.collections[key].changed.length);
+}
 
 test("không đổi gì thì delta rỗng", () => {
   const b = boardOf({ nodes: [N(1)] });

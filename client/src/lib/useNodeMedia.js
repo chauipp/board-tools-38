@@ -14,7 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 // nằm trong document MongoDB): tải lên cùng endpoint với PDF rồi node chỉ giữ
 // node.imageFile = { fileId, name, size } (lib/node-image.js).
 export function useNodeMedia({
-  store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow, handleGroupResizeMouseDown
+  store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();

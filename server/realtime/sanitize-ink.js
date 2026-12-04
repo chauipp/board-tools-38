@@ -2,6 +2,7 @@
 // index.js; các hằng số MAX/MIN_LIVE_INK_* cũng được sanitize-laser.js dùng chung.
 import { sanitizeLiveText, sanitizeLiveMoves } from "../live-text.js";
 import { SHAPE_KINDS, SHAPE_CLOSED, VERTEX_NUMBERS } from "../../shared/ink-kinds.js";
+import { LIVE_COORD_MAX } from "../../shared/live-limits.js";
 
 // Gói live:ink mang ĐIỂM MỚI THÊM của một nét đang vẽ. Trần này để một client
 // lỗi (hoặc cố tình) không bơm được mảng khổng lồ rồi bắt server phát cho cả
@@ -26,7 +27,7 @@ export const MAX_LIVE_INK_W = 64;
 // .canvas là 4200×3200 nên 20000 (gần 5 lần cạnh dài) rộng hơn mọi thao tác
 // thật rất nhiều — kể cả kéo hình vượt ra ngoài mép canvas — mà vẫn giữ vùng
 // hiển thị hữu hạn. Chốt này áp cho MỌI kind, cả nét bút.
-export const MAX_LIVE_INK_COORD = 20000;
+export const MAX_LIVE_INK_COORD = LIVE_COORD_MAX;
 
 // SHAPE_KINDS dùng chung với client (shared/ink-kinds.js), cộng "pen" và "text".
 export const LIVE_INK_KINDS = new Set(["pen", ...SHAPE_KINDS, "text"]);
@@ -36,7 +37,7 @@ export const LIVE_INK_KINDS = new Set(["pen", ...SHAPE_KINDS, "text"]);
 // đầu mũi tên hiện thành nêm tô đặc lúc peer kéo rồi biến mất khi board:update
 // về — nhấp nháy không giải thích được.
 export const LIVE_INK_FILLABLE_KINDS = new Set(SHAPE_CLOSED);
-export const LIVE_INK_BOX_NUMBERS = 4;
+const LIVE_INK_BOX_NUMBERS = 4;
 // Hình có dạng ĐỈNH THẬT thì pts dài hơn 4 số. Hộp bao chỉ tả được hình "chuẩn"
 // (tam giác cân, chữ nhật thẳng trục), mà hình nhận ra từ nét vẽ tay — hoặc hình
 // vừa bị kéo tay cầm đỉnh — thì đủ loại: tam giác vuông/tù/bè, hình bình hành,

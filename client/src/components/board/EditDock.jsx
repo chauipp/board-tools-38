@@ -7,23 +7,23 @@ import { useBoard } from "../../lib/board-context.js";
 
 // Các panel game-design tách chunk riêng (task 2.9): board ý tưởng không phải
 // tải chúng.
-const GameDesignPanel = lazyPanel(() => import("../GameDesignPanel.jsx"));
-const GameDesignBriefPanel = lazyPanel(() => import("../GameDesignBriefPanel.jsx"));
-const GameDesignFlowPanel = lazyPanel(() => import("../GameDesignFlowPanel.jsx"));
-const DevHandoffPanel = lazyPanel(() => import("../DevHandoffPanel.jsx"));
-const GameDesignBalancePanel = lazyPanel(() => import("../GameDesignBalancePanel.jsx"));
-const DecisionTimelinePanel = lazyPanel(() => import("../DecisionTimelinePanel.jsx"));
-const BoardSnapshotsPanel = lazyPanel(() => import("../BoardSnapshotsPanel.jsx"));
-const GameDesignInsightsPanel = lazyPanel(() => import("../GameDesignInsightsPanel.jsx"));
-const GameDesignReportsPanel = lazyPanel(() => import("../GameDesignReportsPanel.jsx"));
-const GameDesignImpactPanel = lazyPanel(() => import("../GameDesignImpactPanel.jsx"));
-const PlaytestComparisonPanel = lazyPanel(() => import("../PlaytestComparisonPanel.jsx"));
+const GameDesignPanel = lazyPanel(() => import("../game-design/GameDesignPanel.jsx"));
+const GameDesignBriefPanel = lazyPanel(() => import("../game-design/GameDesignBriefPanel.jsx"));
+const GameDesignFlowPanel = lazyPanel(() => import("../game-design/GameDesignFlowPanel.jsx"));
+const DevHandoffPanel = lazyPanel(() => import("../game-design/DevHandoffPanel.jsx"));
+const GameDesignBalancePanel = lazyPanel(() => import("../game-design/GameDesignBalancePanel.jsx"));
+const DecisionTimelinePanel = lazyPanel(() => import("../game-design/DecisionTimelinePanel.jsx"));
+const BoardSnapshotsPanel = lazyPanel(() => import("../game-design/BoardSnapshotsPanel.jsx"));
+const GameDesignInsightsPanel = lazyPanel(() => import("../game-design/GameDesignInsightsPanel.jsx"));
+const GameDesignReportsPanel = lazyPanel(() => import("../game-design/GameDesignReportsPanel.jsx"));
+const GameDesignImpactPanel = lazyPanel(() => import("../game-design/GameDesignImpactPanel.jsx"));
+const PlaytestComparisonPanel = lazyPanel(() => import("../game-design/PlaytestComparisonPanel.jsx"));
 
 // Dock bên phải cho các bảng game-design (brief, flow, balance, handoff,
 // decision timeline, snapshot, insights, reports, impact, playtest) và chi tiết
 // thẻ/dây. Trước là một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function EditDock({ applyColorToSelection, applyToSelection, balanceOpen, briefOpen, createRelatedDesignNode, createSnapshot, decisionTimelineOpen, deleteEdge, deleteSelection, dependency, designEditId, duplicateDesignNode, duplicateSelection, editDockRef, flowOpen, groupSelectedCards, handoffOpen, hasDashableSelected, impactCardId, impactOpen, insightsOpen, inspector, playtestsOpen, reportsOpen, saveDesignNode, saveGameDesignBalance, saveGameDesignBrief, saveGameDesignFlow, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setDrawingsDashed, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, snapshots, snapshotsLoading, snapshotsOpen, tidySelection, treeUI, updateEdge }) {
-  const { store, selection, camera } = useBoard();
+export default function EditDock({ applyColorToSelection, applyToSelection, balanceOpen, briefOpen, createRelatedDesignNode, createSnapshot, decisionTimelineOpen, deleteEdge, deleteSelection, dependency, designEditId, duplicateDesignNode, duplicateSelection, editDockRef, flowOpen, groupSelectedCards, handoffOpen, hasDashableSelected, impactCardId, impactOpen, insightsOpen, playtestsOpen, reportsOpen, saveDesignNode, saveGameDesignBalance, saveGameDesignBrief, saveGameDesignFlow, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setDrawingsDashed, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, snapshots, snapshotsLoading, snapshotsOpen, tidySelection, treeUI, updateEdge }) {
+  const { store, selection } = useBoard();
   const { board, boardName, restoreSnapshot, role } = store;
   const { clearSelection, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { t, i18n } = useLingui();

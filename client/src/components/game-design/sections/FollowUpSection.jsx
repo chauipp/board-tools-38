@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ListEditor } from "./ListEditor.jsx";
 import { RelatedCards } from "./RelatedCards.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_FOLLOW_UP_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 function newFollowUpTask() {
   return { id: newId("follow-up"), text: "", owner: "", deadline: "", done: false, cardIds: [] };
@@ -17,7 +18,7 @@ export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, on
       itemLabel={t`Việc`}
       emptyText={t`Chưa có việc follow-up.`}
       addLabel={t`Thêm việc`}
-      limit={20}
+      limit={GAME_DESIGN_FOLLOW_UP_LIMITS.tasks}
       newItem={newFollowUpTask}
       identity="text"
       identityLabel={t`Công việc`}
@@ -31,11 +32,11 @@ export function FollowUpSection({ tasks, nodes, canEdit, collapsed, onToggle, on
         </label>
         <label>
           <Trans>Công việc</Trans>
-          <input maxLength={4000} value={task.text} disabled={!canEdit} onChange={(event) => patch({ text: event.target.value })} />
+          <input maxLength={GAME_DESIGN_FOLLOW_UP_LIMITS.text} value={task.text} disabled={!canEdit} onChange={(event) => patch({ text: event.target.value })} />
         </label>
         <label>
           <Trans>Owner</Trans>
-          <input maxLength={4000} value={task.owner} disabled={!canEdit} onChange={(event) => patch({ owner: event.target.value })} />
+          <input maxLength={GAME_DESIGN_FOLLOW_UP_LIMITS.text} value={task.owner} disabled={!canEdit} onChange={(event) => patch({ owner: event.target.value })} />
         </label>
         <label>
           <Trans>Deadline</Trans>

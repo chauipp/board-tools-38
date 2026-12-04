@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { trailingThrottle } from "./raf-throttle.js";
 import { pushLaserPoint, trimLaserTrail, sanitizeLaserStyle, LASER_DEFAULT } from "./laser.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 // Cùng nhịp với useInkLive.js: ~25 gói/giây.
 const LASER_SEND_MS = 40;
 
 // Khoá của vệt do CHÍNH MÌNH vẽ. Vệt của người khác lấy khoá là socketId, mà
 // socketId do server cấp và không bao giờ là chuỗi này.
-export const SELF_KEY = "self";
+const SELF_KEY = "self";
 
 // QUAN TRỌNG — vì sao vệt laser KHÔNG nằm trong state của React.
 //
@@ -19,7 +20,7 @@ export const SELF_KEY = "self";
 //
 // Nên kho này là một object thường có đăng ký nghe. Chỉ LaserLayer nghe nó, nên
 // chỉ LaserLayer vẽ lại. IdeaMap không render thêm một lượt nào.
-export function createLaserStore() {
+function createLaserStore() {
   const trails = new Map();          // khoá -> { color, w, fade, pts: [{x, y, t}] }
   const listeners = new Set();
 
@@ -103,7 +104,7 @@ export function useLaser(socket) {
       const pts = pendingRef.current;
       pendingRef.current = [];
       const { color, w, fade } = styleRef.current;
-      socketRef.current?.emit("live:laser", { pts, color, w, fade });
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_LASER, { pts, color, w, fade });
     }, LASER_SEND_MS);
   }
 
@@ -118,7 +119,7 @@ export function useLaser(socket) {
     flushRef.current.cancel();
     pendingRef.current = [];
     store.begin(SELF_KEY, style.color, style.w, style.fade, x, y, Date.now());
-    socketRef.current?.emit("live:laser", {
+    socketRef.current?.emit(SOCKET_EVENTS.LIVE_LASER, {
       pts: [Math.round(x), Math.round(y)], color: style.color, w: style.w, fade: style.fade, reset: true
     });
   }, [store]);

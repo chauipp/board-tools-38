@@ -8,7 +8,7 @@ import { useBoard } from "../../lib/board-context.js";
 // đảo nội dung của panel đang mở. Trước là một khối JSX trong IdeaMap.jsx; cây
 // DOM và class giữ nguyên.
 export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, filterTags, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFilterFav, setFilterStatus, setFilterTags, togglePanel }) {
-  const { store, selection, camera } = useBoard();
+  const { store } = useBoard();
   const { board } = store;
   const { t } = useLingui();
   return (

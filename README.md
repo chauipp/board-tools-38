@@ -105,7 +105,11 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `ink-kinds.js` - stroke/shape kinds; `game-design-limits.js` - game-design limits, relation ids and status lists. Edit these once; client and server both import them.
 - `board-files.js` - files attached to cards (PDFs and card images): allowed image types, size limit, fileId format, file URL.
 - `board-diff.js` - `board:update` diff format (compute/apply). Server computes it, client (`client/src/lib/remote-mirror.js`) applies it onto its mirror of the server board and re-fetches the full board on a version gap.
-- `board-fields.js` - board content fields. The server re-exports it (`server/board-fields.js`); the client only reads `MAX_RECENT_SAVE_IDS` from it (`client/src/lib/save-queue.js`).
+- `board-fields.js` - board content fields and `BOARD_COLLECTIONS` (each list field paired with its id counter). The server re-exports it (`server/board-fields.js`); the client reads `MAX_RECENT_SAVE_IDS` (`client/src/lib/save-queue.js`) and the field lists that `client/src/lib/rebase.js` walks.
+- `game-design-limits.js` also holds `ISO_DATE_RE` (YYYY-MM-DD dates) and the follow-up limits.
+- `live-events.js` - Socket.IO event names (`SOCKET_EVENTS`); `live-limits.js` - live packet caps (moving strokes, coordinate range).
+- `workspace-fields.js` - per-user workspace state: toggles and their defaults, dock panel names, camera bounds.
+- `board-snapshots.js` - snapshot limits (kept per board, label length).
 
 ## Deployment
 

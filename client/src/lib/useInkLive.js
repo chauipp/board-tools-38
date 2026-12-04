@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trailingThrottle } from "./raf-throttle.js";
 import { sweepExpired } from "./useLiveSync.js";
 import { mergeInkPacket, reconcileInkOverlay } from "./ink-live.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
+import { LIVE_MOVE_LIMITS } from "../../../shared/live-limits.js";
+
+// Trần gói live:ink "moving", cùng con số với server (shared/live-limits.js, CQ-20).
+const { items: MOVE_MAX_ITEMS, numbers: MOVE_MAX_NUMBERS } = LIVE_MOVE_LIMITS;
 
 // Nhịp phát: ~25 gói/giây. Nhanh hơn nhịp 60ms của kéo thẻ vì mắt bắt nét vẽ
 // nhạy hơn bắt thẻ chạy. Một người vẽ liên tục tốn chừng 1KB/giây.
@@ -39,7 +44,7 @@ export function useInkLive(socket) {
   const pendingEraseRef = useRef([]);
 
   const emitNow = useCallback((payload) => {
-    socketRef.current?.emit("live:ink", payload);
+    socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, payload);
   }, []);
 
   const flushPtsRef = useRef(null);
@@ -51,7 +56,7 @@ export function useInkLive(socket) {
       // seq chỉ tăng khi THẬT SỰ phát: nó đánh số gói đã gửi, không đánh số lần
       // chuột nhích.
       seqRef.current += 1;
-      socketRef.current?.emit("live:ink", { strokeId: strokeIdRef.current, seq: seqRef.current, pts });
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, { strokeId: strokeIdRef.current, seq: seqRef.current, pts });
     }, INK_SEND_MS);
   }
 
@@ -61,7 +66,7 @@ export function useInkLive(socket) {
       if (!pendingEraseRef.current.length) return;
       const erase = pendingEraseRef.current;
       pendingEraseRef.current = [];
-      socketRef.current?.emit("live:ink", { strokeId: strokeIdRef.current, erase });
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, { strokeId: strokeIdRef.current, erase });
     }, INK_SEND_MS);
   }
 
@@ -73,7 +78,7 @@ export function useInkLive(socket) {
   if (!flushBoxRef.current) {
     flushBoxRef.current = trailingThrottle((box) => {
       seqRef.current += 1;
-      socketRef.current?.emit("live:ink", {
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, {
         strokeId: strokeIdRef.current, seq: seqRef.current, kind: kindRef.current, pts: box
       });
     }, INK_SEND_MS);
@@ -87,7 +92,7 @@ export function useInkLive(socket) {
   if (!flushTextRef.current) {
     flushTextRef.current = trailingThrottle((text) => {
       seqRef.current += 1;
-      socketRef.current?.emit("live:ink", {
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, {
         strokeId: strokeIdRef.current, seq: seqRef.current, kind: "text",
         pts: textPosRef.current, text
       });
@@ -100,7 +105,7 @@ export function useInkLive(socket) {
   if (!flushMoveRef.current) {
     flushMoveRef.current = trailingThrottle((moving) => {
       seqRef.current += 1;
-      socketRef.current?.emit("live:ink", {
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_INK, {
         strokeId: strokeIdRef.current, seq: seqRef.current, moving
       });
     }, INK_SEND_MS);
@@ -119,8 +124,8 @@ export function useInkLive(socket) {
     function onInk(packet) {
       setLiveStrokes((prev) => mergeInkPacket(prev, packet, Date.now()));
     }
-    socket.on("live:ink", onInk);
-    return () => socket.off("live:ink", onInk);
+    socket.on(SOCKET_EVENTS.LIVE_INK, onInk);
+    return () => socket.off(SOCKET_EVENTS.LIVE_INK, onInk);
   }, [socket]);
 
   // Một bộ quét theo nhịp, cùng cách useLiveSync.js làm: người vẽ rớt mạng giữa
@@ -229,8 +234,7 @@ export function useInkLive(socket) {
   // lưu. Cố ý chọn "im lặng bỏ" thay vì "cắt bớt danh sách" — kéo 100 nét mà
   // người kia chỉ thấy 40 nét nhúc nhích còn 60 nét đứng yên thì khó hiểu hơn
   // hẳn việc cả cụm cùng đứng yên rồi nhảy một phát.
-  const MOVE_MAX_ITEMS = 60;
-  const MOVE_MAX_NUMBERS = 4000;
+  // Con số dùng chung với server: MOVE_MAX_ITEMS / MOVE_MAX_NUMBERS ở đầu file.
 
   // `list` là [{ id, pts, size?, w?, h? }] — trạng thái HIỆN TẠI của các nét
   // đang bị thao tác. Xem ghi chú ở applyInkMoves về việc vì sao là tuyệt đối.

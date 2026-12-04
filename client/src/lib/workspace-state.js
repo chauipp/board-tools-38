@@ -1,5 +1,8 @@
-const FLAGS = { miniOpen: true, outlineOpen: false, statusOpen: true, tagOpen: true, paletteOpen: false, toolsOpen: true };
-const INSPECTORS = new Set(["brief", "flow", "balance", "handoff", "decisions", "insights", "impact", "playtests", "reports", "snapshots"]);
+import { WORKSPACE_CAMERA_LIMITS, WORKSPACE_FLAG_DEFAULTS, WORKSPACE_PANELS } from "../../../shared/workspace-fields.js";
+
+const FLAGS = WORKSPACE_FLAG_DEFAULTS;
+const INSPECTORS = new Set(WORKSPACE_PANELS);
+const { coord: MAX_COORD, minScale: MIN_SCALE, maxScale: MAX_SCALE } = WORKSPACE_CAMERA_LIMITS;
 const finite = (n, max) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= max;
 export const workspaceProfile = (width) => width < 768 ? "mobile" : "desktop";
 
@@ -7,7 +10,7 @@ export function normalizeWorkspace(input = {}) {
   const state = { ...FLAGS, camera: null, inspector: null };
   for (const key of Object.keys(FLAGS)) if (typeof input?.[key] === "boolean") state[key] = input[key];
   const camera = input?.camera;
-  if (camera && finite(camera.x, 1e8) && finite(camera.y, 1e8) && finite(camera.scale, 4) && camera.scale >= 0.1) state.camera = { x: camera.x, y: camera.y, scale: camera.scale };
+  if (camera && finite(camera.x, MAX_COORD) && finite(camera.y, MAX_COORD) && finite(camera.scale, MAX_SCALE) && camera.scale >= MIN_SCALE) state.camera = { x: camera.x, y: camera.y, scale: camera.scale };
   const panel = input?.inspector;
   const validId = Number.isSafeInteger(panel?.id) && panel.id > 0;
   if (panel?.type === "tree" && validId && ["node", "group"].includes(panel.kind)) state.inspector = { type: "tree", kind: panel.kind, id: panel.id };
