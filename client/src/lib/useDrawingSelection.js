@@ -6,6 +6,7 @@ import { toggleId } from "./selection.js";
 import { useInk } from "./useInk.js";
 import { anchorFor, scaleFactorFor, scaleSelection } from "./selection-box.js";
 import { TEXT_DRAG_THRESHOLD, PICK_RADIUS, EMPTY_SET } from "./board-constants.js";
+import { isPanGesture } from "./input-targets.js";
 
 // Nét vẽ, hình khối và chữ trên bảng: chốt nét vừa vẽ và cú tẩy, đổi bút ↔ gôm,
 // chọn nét khi đang cầm bút, nét liền/đứt, kéo nét (kèm cả vùng chọn), tay cầm
@@ -478,8 +479,7 @@ export function useDrawingSelection({
 
   // `pointerdown` của .ink-capture: chuột, bút và ngón tay đi chung đường này.
   function handleInkCaptureMouseDown(e) {
-    if (e.button === 2) { startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
     // Tool Text với CHUỘT đi qua `mousedown` (handleInkCaptureTextMouseDown):
     // nó sống nhờ preventDefault chặn việc dời tiêu điểm (ghi chú dài ở

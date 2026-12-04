@@ -1,5 +1,5 @@
-import { canLogin, parseSessionFromCookieHeader, getBoardRole } from "../auth.js";
-import { Board } from "../models.js";
+import { canLogin, parseSessionFromCookieHeader } from "../auth.js";
+import { AUTH_FIELDS, boardRoleFor } from "../board-access.js";
 
 // Middleware io.use(): xác thực cookie session, kiểm quyền đăng nhập và quyền
 // trên board rồi gắn user/boardId/role vào socket.data. Di chuyển nguyên văn từ
@@ -17,18 +17,17 @@ export async function handshake(socket, next) {
   if (!allowed) return next(new Error("unauthorized"));
   const boardId = socket.handshake.query.boardId;
   if (!boardId) return next(new Error("missing_board"));
-  let board;
+  let found;
   try {
-    board = await Board.findById(boardId).select("ownerEmail members").lean();
+    found = await boardRoleFor(boardId, user.email, { projection: AUTH_FIELDS, lean: true });
   } catch (e) {
     // Mongo chết và "board id không hợp lệ" cùng ra `forbidden` ở phía client;
     // không log thì lỗi hạ tầng trông hệt như từ chối quyền và không debug được.
     console.error("Socket handshake: không đọc được board", boardId, e);
     return next(new Error("forbidden"));
   }
-  if (!board) return next(new Error("forbidden"));
-  const role = getBoardRole(board, user.email);
-  if (!role) return next(new Error("forbidden"));
+  if (!found) return next(new Error("forbidden"));
+  const { board, role } = found;
   socket.data.user = user;
   // Chuẩn hoá từ document, không từ query: hex id viết hoa/thường khác nhau vẫn
   // trỏ về cùng board nhưng sẽ tạo hai phòng presence riêng nếu lấy nguyên chuỗi.

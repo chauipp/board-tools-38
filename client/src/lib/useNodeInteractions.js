@@ -7,6 +7,8 @@ import { startDrag } from "./drag-session.js";
 import { toggleId } from "./selection.js";
 import { CARD_LEVEL_W, levelPatch } from "./card-levels.js";
 import { CARD_W, EMPTY_ARRAY, EMPTY_SET } from "./board-constants.js";
+import { newNode, edgesWithoutEndpoints } from "./board-items.js";
+import { isPanGesture } from "./input-targets.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Thao tác trên thẻ: tạo thẻ (tự do, nối tiếp, cùng cấp), nhân bản, kéo thẻ (kèm
@@ -54,7 +56,7 @@ export function useNodeInteractions({
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
   const startLockedTreeSwap = (...a) => depsRef.current.startLockedTreeSwap(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
-  const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
+  const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
   function createNode(x, y, extra) {
     // Thẻ mới mở ô sửa của nó: lưu phần đang sửa của ô cũ trước, và dựng thẻ
@@ -62,7 +64,7 @@ export function useNodeInteractions({
     const flushed = flushCardEdit();
     const base = flushed ?? board;
     const id = base.nextNodeId;
-    const node = { id, title: t`Ý tưởng mới`, desc: "", tagId: null, statusId: null, x: Math.round(x), y: Math.round(y), ...extra };
+    const node = newNode(id, t`Ý tưởng mới`, Math.round(x), Math.round(y), extra);
     const next = { ...base, nodes: [...base.nodes, node], nextNodeId: id + 1 };
     setEditingId(id);
     store.commit(next, flushed ? { from: flushed } : undefined);
@@ -73,7 +75,7 @@ export function useNodeInteractions({
   // `- 40` là nửa chiều cao ước lượng của thẻ, giữ nguyên con số mà nút "thêm ở
   // giữa màn hình" cũ đang dùng.
   function placeNodeAt(clientX, clientY) {
-    const p = toCanvasPoint(clientX, clientY);
+    const p = clientToCanvas(clientX, clientY);
     createNode(p.x - CARD_LEVEL_W[cardLevelPref] / 2, p.y - 40, levelPatch(cardLevelPref));
     enterMode("select");
   }
@@ -153,10 +155,10 @@ export function useNodeInteractions({
       : view;
 
     const id = base.nextNodeId;
-    const newNode = { id, title: t`Ý tưởng mới`, desc: "", tagId: null, statusId: null, x, y };
+    const created = newNode(id, t`Ý tưởng mới`, x, y);
     let next = {
       ...base,
-      nodes: [...base.nodes, newNode],
+      nodes: [...base.nodes, created],
       edges: [...base.edges, { id: base.nextEdgeId, from: sourceId, to: id }],
       nextNodeId: id + 1,
       nextEdgeId: base.nextEdgeId + 1
@@ -192,10 +194,7 @@ export function useNodeInteractions({
     store.commit({
       ...board,
       nodes: board.nodes.filter((n) => n.id !== id),
-      edges: board.edges.filter((e) => !(
-        (e.from === id && (e.fromKind || "node") === "node") ||
-        (e.to === id && (e.toKind || "node") === "node")
-      ))
+      edges: edgesWithoutEndpoints(board.edges, { nodeIds: new Set([id]) })
     });
     setSelectedIds((prev) => {
       if (!prev.has(id)) return prev;
@@ -231,8 +230,7 @@ export function useNodeInteractions({
   function handleNodeMouseDown(e, nodeId) {
     const node = board.nodes.find((n) => n.id === nodeId);
     if (!node || editingId === node.id) return;
-    if (e.button === 2) { e.stopPropagation(); startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { e.stopPropagation(); startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { e.stopPropagation(); startPan(e); return; }
     // Chế độ Nối ý tưởng: bấm thẻ do handleCardClick xử (onClick), không kéo.
     // Đặt SAU hai nhánh lia ở trên — trước đây nó chặn luôn cả lia (P3 canvas).
     if (linkMode) return;

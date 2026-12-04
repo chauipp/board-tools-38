@@ -9,6 +9,7 @@ import {
 import { ERASE_PART, eraseRadius, eraseBounds, cuttableOutline, cutPartsAlong } from "./erase.js";
 import { isScribble, scribbleTargets } from "./scribble.js";
 import { createStillWatch, STILL_TOL } from "./pointer-input.js";
+import { screenToCanvas } from "./board-geometry.js";
 
 // MỘT lượt vẽ của useInk (từ lúc ấn tới lúc nhả): mỗi tool một session
 // `{ move, finish, dispose }`. useInk.js lo phần gắn/gỡ listener và đường huỷ
@@ -54,11 +55,7 @@ export const EMPTY_IDS = [];
 // Chuột → toạ độ canvas. Camera nằm trong viewRef (lib/useCamera.js), đọc qua ref để handler
 // gắn vào window không bị bám vào một bản chụp cũ.
 export function toCanvas(e, viewportEl, view) {
-  const rect = viewportEl.getBoundingClientRect();
-  return {
-    x: (e.clientX - rect.left - view.panX) / view.scale,
-    y: (e.clientY - rect.top - view.panY) / view.scale
-  };
+  return screenToCanvas(e.clientX, e.clientY, viewportEl.getBoundingClientRect(), view);
 }
 
 // Bỏ nét nháp đang hiện (kể cả khung hình còn treo trong rafThrottle).

@@ -6,20 +6,8 @@ import { useTheme } from "../lib/useTheme.js";
 import LoadError from "../components/LoadError.jsx";
 import LocaleToggle from "../components/LocaleToggle.jsx";
 import { CALC_LIMITS, calcNumberFromInput } from "../../../shared/calculator-limits.js";
+import { emptyCalcHistory, recordCalc, undoCalc, redoCalc, revertTyping, duelPreview, simulateDuel } from "../lib/calculator.js";
 import "../styles/calculator.css";
-
-function normalize(s) {
-  return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-function findStat(stats, includes, excludes) {
-  excludes = excludes || [];
-  return stats.find((s) => {
-    const n = normalize(s.name);
-    const hasInclude = includes.some((k) => n.indexOf(k) !== -1);
-    const hasExclude = excludes.some((k) => n.indexOf(k) !== -1);
-    return hasInclude && !hasExclude;
-  });
-}
 
 export default function Calculator() {
   const { toggle: toggleTheme } = useTheme();
@@ -28,8 +16,7 @@ export default function Calculator() {
   const [loadError, setLoadError] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [duelResult, setDuelResult] = useState(null);
-  const [past, setPast] = useState([]);
-  const [future, setFuture] = useState([]);
+  const [history, setHistory] = useState(emptyCalcHistory);
   const fieldSnapshotRef = useRef(null);
 
   useEffect(() => {
@@ -83,13 +70,8 @@ export default function Calculator() {
     saveNow(next);
   }
 
-  const MAX_HISTORY = 50;
   function recordHistory(prevCalc) {
-    setPast((p) => {
-      const nextPast = [...p, prevCalc];
-      return nextPast.length > MAX_HISTORY ? nextPast.slice(nextPast.length - MAX_HISTORY) : nextPast;
-    });
-    setFuture([]);
+    setHistory((h) => recordCalc(h, prevCalc));
   }
 
   function commitAndSave(next) {
@@ -106,20 +88,13 @@ export default function Calculator() {
     if (snap && JSON.stringify(snap) !== JSON.stringify(calc)) recordHistory(snap);
   }
 
-  function undo() {
-    if (past.length === 0) return;
-    const prev = past[past.length - 1];
-    setPast((p) => p.slice(0, -1));
-    setFuture((f) => [calc, ...f]);
-    applyFieldChange(prev);
+  function applyHistoryStep(step) {
+    if (!step) return;
+    setHistory(step.history);
+    applyFieldChange(step.state);
   }
-  function redo() {
-    if (future.length === 0) return;
-    const nextState = future[0];
-    setFuture((f) => f.slice(1));
-    setPast((p) => [...p, calc]);
-    applyFieldChange(nextState);
-  }
+  const undo = () => applyHistoryStep(undoCalc(history, calc));
+  const redo = () => applyHistoryStep(redoCalc(history, calc));
 
   // Listener gắn một lần, gọi undo/redo của lượt render mới nhất qua ref.
   const onKeyDownRef = useRef(null);
@@ -136,7 +111,7 @@ export default function Calculator() {
       // giá trị lúc bắt đầu gõ; phần vừa gõ vào hàng redo.
       const snap = fieldSnapshotRef.current;
       if (!isRedo && snap && JSON.stringify(snap) !== JSON.stringify(calc)) {
-        setFuture((f) => [calc, ...f]);
+        setHistory((h) => revertTyping(h, calc));
         applyFieldChange(snap);
         return;
       }
@@ -162,19 +137,7 @@ export default function Calculator() {
   const remA = calc.budget - spentA;
   const remB = calc.budget - spentB;
 
-  const hp = findStat(stats, ["mau", "hp"]);
-  const armor = findStat(stats, ["giap", "armor"], ["xuyen"]);
-  const pierce = findStat(stats, ["xuyen", "pierce"]);
-  const atk = findStat(stats, ["tan cong", "atk", "attack", "sat thuong", "damage"]);
-  const canSimulate = Boolean(hp && armor && atk);
-
-  let dmgToB = 0, dmgToA = 0;
-  if (canSimulate) {
-    const pierceA = pierce ? pierce.a : 0;
-    const pierceB = pierce ? pierce.b : 0;
-    dmgToB = Math.max(0, atk.a - Math.max(0, armor.b - pierceA));
-    dmgToA = Math.max(0, atk.b - Math.max(0, armor.a - pierceB));
-  }
+  const { canSimulate, dmgToA, dmgToB } = duelPreview(stats);
 
   function updateStat(id, field, value) {
     applyFieldChange({ ...calc, stats: calc.stats.map((s) => (s.id === id ? { ...s, [field]: value } : s)) });
@@ -193,24 +156,7 @@ export default function Calculator() {
   }
 
   function runDuel() {
-    if (!canSimulate) {
-      setDuelResult({ kind: "cannotSimulate" });
-      return;
-    }
-    if (dmgToB === 0 && dmgToA === 0) {
-      setDuelResult({ kind: "stalemate" });
-      return;
-    }
-    let hpA = hp.a, hpB = hp.b, rounds = 0;
-    while (hpA > 0 && hpB > 0 && rounds < 500) {
-      hpB -= dmgToB;
-      hpA -= dmgToA;
-      rounds++;
-    }
-    if (hpA <= 0 && hpB <= 0) setDuelResult({ kind: "draw", rounds });
-    else if (hpB <= 0) setDuelResult({ kind: "aWins", rounds, hp: Math.max(0, Math.round(hpA)) });
-    else if (hpA <= 0) setDuelResult({ kind: "bWins", rounds, hp: Math.max(0, Math.round(hpB)) });
-    else setDuelResult({ kind: "timeout", rounds });
+    setDuelResult(simulateDuel(stats));
   }
 
   return (
@@ -223,8 +169,8 @@ export default function Calculator() {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Link to="/" className="btn ghost"><Trans>← Trang chủ</Trans></Link>
-          <button className="btn ghost icon" onClick={undo} disabled={past.length === 0} title={t`Hoàn tác (Ctrl+Z)`}>↶</button>
-          <button className="btn ghost icon" onClick={redo} disabled={future.length === 0} title={t`Làm lại (Ctrl+Shift+Z)`}>↷</button>
+          <button className="btn ghost icon" onClick={undo} disabled={history.past.length === 0} title={t`Hoàn tác (Ctrl+Z)`}>↶</button>
+          <button className="btn ghost icon" onClick={redo} disabled={history.future.length === 0} title={t`Làm lại (Ctrl+Shift+Z)`}>↷</button>
           <LocaleToggle />
           <button className="btn ghost icon" onClick={toggleTheme} title={t`Đổi giao diện sáng/tối`}>◐</button>
         </div>
