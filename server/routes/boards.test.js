@@ -159,3 +159,12 @@ test("CQ-13: dọn snapshot/workspace lỗi thì board vẫn xoá xong (cron b�
   assert.deepEqual(res, { status: 200, body: { ok: true } });
   assert.match(String(warn.mock.calls[0].arguments[0]), /deleted-boards/);
 });
+
+// CQ-31: tên board phải là chuỗi và có trần độ dài. Trước đây `name: 1` làm
+// .trim() ném lỗi (500), và tên dài bao nhiêu cũng được ghi.
+test("CQ-31: POST board với tên không phải chuỗi hay quá dài", async (t) => {
+  const { request, created } = await fixture(t);
+  assert.equal((await request("POST", "/api/boards", { name: 1 })).status, 201);
+  assert.equal((await request("POST", "/api/boards", { name: "  " + "x".repeat(500) })).status, 201);
+  assert.deepEqual(created.map((doc) => doc.name.length), ["Untitled board".length, 200]);
+});

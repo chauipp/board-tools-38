@@ -216,8 +216,8 @@ function IdeaCard({
       {gameDesign && followUps.total > 0 && <div className="gd-card-follow-ups">✓ Follow-up {followUps.done}/{followUps.total}</div>}
       {gameDesign && balanceCount > 0 && <div className="gd-card-balance">◈ Balance {balanceCount}</div>}
       {criteriaProgress.total > 0 && (
-        <div className="gd-card-progress" aria-label={`Tiến độ tiêu chí ${criteriaProgress.done}/${criteriaProgress.total}`}>
-          Tiêu chí {criteriaProgress.done}/{criteriaProgress.total}
+        <div className="gd-card-progress" aria-label={t`Tiến độ tiêu chí ${criteriaProgress.done}/${criteriaProgress.total}`}>
+          <Trans>Tiêu chí {criteriaProgress.done}/{criteriaProgress.total}</Trans>
         </div>
       )}
       {hasNodeImage(node) && (

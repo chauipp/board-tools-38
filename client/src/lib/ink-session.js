@@ -514,7 +514,9 @@ function penSession(e, start, dashed, ink) {
   const snapOn = penPrefs.snap !== false;
   const scratchOn = penPrefs.scratch !== false;
   // Nét nằm ngay dưới chỗ vừa ấn xuống. Nét vẽ sau cùng nằm trên, nên trúng
-  // nhiều thì lấy cái trên — cùng luật với cú bấm chọn ở mode Chuột.
+  // nhiều thì lấy cái trên — cùng luật "lấy cái trên" với cú bấm chọn ở mode
+  // Chuột. Bán kính thì KHÁC: ERASE_RADIUS (8) chứ không PICK_RADIUS (6), vì
+  // cùng một cú ấn này còn là đích của giữ-để-tẩy, phải trúng như cục gôm.
   const pressHits = drawingsHitBy(ink.boardRef.current.drawings || [], start, ERASE_RADIUS);
   // Nét nằm dưới chỗ vừa ấn xuống, giữ NGUYÊN suốt lượt. Khác eraseTargetId
   // ngay dưới — cái đó bị xoá ngay khi tay rời khỏi chỗ ấn (để vẽ đè lên một

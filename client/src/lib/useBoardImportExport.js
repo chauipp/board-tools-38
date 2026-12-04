@@ -2,6 +2,7 @@ import { gridLayout } from "./layout.js";
 import { drawBoardToCanvas } from "./png-export.js";
 import { CARD_W } from "./board-constants.js";
 import { normalizeGameDesignBoard } from "./normalize-board.js";
+import { parseBoardImport } from "./board-export.js";
 import { keepCounters } from "./rebase.js";
 import { useLingui } from "@lingui/react/macro";
 import { BOARD_SNAPSHOT_LIMITS } from "../../../shared/board-snapshots.js";
@@ -42,21 +43,17 @@ export function useBoardImportExport({
   }
 
   function handleImportConfirm() {
-    try {
-      const payload = JSON.parse(ioText);
-      const parsed = payload?.format === "game-design-board-export/v1" && payload.board ? payload.board : payload;
-      if (!parsed.nodes || !parsed.edges || !parsed.view) throw new Error("bad shape");
-      if (!Array.isArray(parsed.groups)) parsed.groups = [];
-      if (typeof parsed.nextGroupId !== "number") parsed.nextGroupId = 1;
-      // `view` của bản nhập là camera, không phải nội dung: tách ra đặt riêng.
-      const { view: importedView, ...content } = parsed;
-      // Bộ đếm id không lùi (R5-7b): bản nhập có thể cũ hơn board đang có.
-      store.commit(keepCounters(normalizeGameDesignBoard(content), board));
-      setView(importedView);
-      setIoOpen(false);
-    } catch (e) {
+    const imported = parseBoardImport(ioText);
+    if (!imported) {
       alert(t`JSON không hợp lệ — kiểm tra lại nội dung đã dán.`);
+      return;
     }
+    // Ngoài try: lỗi lúc ghép vào board là lỗi của app, không phải "JSON không
+    // hợp lệ" — trước đây catch gộp cả hai (CQ-32).
+    // Bộ đếm id không lùi (R5-7b): bản nhập có thể cũ hơn board đang có.
+    store.commit(keepCounters(normalizeGameDesignBoard(imported.content), board));
+    setView(imported.view);
+    setIoOpen(false);
   }
 
   function confirmCapture() {
