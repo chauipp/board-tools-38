@@ -298,10 +298,6 @@ msgstr "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát
 msgid "Bảng màu"
 msgstr "Bảng màu"
 
-#: src/pages/BoardList.jsx:107
-msgid "Bảng tư duy trực quan"
-msgstr "Bảng tư duy trực quan"
-
 #: src/components/ToolOptions.jsx:230
 msgid "Bề rộng cục tẩy"
 msgstr "Bề rộng cục tẩy"
@@ -313,10 +309,6 @@ msgstr "Bế tắc: không bên nào đủ tấn công xuyên phá giáp đối 
 #: src/components/game-design/GameDesignImpactPanel.jsx:39
 msgid "Bị ảnh hưởng downstream"
 msgstr "Bị ảnh hưởng downstream"
-
-#: src/components/IdeaCard.jsx:209
-msgid "Bị chặn"
-msgstr "Bị chặn"
 
 #: src/components/game-design/sections/CardActionSections.jsx:16
 msgid "Biến thể card"
@@ -368,14 +360,6 @@ msgstr "Board health"
 #: src/pages/BoardList.jsx:57
 msgid "Board mới"
 msgstr "Board mới"
-
-#: src/pages/BoardList.jsx:115
-msgid "Board trống"
-msgstr "Board trống"
-
-#: src/pages/BoardList.jsx:107
-msgid "Brainstorm tự do bằng thẻ, khung và dây nối."
-msgstr "Brainstorm tự do bằng thẻ, khung và dây nối."
 
 #: src/components/game-design/sections/TeamHandoffSection.jsx:9
 msgid "Brief"
@@ -547,10 +531,6 @@ msgstr "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, r
 msgid "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 
-#: src/pages/BoardList.jsx:104
-msgid "Chọn cách bạn muốn phát triển ý tưởng."
-msgstr "Chọn cách bạn muốn phát triển ý tưởng."
-
 #: src/components/TreePanel.jsx:96
 msgid "Chọn thêm hướng để tách cây ra nhiều phía"
 msgstr "Chọn thêm hướng để tách cây ra nhiều phía"
@@ -679,10 +659,6 @@ msgstr "Chưa phân thắng bại sau {rounds} lượt — trận kéo dài, có
 msgid "Chưa review"
 msgstr "Chưa review"
 
-#: src/components/board/EditDock.jsx:78
-msgid "Chuỗi phụ thuộc"
-msgstr "Chuỗi phụ thuộc"
-
 #: src/components/ToolRail.jsx:80
 msgid "Chuột — chọn và di chuyển (V)"
 msgstr "Chuột — chọn và di chuyển (V)"
@@ -724,10 +700,6 @@ msgstr "Có thể sửa"
 #: src/components/game-design/labels.js:80
 msgid "Combat"
 msgstr "Combat"
-
-#: src/pages/BoardList.jsx:116
-msgid "Combat — loop, action, balance, playtest"
-msgstr "Combat — loop, action, balance, playtest"
 
 #: src/pages/Calculator.jsx:278
 msgid "Còn lại — Build A"
@@ -1141,10 +1113,6 @@ msgstr "Đường thẳng"
 msgid "Ê-líp"
 msgstr "Ê-líp"
 
-#: src/pages/BoardList.jsx:118
-msgid "Economy — source, sink, balance, playtest"
-msgstr "Economy — source, sink, balance, playtest"
-
 #: src/components/game-design/labels.js:104
 msgid "Economy flow ước tính: {net} mỗi lượt ({earned} vào / {spent} ra)."
 msgstr "Economy flow ước tính: {net} mỗi lượt ({earned} vào / {spent} ra)."
@@ -1237,14 +1205,6 @@ msgstr "Game brief"
 #: src/components/game-design/GameDesignBriefPanel.jsx:44
 msgid "Game context"
 msgstr "Game context"
-
-#: src/pages/BoardList.jsx:110
-msgid "Game Design"
-msgstr "Game Design"
-
-#: src/pages/BoardList.jsx:168
-msgid "GAME DESIGN"
-msgstr "GAME DESIGN"
 
 #: src/components/game-design/GameDesignInsightsPanel.jsx:36
 msgid "Game design insights"
@@ -1580,10 +1540,6 @@ msgstr "Khôi phục"
 msgid "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 msgstr "Khôi phục snapshot “{0}”? Các thay đổi hiện tại trên board sẽ bị thay thế."
 
-#: src/pages/BoardList.jsx:113
-msgid "Khởi tạo từ template"
-msgstr "Khởi tạo từ template"
-
 #: src/components/game-design/sections/DeliverySection.jsx:36
 msgid "Không có"
 msgstr "Không có"
@@ -1747,10 +1703,6 @@ msgstr "Laser — chỉ trỏ khi thuyết trình (K)"
 msgid "Learnings"
 msgstr "Learnings"
 
-#: src/pages/BoardList.jsx:117
-msgid "Level — progression, level cards, playtest"
-msgstr "Level — progression, level cards, playtest"
-
 #: src/components/game-design/labels.js:65
 msgid "Level & economy"
 msgstr "Level & economy"
@@ -1762,10 +1714,6 @@ msgstr "Lia bảng"
 #: src/lib/useGameDesignBoard.js:77
 msgid "Liên kết"
 msgstr "Liên kết"
-
-#: src/components/board/EditDock.jsx:69
-msgid "Liên kết thẻ"
-msgstr "Liên kết thẻ"
 
 #: src/components/game-design/GameDesignBalancePanel.jsx:56
 msgid "Linear"
@@ -1779,10 +1727,6 @@ msgstr "Live tuning & rollout"
 #: src/components/game-design/sections/CardActionSections.jsx:29
 msgid "Loại card"
 msgstr "Loại card"
-
-#: src/components/board/EditDock.jsx:70
-msgid "Loại quan hệ"
-msgstr "Loại quan hệ"
 
 #: src/components/game-design/GameDesignReportsPanel.jsx:42
 msgid "Loại report"
@@ -1930,38 +1874,6 @@ msgstr "Milestones"
 msgid "Mở Balance"
 msgstr "Mở Balance"
 
-#: src/components/board/BoardTopBar.jsx:306
-msgid "Mở Balance sheet"
-msgstr "Mở Balance sheet"
-
-#: src/components/IdeaCard.jsx:181
-msgid "Mở chi tiết Game Design"
-msgstr "Mở chi tiết Game Design"
-
-#: src/components/board/BoardTopBar.jsx:272
-msgid "Mở công cụ thiết kế"
-msgstr "Mở công cụ thiết kế"
-
-#: src/components/board/BoardTopBar.jsx:309
-msgid "Mở Decision timeline"
-msgstr "Mở Decision timeline"
-
-#: src/components/board/BoardTopBar.jsx:311
-msgid "Mở dependency impact map"
-msgstr "Mở dependency impact map"
-
-#: src/components/board/BoardTopBar.jsx:282
-msgid "Mở Game brief"
-msgstr "Mở Game brief"
-
-#: src/components/board/BoardTopBar.jsx:310
-msgid "Mở Game Design insights"
-msgstr "Mở Game Design insights"
-
-#: src/components/board/BoardTopBar.jsx:296
-msgid "Mở Game flow"
-msgstr "Mở Game flow"
-
 #: src/components/ColorMenu.jsx:53
 msgid "Mở khoá"
 msgstr "Mở khoá"
@@ -1976,10 +1888,6 @@ msgstr "Mở khóa"
 msgid "Mô phỏng đối đầu"
 msgstr "Mô phỏng đối đầu"
 
-#: src/components/board/BoardTopBar.jsx:313
-msgid "Mở Report Center"
-msgstr "Mở Report Center"
-
 #: src/components/game-design/GameDesignFlowPanel.jsx:11
 msgid "Mô tả"
 msgstr "Mô tả"
@@ -1987,10 +1895,6 @@ msgstr "Mô tả"
 #: src/components/IdeaCard.jsx:126
 msgid "Mô tả ngắn"
 msgstr "Mô tả ngắn"
-
-#: src/components/board/BoardTopBar.jsx:308
-msgid "Mở Team handoff"
-msgstr "Mở Team handoff"
 
 #. placeholder {0}: untitled.has(String(item.cardId)) ? t`Thẻ ${item.cardId}` : item.cardTitle
 #: src/components/game-design/DecisionTimelinePanel.jsx:27
@@ -2419,10 +2323,6 @@ msgstr "Quá hạn {0}"
 msgid "Quan hệ"
 msgstr "Quan hệ"
 
-#: src/components/board/EditDock.jsx:68
-msgid "Quan hệ edge"
-msgstr "Quan hệ edge"
-
 #: src/components/game-design/sections/PlaytestSection.jsx:12
 msgid "Quan sát"
 msgstr "Quan sát"
@@ -2491,10 +2391,6 @@ msgstr "Rollout (%)"
 #: src/components/board/BoardTopBar.jsx:34
 msgid "Rực"
 msgstr "Rực"
-
-#: src/components/IdeaCard.jsx:209
-msgid "Rủi ro"
-msgstr "Rủi ro"
 
 #: src/components/game-design/sections/ABTestsSection.jsx:45
 #: src/components/game-design/sections/LiveOpsSection.jsx:59
@@ -2669,10 +2565,6 @@ msgstr "Team nhận"
 msgid "Technical notes cho dev"
 msgstr "Technical notes cho dev"
 
-#: src/pages/BoardList.jsx:110
-msgid "Template mechanic, quest, skill và tiêu chí giao dev."
-msgstr "Template mechanic, quest, skill và tiêu chí giao dev."
-
 #: src/components/game-design/GameDesignBalancePanel.jsx:42
 msgid "Template nhanh"
 msgstr "Template nhanh"
@@ -2776,10 +2668,6 @@ msgstr "Thẻ gốc"
 msgid "Thẻ liên quan"
 msgstr "Thẻ liên quan"
 
-#: src/components/board/EditDock.jsx:79
-msgid "Thẻ nguồn đang bị chặn: có prerequisite chưa ở trạng thái Done."
-msgstr "Thẻ nguồn đang bị chặn: có prerequisite chưa ở trạng thái Done."
-
 #: src/components/game-design/GameDesignFlowPanel.jsx:39
 msgid "Thêm bước"
 msgstr "Thêm bước"
@@ -2820,11 +2708,6 @@ msgstr "Thêm parameter"
 msgid "Thêm quyết định"
 msgstr "Thêm quyết định"
 
-#: src/components/ToolRail.jsx:154
-#: src/components/ToolRail.jsx:160
-msgid "Thêm thẻ Game Design"
-msgstr "Thêm thẻ Game Design"
-
 #: src/components/board/BoardHudBottom.jsx:68
 msgid "Thêm trạng thái"
 msgstr "Thêm trạng thái"
@@ -2853,10 +2736,6 @@ msgstr "Theo giao diện sáng/tối"
 msgid "Theo loại card"
 msgstr "Theo loại card"
 
-#: src/components/board/BoardTopBar.jsx:275
-msgid "Thiết kế"
-msgstr "Thiết kế"
-
 #: src/pages/Calculator.jsx:306
 msgid "Thiếu chỉ số Máu / Giáp / Tấn công — không mô phỏng được."
 msgstr "Thiếu chỉ số Máu / Giáp / Tấn công — không mô phỏng được."
@@ -2872,10 +2751,6 @@ msgstr "Thoát chế độ tập trung"
 #: src/components/board/PresentBar.jsx:20
 msgid "Thoát trình chiếu"
 msgstr "Thoát trình chiếu"
-
-#: src/components/board/BoardTopBar.jsx:272
-msgid "Thu gọn công cụ thiết kế"
-msgstr "Thu gọn công cụ thiết kế"
 
 #: src/components/AuthGate.jsx:15
 msgid "Thử lại"
@@ -2982,10 +2857,6 @@ msgstr "Trắng"
 msgid "Trạng thái"
 msgstr "Trạng thái"
 
-#: src/components/IdeaCard.jsx:199
-msgid "Trạng thái phụ thuộc"
-msgstr "Trạng thái phụ thuộc"
-
 #: src/components/board/EditDock.jsx:101
 msgid "Trạng thái…"
 msgstr "Trạng thái…"
@@ -3005,10 +2876,6 @@ msgstr "Trường hợp đặc biệt"
 #: src/components/board/BoardTopBar.jsx:162
 msgid "Tự động"
 msgstr "Tự động"
-
-#: src/pages/BoardList.jsx:168
-msgid "TƯ DUY"
-msgstr "TƯ DUY"
 
 #: src/components/IdeaCard.jsx:177
 msgid "Tự xếp"
@@ -3115,14 +2982,6 @@ msgstr "Viết bình luận…"
 msgid "Vô hướng"
 msgstr "Vô hướng"
 
-#: src/components/IdeaCard.jsx:201
-msgid "Vòng lặp"
-msgstr "Vòng lặp"
-
-#: src/components/board/EditDock.jsx:80
-msgid "Vòng lặp phụ thuộc: chuỗi này không thể được hoàn tất theo thứ tự hiện tại."
-msgstr "Vòng lặp phụ thuộc: chuỗi này không thể được hoàn tất theo thứ tự hiện tại."
-
 #: src/components/game-design/sections/SpecSection.jsx:16
 msgid "Vừa"
 msgstr "Vừa"
@@ -3225,10 +3084,6 @@ msgstr "Xoá cạnh"
 msgid "Xoá chỉ số"
 msgstr "Xoá chỉ số"
 
-#: src/components/board/EditDock.jsx:83
-msgid "Xóa dây"
-msgstr "Xóa dây"
-
 #: src/components/InviteModal.jsx:129
 msgid "Xoá khỏi board"
 msgstr "Xoá khỏi board"
@@ -3304,3 +3159,7 @@ msgstr "Yêu cầu"
 #: src/components/IdeaCard.jsx:187
 msgid "Yêu thích"
 msgstr "Yêu thích"
+
+#: src/pages/BoardList.jsx:102
+msgid "Tạo một bảng tư duy trực quan."
+msgstr "Tạo một bảng tư duy trực quan."

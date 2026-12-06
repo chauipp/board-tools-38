@@ -8,9 +8,9 @@ import { useBoard } from "../../lib/board-context.js";
 // Mọi thứ nằm trên khung nhìn nhưng ngoài .canvas: thanh công cụ trái và khu 4,
 // lớp bắt chuột của mode vẽ/laser/Đặt, vòng báo giữ tay, ô nhập chữ. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLevelPref, commitText, enterMode, eraseCursor, gameDesign, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }) {
+export default function ViewportOverlays({ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }) {
   const { store, selection, camera } = useBoard();
-  const { board, role } = store;
+  const { role } = store;
   const { view } = camera;
   return (
     <>
@@ -20,8 +20,6 @@ export default function ViewportOverlays({ addGameDesignCard, armPlace, cardLeve
         placeTool={mode === "place" ? placeTool : null}
         canEdit={role !== "viewer"}
         linkMode={linkMode}
-        gameDesign={board.kind === "game-design"}
-        onGameTemplate={addGameDesignCard}
         onMode={enterMode}
         onTool={(next) => { enterMode("draw"); setTool(next); }}
         onPlace={armPlace}

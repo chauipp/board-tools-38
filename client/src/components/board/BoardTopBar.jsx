@@ -6,18 +6,16 @@ import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import LocaleToggle from "../LocaleToggle.jsx";
 import PresenceBar from "../PresenceBar.jsx";
 import PdfUsage from "../PdfUsage.jsx";
-import { EMPTY_SET } from "../../lib/board-constants.js";
 import { IconSketch, IconMenu, IconSearch, IconBoardStyle } from "./icons.jsx";
 import TopMenu from "./TopMenu.jsx";
 import { useBoard } from "../../lib/board-context.js";
 
-// Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện, các nút
-// panel, hàng công cụ game-design và số bộ lọc đang bật. Trước là một khối JSX
+// Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện và số bộ
+// lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen, clearFilters, decisionTimelineOpen, dependency, exportVersionedJson, flowOpen, goToMatch, handoffOpen, impactOpen, insightsOpen, matchCount, matchIdx, matches, openSnapshots, outlineOpen, playtestsOpen, reportsOpen, search, searchInputRef, searchOpen, setBalanceOpen, setBoardBg, setBoardGrid, setBoardPack, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setIoMode, setIoOpen, setIoText, setOutlineOpen, setPlaytestsOpen, setReportsOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, toolsOpen, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
-  const { store, selection, camera } = useBoard();
+export default function BoardTopBar({ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
+  const { store, camera } = useBoard();
   const { board, boardName, role } = store;
-  const { setSelectedEdgeIds } = selection;
   const { setView, view } = camera;
   const { t } = useLingui();
   // Tên preset nằm ở đây chứ không ở lib/board-theme.js: module đó là dữ liệu
@@ -262,57 +260,6 @@ export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen,
             </div>
           </TopMenu>
         </div>
-
-        {board.kind === "game-design" && <div className="island-row gd-tools-row">
-          {board.kind === "game-design" && <button
-            type="button"
-            className="btn ghost gd-tools-toggle"
-            aria-expanded={toolsOpen}
-            aria-controls="game-design-toolbar"
-            title={toolsOpen ? t`Thu gọn công cụ thiết kế` : t`Mở công cụ thiết kế`}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={() => workspace.update({ toolsOpen: !toolsOpen })}
-          ><Trans>Thiết kế</Trans> <span aria-hidden="true">{toolsOpen ? "▾" : "▸"}</span></button>}
-
-          {board.kind === "game-design" && <div id="game-design-toolbar" className="gd-toolbar-actions" hidden={!toolsOpen}>
-
-          {board.kind === "game-design" && <button
-            type="button"
-            className={"btn ghost gd-brief-trigger" + (briefOpen ? " active" : "")}
-            title={t`Mở Game brief`}
-            onClick={() => {
-              setDesignEditId(null);
-              setSelectedEdgeIds(EMPTY_SET);
-              setFlowOpen(false);
-              setHandoffOpen(false);
-              setDecisionTimelineOpen(false);
-              setBriefOpen(true);
-            }}
-          >Game brief</button>}
-
-          {board.kind === "game-design" && <button
-            type="button"
-            className={"btn ghost gd-brief-trigger" + (flowOpen ? " active" : "")}
-            title={t`Mở Game flow`}
-            onClick={() => {
-              setDesignEditId(null);
-              setSelectedEdgeIds(EMPTY_SET);
-              setBriefOpen(false);
-              setHandoffOpen(false);
-              setDecisionTimelineOpen(false);
-              setFlowOpen(true);
-            }}
-          >Game flow</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (balanceOpen ? " active" : "")} title={t`Mở Balance sheet`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setHandoffOpen(false); setDecisionTimelineOpen(false); setBalanceOpen(true); }}>Balance</button>}
-
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (handoffOpen ? " active" : "")} title={t`Mở Team handoff`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setBalanceOpen(false); setDecisionTimelineOpen(false); setHandoffOpen(true); }}>Handoff</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (decisionTimelineOpen ? " active" : "")} title={t`Mở Decision timeline`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setBalanceOpen(false); setHandoffOpen(false); setDecisionTimelineOpen(true); }}>Decisions</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (insightsOpen ? " active" : "")} title={t`Mở Game Design insights`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setBalanceOpen(false); setHandoffOpen(false); setDecisionTimelineOpen(false); setInsightsOpen(true); }}>Insights</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (impactOpen ? " active" : "")} title={t`Mở dependency impact map`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setBalanceOpen(false); setHandoffOpen(false); setDecisionTimelineOpen(false); setInsightsOpen(false); setReportsOpen(false); setImpactCardId(null); setImpactOpen(true); }}>Impact</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (playtestsOpen ? " active" : "")} onClick={() => { setDesignEditId(null); setPlaytestsOpen(true); }}>Playtests</button>}
-          {board.kind === "game-design" && <button type="button" className={"btn ghost gd-brief-trigger" + (reportsOpen ? " active" : "")} title={t`Mở Report Center`} onClick={() => { setDesignEditId(null); setSelectedEdgeIds(EMPTY_SET); setBriefOpen(false); setFlowOpen(false); setBalanceOpen(false); setHandoffOpen(false); setDecisionTimelineOpen(false); setReportsOpen(true); }}>Reports</button>}
-          </div>}
-        </div>}
 
         {activeFilterCount > 0 && (
           <div className="fb-tail">

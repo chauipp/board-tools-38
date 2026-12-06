@@ -1,6 +1,6 @@
 // Hộp thoại và menu nhỏ ngoài canvas: phải đóng được bằng Esc và bằng cú bấm
-// ra ngoài như mọi popover khác (PR B: hộp tạo board, mời thành viên, menu
-// thêm thẻ Game Design trên thanh công cụ). Dựng riêng từng component.
+// ra ngoài như mọi popover khác (PR B: hộp tạo board, mời thành viên). Dựng
+// riêng từng component.
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { MemoryRouter } from "react-router-dom";
@@ -36,26 +36,17 @@ export async function run(log) {
   globalThis.fetch = async (url, opts) => ((/\/api\/boards$|\/members$/.test(String(url))) && (!opts || !opts.method || opts.method === "GET"))
     ? { ok: true, status: 200, json: async () => [] }
     : realFetch(url, opts);
-  // Menu thêm thẻ Game Design trên thanh công cụ: trước đây chỉ đóng khi bấm
-  // lại đúng nút đó hoặc chọn một loại thẻ.
-  const rail = await mount(<ToolRail mode="select" tool="pen" placeTool={null} canEdit linkMode={false} gameDesign
-    onGameTemplate={() => {}} onMode={() => {}} onTool={() => {}} onPlace={() => {}} onToggleLink={() => {}} onCapture={() => {}} />);
-  const gdBtn = () => rail.host.querySelector('.tool-btn[title="Thêm thẻ Game Design"]');
-  const menuOpen = () => !!rail.host.querySelector(".tool-gd-menu");
-  if (!gdBtn()) throw new Error("không thấy nút Thêm thẻ Game Design trên thanh công cụ");
-  await act(async () => { gdBtn().click(); });
-  if (!menuOpen()) throw new Error("bấm nút Thêm thẻ Game Design không mở menu");
-  await act(async () => { pointerDownOn(document.body); });
-  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng khi bấm ra ngoài");
-  await act(async () => { gdBtn().click(); });
-  await act(async () => { esc(); });
-  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng bằng Esc");
-  await act(async () => { gdBtn().click(); });
-  const otherTool = Array.from(rail.host.querySelectorAll(".tool-btn")).find((b) => b !== gdBtn() && !b.disabled);
-  await act(async () => { pointerDownOn(otherTool); otherTool.click(); });
-  if (menuOpen()) throw new Error("menu Thêm thẻ Game Design không đóng khi bấm sang nút khác trên thanh");
+  // Menu template Game Design đã bị gỡ; kiểm tra rail không mount lại menu đó
+  // và giữ các lối thêm thẻ thường, nối ý tưởng.
+  const rail = await mount(<ToolRail mode="select" tool="pen" placeTool={null} canEdit linkMode={false}
+    onMode={() => {}} onTool={() => {}} onPlace={() => {}} onToggleLink={() => {}} onCapture={() => {}} />);
+  if (rail.host.querySelector(".tool-gd-wrap, .tool-gd-menu, [title='Thêm thẻ Game Design']")) {
+    throw new Error("thanh công cụ vẫn mount menu template Game Design đã gỡ");
+  }
+  if (!rail.host.querySelector('[title^="Thêm ý tưởng"]')) throw new Error("thanh công cụ thiếu nút thêm thẻ thường");
+  if (!rail.host.querySelector('[title^="Nối ý tưởng"]')) throw new Error("thanh công cụ thiếu nút nối ý tưởng");
   await rail.done();
-  log("menu Thêm thẻ Game Design: đóng khi bấm ra ngoài, bấm nút khác trên thanh, và Esc");
+  log("thanh công cụ: menu template Game Design đã gỡ; thêm thẻ thường và nối ý tưởng vẫn có");
 
   // Mời thành viên: bấm nền đã đóng được, Esc thì chưa.
   let inviteClosed = 0;
@@ -75,7 +66,7 @@ export async function run(log) {
     await act(async () => { esc(); });
     if (modal()) throw new Error("hộp Tạo board mới không đóng bằng Esc");
     await act(async () => { newBtn().click(); });
-    await act(async () => { pointerDownOn(modal().querySelector(".board-kind")); });
+    await act(async () => { pointerDownOn(modal().querySelector(".board-create-card")); });
     if (!modal()) throw new Error("bấm vào trong hộp Tạo board mới lại đóng hộp");
     await act(async () => { pointerDownOn(modal()); });
     if (modal()) throw new Error("hộp Tạo board mới không đóng khi bấm nền");

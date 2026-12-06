@@ -17,7 +17,7 @@ import { useBoard } from "../../lib/board-context.js";
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, gameDesign, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
+function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
@@ -115,8 +115,6 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
           groupById={groupById}
           cardSize={frameCardSize}
           sketch={skin === "sketch"}
-          gameDesign={board.kind === "game-design"}
-          cycleEdgeIds={dependency?.cycleEdgeIds}
           hoveredEdgeId={hoveredEdgeId}
           selectedEdgeIds={selectedEdgeIds}
           edgeDragId={edgeDrag ? edgeDrag.edgeId : null}
@@ -148,17 +146,13 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
               tags={board.tags}
               currentUser={currentUser}
               observeCard={observeCard}
+              canEdit={role !== "viewer"}
               editing={editingId === liveNode.id}
               dimmed={(!passesFilter(liveNode) || (focusSet != null && !focusSet.has(liveNode.id))) && editingId !== liveNode.id}
               linkPending={linkMode && pendingSource === liveNode.id}
               dropTarget={isNodeDropTarget(liveNode.id)}
               selected={selectedIds.has(liveNode.id)}
               flash={flashId === liveNode.id}
-              gameDesign={board.kind === "game-design"}
-              balance={board.gameDesignBalance}
-              blocked={dependency?.blockedNodeIds.has(String(liveNode.id))}
-              dependencyCycle={dependency?.cycleNodeIds.has(String(liveNode.id))}
-              onDesign={setDesignEditId}
               h={cardHandlers}
             />
           );
