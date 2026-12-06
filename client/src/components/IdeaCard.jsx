@@ -6,6 +6,7 @@ import { parseDesc } from "../lib/mdlite.js";
 import { editedCardFields } from "../lib/card-edit.js";
 import { hasNodeImage, nodeImageSrc } from "../lib/node-image.js";
 import { useCardEditForm } from "../lib/useCardEditForm.js";
+import BranchCollapseButton from "./BranchCollapseButton.jsx";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
 // để kéo/zoom/di chuột không bắt nó chạy lại cho từng thẻ ở mỗi khung hình.
@@ -40,6 +41,7 @@ const MdLite = memo(function MdLite({ text }) {
 function IdeaCard({
   node, boardId, statusDef, tagDef, statuses, tags, currentUser,
   editing, dimmed, linkPending, dropTarget, selected, flash,
+  branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
   observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, h
 }) {
   const { t } = useLingui();
@@ -153,11 +155,11 @@ function IdeaCard({
         ...(node.w ? { width: node.w } : {}),
         ...tintStyle
       }}
-      onPointerDown={(e) => h.mouseDown(e, node.id)}
-      onClick={() => h.click(node.id)}
-      onContextMenu={(e) => h.contextMenu(e, node.id)}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => h.dropImage(e, node.id)}
+      onPointerDown={canEdit ? (e) => h.mouseDown(e, node.id) : undefined}
+      onClick={canEdit ? () => h.click(node.id) : undefined}
+      onContextMenu={canEdit ? (e) => h.contextMenu(e, node.id) : undefined}
+      onDragOver={canEdit ? (e) => e.preventDefault() : undefined}
+      onDrop={canEdit ? (e) => h.dropImage(e, node.id) : undefined}
     >
       {/* Nút nằm cùng hàng với tiêu đề, không absolute: absolute thì tiêu đề dài
           chạy xuống dưới ngôi sao và bị đè. Tiêu đề co lại, nút giữ nguyên. */}
@@ -184,7 +186,7 @@ function IdeaCard({
       {hasNodeImage(node) && (
         <div className="card-img-wrap">
           <img className="card-img" src={nodeImageSrc(node, boardId)} alt="" draggable={false} />
-          {!node.locked && (
+          {canEdit && !node.locked && (
             <span className="img-resize" title={t`Kéo để đổi cỡ ảnh`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
         </div>
@@ -200,7 +202,7 @@ function IdeaCard({
             title={node.pdf.name || node.title}
             src={`/api/boards/${encodeURIComponent(boardId)}/files/${encodeURIComponent(node.pdf.fileId)}#toolbar=0&navpanes=0`}
           />
-          {!node.locked && (
+          {canEdit && !node.locked && (
             <span className="pdf-resize" title={t`Kéo để đổi cỡ khung PDF`}
               onPointerDown={(e) => h.pdfResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
@@ -227,10 +229,17 @@ function IdeaCard({
           </button>
         )}
       </div>
-      <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      {canEdit && (
+        <>
+          <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+        </>
+      )}
+      {onBranchToggle && (branchCanCollapse || branchCollapsed) && (
+        <BranchCollapseButton nodeId={node.id} collapsed={branchCollapsed} count={branchHiddenCount} selected={selected} onToggle={onBranchToggle} />
+      )}
     </div>
   );
 }

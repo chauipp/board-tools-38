@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useWorkspaceState } from "../lib/useWorkspaceState.js";
 import { useParams } from "react-router-dom";
 import { Trans } from "@lingui/react/macro";
@@ -25,6 +25,7 @@ import { remapId, remapIdSet } from "../lib/rebase.js";
 import { remapCardKeys } from "../lib/card-keys.js";
 import { useCardSizes } from "../lib/card-sizes.js";
 import { useBoardSelection } from "../lib/useBoardSelection.js";
+import { useBranchCollapse } from "../lib/useBranchCollapse.js";
 import { useBoardFilters } from "../lib/useBoardFilters.js";
 import { useBadgesAndPalette } from "../lib/useBadgesAndPalette.js";
 import { useEdgeInteractions } from "../lib/useEdgeInteractions.js";
@@ -44,7 +45,7 @@ import { useViewportInput } from "../lib/useViewportInput.js";
 import { useCameraControls } from "../lib/useCameraControls.js";
 import { useInkLive } from "../lib/useInkLive.js";
 import { useLaser } from "../lib/useLaser.js";
-import { PANEL_KEYS } from "../lib/board-constants.js";
+import { EMPTY_ARRAY, PANEL_KEYS } from "../lib/board-constants.js";
 import { useCamera } from "../lib/useCamera.js";
 import BoardTopBar from "../components/board/BoardTopBar.jsx";
 import BoardHudBottom from "../components/board/BoardHudBottom.jsx";
@@ -89,6 +90,8 @@ export default function IdeaMap() {
     saveNow, saveDebounced, recordHistory, flushNudgeBurst, undo, redo,
     applyRemoteBoard, restoreSnapshot, lastUpdatedAtRef
   } = store;
+  const branchCollapse = useBranchCollapse(boardId, board?.nodes ?? EMPTY_ARRAY, board?.edges ?? EMPTY_ARRAY, editingId);
+  const { hiddenNodeIds, hiddenEdgeIds } = branchCollapse;
   // Camera (pan + zoom): state riêng, KHÔNG nằm trong board — lib/useCamera.js.
   const camera = useCamera();
   const { view, viewRef, setView } = camera;
@@ -109,7 +112,7 @@ export default function IdeaMap() {
   const { cardSize: frameCardSize, observeCard } = useCardSizes();
   // Lựa chọn trên bảng (thẻ, dây, khung, nét vẽ), quét chọn, ?card= trên URL:
   // lib/useBoardSelection.js.
-  const selection = useBoardSelection({ board, frameCardSize });
+  const selection = useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenEdgeIds });
   const {
     selectedIds, setSelectedIds, selectedEdgeIds, setSelectedEdgeIds,
     selectedGroupIds, setSelectedGroupIds, selectedDrawingIds, setSelectedDrawingIds,
@@ -143,6 +146,15 @@ export default function IdeaMap() {
   const {
     linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, setLinkDraft, edgeMenu, setEdgeMenu, edgeDrag, setEdgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
   } = edgeUI;
+  const branchButtonEnabled = editingId == null && edgeDrag == null && linkDraft == null;
+  useEffect(() => {
+    setHoveredEdgeId((id) => hiddenEdgeIds.has(String(id)) ? null : id);
+    setEdgeMenu((menu) => menu && hiddenEdgeIds.has(String(menu.id)) ? null : menu);
+  }, [hiddenEdgeIds, setHoveredEdgeId, setEdgeMenu]);
+  useEffect(() => {
+    setColorMenu((menu) => menu?.kind === "card" && hiddenNodeIds.has(String(menu.id)) ? null : menu);
+    setCommentsFor((target) => target && hiddenNodeIds.has(String(target.id)) ? null : target);
+  }, [hiddenNodeIds, setColorMenu, setCommentsFor]);
   // Khung (nhóm): tạo, kéo, co giãn, tiêu đề, màu, khoá — lib/useGroupInteractions.js.
   const groupUI = useGroupInteractions({
     store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, setColorMenu, spacePanRef
@@ -292,7 +304,7 @@ export default function IdeaMap() {
   bindAll([filters, badges, edgeUI, groupUI, nodeUI, media, presentation, textUI, selection, drawUI, keyboard], {
     jumpToCard, dropIdsFor, clientToCanvas, applyColorToSelection, createLinkedNode, enterMode, entityAtPoint, commitStroke,
     finishGeom, publishGeom, handleNodeMouseDown, startLockedTreeSwap, startPan, toCanvasPoint, setCamera, eventToCanvas,
-    movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
+    movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, hiddenNodeIds, hiddenEdgeIds, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
     armPlace, deleteSelection, zoomToSelection
   });
 
@@ -350,7 +362,7 @@ export default function IdeaMap() {
         onPointerMove={handlePresenceMouseMove}
       >
         <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laser, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
-        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }} />
+        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }} />
 
         <BoardHints {...{ board, focusSet, setFocusId }} />
 

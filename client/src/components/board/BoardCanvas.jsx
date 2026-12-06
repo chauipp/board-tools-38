@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { HANDLE_EDGE } from "../../lib/shape.js";
 import FrameBox from "../FrameBox.jsx";
@@ -17,12 +17,22 @@ import { useBoard } from "../../lib/board-context.js";
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
+function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleInkCaptureMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, handleViewportMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, shapeHandleAt, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, tool, treeSwapState }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
   const { t } = useLingui();
+  const { hiddenNodeIds, hiddenEdgeIds, collapsedIds, canCollapseIds, hiddenCountById, toggleCollapse } = branchCollapse;
+  const visibleEdges = useMemo(
+    () => hiddenEdgeIds.size ? board.edges.filter((edge) => !hiddenEdgeIds.has(String(edge.id))) : board.edges,
+    [board.edges, hiddenEdgeIds]
+  );
+  const visibleNodes = useMemo(
+    () => hiddenNodeIds.size ? liveNodes.filter((node) => !hiddenNodeIds.has(String(node.id))) : liveNodes,
+    [liveNodes, hiddenNodeIds]
+  );
+  const canShowBranchButtons = branchButtonEnabled && mode === "select" && !linkMode;
   return (
     <>
       <div
@@ -109,7 +119,7 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
         ))}
 
         <EdgeLayer
-          edges={board.edges}
+          edges={visibleEdges}
           routes={edgeRoutes}
           nodeById={nodeById}
           groupById={groupById}
@@ -127,7 +137,8 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
           onEdgeContextMenu={onEdgeContextMenu}
         />
 
-        {liveNodes.map((liveNode) => {
+        {visibleNodes.map((liveNode) => {
+          const nodeId = String(liveNode.id);
           const liveText = editingId === liveNode.id ? null : textOverlay.get(String(liveNode.id));
           const renderNode = liveText
             ? { ...liveNode, title: liveText.title ?? liveNode.title, desc: liveText.desc ?? liveNode.desc }
@@ -147,6 +158,10 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
               currentUser={currentUser}
               observeCard={observeCard}
               canEdit={role !== "viewer"}
+              branchCanCollapse={canCollapseIds.has(nodeId)}
+              branchCollapsed={collapsedIds.has(nodeId)}
+              branchHiddenCount={hiddenCountById.get(nodeId) ?? 0}
+              onBranchToggle={canShowBranchButtons ? toggleCollapse : undefined}
               editing={editingId === liveNode.id}
               dimmed={(!passesFilter(liveNode) || (focusSet != null && !focusSet.has(liveNode.id))) && editingId !== liveNode.id}
               linkPending={linkMode && pendingSource === liveNode.id}
@@ -180,8 +195,8 @@ function BoardCanvas({ boardId, canGrabShapeHandles, canvasRef, cardHandlers, ca
             đúng chỗ connector-zone của thẻ (cả hai đều ở tâm cạnh), và thẻ
             luôn vẽ sau .edge-layer nên connector-zone sẽ che tay cầm nếu để
             chung lớp — chuột sẽ trúng connector-zone thay vì tay cầm. */}
-        {hoveredEdgeId != null && !edgeDrag && (() => {
-          const edge = board.edges.find((e) => e.id === hoveredEdgeId);
+        {role !== "viewer" && hoveredEdgeId != null && !edgeDrag && (() => {
+          const edge = visibleEdges.find((e) => e.id === hoveredEdgeId);
           if (!edge) return null;
           const route = edgeRoutes.get(edge.id);
           if (!route) return null;

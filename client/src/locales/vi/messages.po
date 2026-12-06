@@ -1888,6 +1888,10 @@ msgstr "Mở khóa"
 msgid "Mô phỏng đối đầu"
 msgstr "Mô phỏng đối đầu"
 
+#: src/components/BranchCollapseButton.jsx:5
+msgid "Mở rộng nhánh"
+msgstr "Mở rộng nhánh"
+
 #: src/components/game-design/GameDesignFlowPanel.jsx:11
 msgid "Mô tả"
 msgstr "Mô tả"
@@ -2751,6 +2755,10 @@ msgstr "Thoát chế độ tập trung"
 #: src/components/board/PresentBar.jsx:20
 msgid "Thoát trình chiếu"
 msgstr "Thoát trình chiếu"
+
+#: src/components/BranchCollapseButton.jsx:5
+msgid "Thu gọn nhánh"
+msgstr "Thu gọn nhánh"
 
 #: src/components/AuthGate.jsx:15
 msgid "Thử lại"

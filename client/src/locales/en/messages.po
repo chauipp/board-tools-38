@@ -1888,6 +1888,10 @@ msgstr "Unlocks"
 msgid "Mô phỏng đối đầu"
 msgstr "Simulate duel"
 
+#: src/components/BranchCollapseButton.jsx:5
+msgid "Mở rộng nhánh"
+msgstr "Expand branch"
+
 #: src/components/game-design/GameDesignFlowPanel.jsx:11
 msgid "Mô tả"
 msgstr "Description"
@@ -2751,6 +2755,10 @@ msgstr "Exit focus mode"
 #: src/components/board/PresentBar.jsx:20
 msgid "Thoát trình chiếu"
 msgstr "Exit presentation"
+
+#: src/components/BranchCollapseButton.jsx:5
+msgid "Thu gọn nhánh"
+msgstr "Collapse branch"
 
 #: src/components/AuthGate.jsx:15
 msgid "Thử lại"
