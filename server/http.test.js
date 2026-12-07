@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asyncRoute, pipeToResponse } from "./http.js";
+import { once } from "node:events";
+import express from "express";
+import { asyncRoute, jsonErrorHandler, pipeToResponse } from "./http.js";
+import { createApp } from "./app.js";
 
 function fakeRes() {
   return {
@@ -95,4 +98,39 @@ test("CQ-3: stream file lỗi giữa chừng không làm sập tiến trình, re
   await new Promise((resolve) => res.on("close", resolve));
   assert.equal(res.destroyed, true);
   assert.equal(warned.length, 1);
+});
+
+async function listen(t, app) {
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return async (path, init) => {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, init);
+    return { status: res.status, type: res.headers.get("content-type") || "", body: await res.text() };
+  };
+}
+
+// CQ-31: lỗi của body-parser (JSON hỏng, thân quá lớn) trước đây ra trang HTML
+// mặc định của Express. Kiểm trên app thật: express.json chạy trước requireAuth.
+test("CQ-31: JSON hỏng gửi tới API thì 400 JSON, không phải trang HTML", async (t) => {
+  const request = await listen(t, createApp());
+  const res = await request("/api/calculator", { method: "PUT", headers: { "content-type": "application/json" }, body: "{oops" });
+  assert.equal(res.status, 400);
+  assert.match(res.type, /application\/json/);
+  assert.deepEqual(JSON.parse(res.body), { error: "invalid_json" });
+});
+
+test("CQ-31: next(e) và thân quá lớn cũng ra JSON; lỗi 500 được log", async (t) => {
+  const app = express();
+  app.use(express.json({ limit: "10b" }));
+  app.post("/echo", (req, res) => res.json(req.body));
+  app.get("/boom", (_req, _res, next) => next(new Error("hỏng")));
+  app.use(jsonErrorHandler);
+  const request = await listen(t, app);
+  const big = await request("/echo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: "xxxxxxxxxx" }) });
+  assert.deepEqual([big.status, JSON.parse(big.body)], [413, { error: "payload_too_large" }]);
+  const logged = t.mock.method(console, "error", () => {});
+  const boom = await request("/boom");
+  assert.deepEqual([boom.status, JSON.parse(boom.body)], [500, { error: "server_error" }]);
+  assert.equal(logged.mock.callCount(), 1);
 });

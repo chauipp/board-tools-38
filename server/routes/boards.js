@@ -16,29 +16,25 @@ import { convertInlineImages, hasInlineImages, inlineImageErrorResponse, isInlin
 // CRUD của chính board: danh sách, tạo, đọc, lưu, xoá.
 const router = Router();
 
-router.get("/", async (req, res) => {
-  try {
-    const email = req.user.email.toLowerCase();
-    // Tài khoản có quyền xem mọi board thì danh sách không lọc theo thành viên.
-    const scope = hasAllBoardsAccess(email)
-      ? {}
-      : { $or: [{ ownerEmail: email }, { "members.email": email }] };
-    const boards = await Board.find(scope)
-      .select("name kind ownerEmail members updatedAt")
-      .lean();
-    res.json(
-      boards.map((b) => ({
-        id: String(b._id),
-        name: b.name,
-        kind: b.kind || "idea",
-        role: getBoardRole(b, email),
-        updatedAt: b.updatedAt
-      }))
-    );
-  } catch (e) {
-    res.status(500).json({ error: "Không đọc được danh sách board." });
-  }
-});
+router.get("/", asyncRoute(async (req, res) => {
+  const email = req.user.email.toLowerCase();
+  // Tài khoản có quyền xem mọi board thì danh sách không lọc theo thành viên.
+  const scope = hasAllBoardsAccess(email)
+    ? {}
+    : { $or: [{ ownerEmail: email }, { "members.email": email }] };
+  const boards = await Board.find(scope)
+    .select("name kind ownerEmail members updatedAt")
+    .lean();
+  res.json(
+    boards.map((b) => ({
+      id: String(b._id),
+      name: b.name,
+      kind: b.kind || "idea",
+      role: getBoardRole(b, email),
+      updatedAt: b.updatedAt
+    }))
+  );
+}, "Không đọc được danh sách board."));
 
 // Tạo board là thao tác rẻ với người gọi nhưng đắt với hệ thống: mỗi board là
 // một document trong Atlas M0 free, vốn chỉ có 512 MB cho TOÀN BỘ dữ liệu, và
@@ -56,31 +52,31 @@ const createBoardLimiter = rateLimit({
   error: "too_many_boards"
 });
 
-router.post("/", createBoardLimiter, async (req, res) => {
-  try {
-    const email = req.user.email.toLowerCase();
-    const owned = await Board.countDocuments({ ownerEmail: email });
-    if (owned >= MAX_BOARDS_PER_USER) {
-      return res.status(403).json({ error: "board_limit_reached", limit: MAX_BOARDS_PER_USER });
-    }
-    const name = (req.body.name || "").trim() || "Untitled board";
-    const kind = req.body.kind === "game-design" ? "game-design" : "idea";
-    const template = kind === "game-design" && typeof req.body.template === "string" ? req.body.template : "";
-    const statuses = (kind === "game-design" ? GAME_DESIGN_STATUSES : DEFAULT_STATUSES).map((s) => ({ ...s }));
-    const board = await Board.create({
-      name,
-      kind,
-      ownerEmail: email,
-      members: [],
-      statuses,
-      nextStatusId: nextStatusIdFor(statuses),
-      ...gameDesignTemplate(template)
-    });
-    res.status(201).json({ id: String(board._id) });
-  } catch (e) {
-    res.status(500).json({ error: "Không tạo được board." });
+const MAX_BOARD_NAME_LENGTH = 200;
+
+router.post("/", createBoardLimiter, asyncRoute(async (req, res) => {
+  const email = req.user.email.toLowerCase();
+  const owned = await Board.countDocuments({ ownerEmail: email });
+  if (owned >= MAX_BOARDS_PER_USER) {
+    return res.status(403).json({ error: "board_limit_reached", limit: MAX_BOARDS_PER_USER });
   }
-});
+  // Tên phải là chuỗi (trước đây `name: 1` làm .trim() ném lỗi thành 500) và có
+  // trần độ dài: tên chỉ được đặt ở đây, không chỗ nào khác cắt nó (CQ-31).
+  const name = (typeof req.body?.name === "string" ? req.body.name.trim().slice(0, MAX_BOARD_NAME_LENGTH) : "") || "Untitled board";
+  const kind = req.body?.kind === "game-design" ? "game-design" : "idea";
+  const template = kind === "game-design" && typeof req.body?.template === "string" ? req.body?.template : "";
+  const statuses = (kind === "game-design" ? GAME_DESIGN_STATUSES : DEFAULT_STATUSES).map((s) => ({ ...s }));
+  const board = await Board.create({
+    name,
+    kind,
+    ownerEmail: email,
+    members: [],
+    statuses,
+    nextStatusId: nextStatusIdFor(statuses),
+    ...gameDesignTemplate(template)
+  });
+  res.status(201).json({ id: String(board._id) });
+}, "Không tạo được board."));
 
 // Các data URL ảnh đang nằm trong board đã lưu. Chỉ đọc khi cú PUT mang base64
 // tới (client cũ), và chỉ lấy trường ảnh.

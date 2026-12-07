@@ -96,9 +96,9 @@ export function createRemoteMirror({
         if (adoptFull(board)) emit(mirror.state, board);
         // Chỉ coi là khỏi khi lần tải này thật sự lấp được lệch (R30-1).
         if (drain(true)) failures = 0;
-      }, () => {
+      }, (e) => {
         resyncing = false;
-        resyncFailed();
+        resyncFailed(e);
       });
   }
 
@@ -106,10 +106,17 @@ export function createRemoteMirror({
   // gói đang chờ, ví dụ restore snapshot đua với một PUT): hẹn thử lại thay vì
   // tải tiếp ngay — không thì client tải cả board liên tục cho tới khi có người
   // lưu tiếp (R30-1). Quá MAX_RESYNC_RETRIES lần liền thì bỏ các gói đang chờ;
-  // gói kế tiếp bắt đầu lại từ đầu.
-  function resyncFailed() {
+  // gói kế tiếp bắt đầu lại từ đầu. Bỏ thì đếm vào stats.dropped và để lại dấu
+  // trong console (CQ-29): đây là lúc màn hình có thể đã lệch với server.
+  function resyncFailed(reason) {
     failures++;
-    if (failures >= MAX_RESYNC_RETRIES) { failures = 0; buffer = []; return; }
+    if (failures >= MAX_RESYNC_RETRIES) {
+      stats.dropped += buffer.length;
+      console.warn(`[remote-mirror] tải lại ${MAX_RESYNC_RETRIES} lần không lấp được lệch, bỏ ${buffer.length} gói đang chờ`, reason ?? "");
+      failures = 0;
+      buffer = [];
+      return;
+    }
     scheduleRetry();
   }
 

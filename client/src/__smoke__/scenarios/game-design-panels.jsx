@@ -11,12 +11,16 @@ import BoardSnapshotsPanel from "../../components/game-design/BoardSnapshotsPane
 import GameDesignInsightsPanel from "../../components/game-design/GameDesignInsightsPanel.jsx";
 import GameDesignImpactPanel from "../../components/game-design/GameDesignImpactPanel.jsx";
 import PlaytestComparisonPanel from "../../components/game-design/PlaytestComparisonPanel.jsx";
-import { createRef } from "react";
+import { createRef, lazy, Suspense } from "react";
 import DevHandoffPanel from "../../components/game-design/DevHandoffPanel.jsx";
 import GameDesignReportsPanel from "../../components/game-design/GameDesignReportsPanel.jsx";
 import DecisionTimelinePanel from "../../components/game-design/DecisionTimelinePanel.jsx";
 import { lazyPanel } from "../../lib/lazy-panel.jsx";
 import { I18nProvider } from "@lingui/react";
+import { MemoryRouter } from "react-router-dom";
+import BoardTopBar from "../../components/board/BoardTopBar.jsx";
+import { BoardContext } from "../../lib/board-context.js";
+import RouteErrorBoundary from "../../components/RouteErrorBoundary.jsx";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
 // Các panel dùng Lingui (task 3.3) nên phải nằm trong I18nProvider như ở app.
@@ -384,6 +388,29 @@ export async function run(log) {
   boundaryHost.remove();
   log("error boundary: panel lỗi chỉ hỏng chính nó, hiện thông báo + nút đóng");
 
+  // CQ-28: chunk của một trang lazy tải lỗi (deploy mới khi tab đang mở, mất
+  // mạng) thì hiện thông báo + nút tải lại, không trắng cả app.
+  const routeHost = document.createElement("div");
+  document.body.append(routeHost);
+  const routeRoot = createRoot(routeHost);
+  const BrokenPage = lazy(() => Promise.reject(new Error("Failed to fetch dynamically imported module")));
+  console.error = () => {};
+  try {
+    await act(async () => {
+      routeRoot.render(withI18n(<MemoryRouter><RouteErrorBoundary><Suspense fallback={null}><BrokenPage /></Suspense></RouteErrorBoundary></MemoryRouter>));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  } catch (e) {
+    console.error = realConsoleError;
+    throw new Error(`CQ-28: chunk trang tải lỗi làm hỏng cả cây giao diện: ${e.message}`);
+  }
+  console.error = realConsoleError;
+  const routeAlert = routeHost.querySelector('[role="alert"]');
+  if (!routeAlert || !routeAlert.querySelector("button")) throw new Error("CQ-28: chunk trang tải lỗi mà không hiện thông báo + nút tải lại");
+  log(`CQ-28: chunk trang tải lỗi → "${routeAlert.querySelector("p").textContent.slice(0, 40)}…" + nút "${routeAlert.querySelector("button").textContent}"`);
+  await act(async () => { routeRoot.unmount(); });
+  routeHost.remove();
+
   // P3: jsdom không có navigator.clipboard — đúng như trang chạy không HTTPS.
   // Bấm "Sao chép Markdown" lúc đó không được báo "Đã sao chép".
   const handoffHost = document.createElement("div");
@@ -430,6 +457,44 @@ export async function run(log) {
   log("i18n: panel Game Design hiện tiếng Anh khi bật en, về đúng chữ tiếng Việt khi bật lại vi");
   await act(async () => { localeRoot.unmount(); });
   localeHost.remove();
+
+  // CQ-9: chín nút panel game-design dựng từ một danh sách. Mỗi nút có title,
+  // và nút nào cũng bỏ chọn dây trước khi mở panel. Trước đây nút Playtests
+  // thiếu cả hai, nên inspector của dây vẫn nằm cạnh panel vừa mở.
+  const tbCalls = [];
+  const tbSpy = (name) => (value) => tbCalls.push([name, value]);
+  const tbHost = document.createElement("div");
+  document.body.append(tbHost);
+  const tbRoot = createRoot(tbHost);
+  const tbContext = {
+    store: { board: { kind: "game-design", nodes: [], edges: [], groups: [] }, boardName: "B", role: "owner", lastUpdatedAtRef: { current: null } },
+    selection: { setSelectedEdgeIds: tbSpy("edges") },
+    camera: { setView: () => {}, view: { panX: 0, panY: 0, scale: 1 } }
+  };
+  const tbSetters = Object.fromEntries(["setBriefOpen", "setFlowOpen", "setBalanceOpen", "setHandoffOpen", "setDecisionTimelineOpen", "setInsightsOpen", "setImpactCardId", "setPlaytestsOpen", "setReportsOpen"].map((name) => [name, tbSpy(name)]));
+  await act(async () => {
+    tbRoot.render(withI18n(<MemoryRouter><BoardContext.Provider value={tbContext}>
+      <BoardTopBar activeFilterCount={0} matches={[]} search="" toolsOpen workspace={{ update: () => {} }} {...tbSetters} />
+    </BoardContext.Provider></MemoryRouter>));
+  });
+  const tbButtons = [...tbHost.querySelectorAll("#game-design-toolbar .gd-brief-trigger")];
+  const tbUntitled = tbButtons.filter((b) => !b.title).map((b) => b.textContent);
+  if (tbButtons.length !== 9) throw new Error(`CQ-9: cần 9 nút panel game-design, có ${tbButtons.length}`);
+  if (tbUntitled.length) throw new Error(`CQ-9: nút panel thiếu title: ${tbUntitled.join(", ")}`);
+  for (const button of tbButtons) {
+    tbCalls.length = 0;
+    await act(async () => { button.click(); });
+    const [first, second] = tbCalls;
+    if (first?.[0] !== "edges" || first[1].size !== 0) throw new Error(`CQ-9: nút ${button.textContent} không bỏ chọn dây trước khi mở panel`);
+    if (!second || tbCalls.length !== 2) throw new Error(`CQ-9: nút ${button.textContent} không mở đúng một panel (${JSON.stringify(tbCalls.map((c) => c[0]))})`);
+  }
+  const tbPlaytests = tbButtons.find((b) => b.textContent === "Playtests");
+  tbCalls.length = 0;
+  await act(async () => { tbPlaytests.click(); });
+  if (tbCalls[1]?.[0] !== "setPlaytestsOpen" || tbCalls[1][1] !== true) throw new Error("CQ-9: nút Playtests không mở panel Playtests");
+  log(`CQ-9: ${tbButtons.length} nút panel game-design đều có title, bỏ chọn dây rồi mở đúng một panel (kể cả Playtests)`);
+  await act(async () => { tbRoot.unmount(); });
+  tbHost.remove();
 
   return true;
 }

@@ -252,13 +252,7 @@ export function useBoardStore(boardId) {
     const step = undoStep(historyRef.current, current);
     if (!step) return;
     if (hadNudge) clearNudgeTimer();
-    setHistory(step.history);
-    const prev = step.board;
-    deps().onHistoryJump?.();
-    setBoard(prev);
-    // Màn hình có thể chưa có bản mới nhất của người kia: hàng đợi xét lại
-    // bước này trên bản server khi ghép (R12-1, lib/save-queue.js: guards).
-    saveNow(prev, { guard: { from: current, to: prev, fx: step.fx } });
+    applyHistoryStep(step, current);
   }
 
   function redo() {
@@ -266,11 +260,19 @@ export function useBoardStore(boardId) {
     const current = boardRef.current ?? board;
     const step = redoStep(historyRef.current, current);
     if (!step) return;
+    applyHistoryStep(step, current);
+  }
+
+  // Phần chung của undo/redo. `preview` thay vì setBoard trần: boardRef phải
+  // theo ngay (CQ-33), không thì Ctrl+Z bấm hai lần trước lần render kế tiếp
+  // tính bước thứ hai trên bản cũ.
+  function applyHistoryStep(step, current) {
     setHistory(step.history);
-    const nextState = step.board;
     deps().onHistoryJump?.();
-    setBoard(nextState);
-    saveNow(nextState, { guard: { from: current, to: nextState, fx: step.fx } });
+    preview(step.board);
+    // Màn hình có thể chưa có bản mới nhất của người kia: hàng đợi xét lại
+    // bước này trên bản server khi ghép (R12-1, lib/save-queue.js: guards).
+    saveNow(step.board, { guard: { from: current, to: step.board, fx: step.fx } });
   }
 
   // Rời board (đổi board là remount, xem effect tải board) thì thôi tự gửi lại bản nháp

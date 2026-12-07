@@ -16,9 +16,9 @@ export const SEL_GRAB_PAD = 6;
 // Đích thả màu "cả vùng chọn". Object hằng dùng chung: dựng mới ở mỗi nhịp chuột
 // thì mọi thẻ trên bảng render lại theo (dropTargetId là prop của IdeaCard).
 export const SELECTION_DROP = { kind: "selection", id: null };
-// Ngưỡng chạm khi bấm chọn nét vẽ / hình / chữ, tính bằng đơn vị canvas. Rộng
-// hơn cục gôm một chút: gôm là việc quét cả một vùng nên bắt hụt còn quét lại
-// được, còn bấm chọn mà trượt thì mất cả vùng chọn, phải gom lại từ đầu.
+// Ngưỡng chạm khi bấm chọn nét vẽ / hình / chữ ở mode Chuột, tính bằng đơn vị
+// canvas. Hẹp hơn ERASE_RADIUS (8, ink-session.js) của cục gôm "cả nét" và của
+// cú ấn bút: cú ấn bút vừa để bấm chọn vừa để giữ-tẩy, nên dùng thước của gôm.
 export const PICK_RADIUS = 6;
 export const MIN_GROUP_W = 160, MIN_GROUP_H = 120;
 export const MIN_SCALE = 0.3, MAX_SCALE = 2.4;
