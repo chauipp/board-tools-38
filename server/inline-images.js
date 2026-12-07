@@ -53,7 +53,7 @@ export function inlineImageFileId(boardId, buffer, ext) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}.${ext}`;
 }
 
-export function imageNameFor(node) {
+function imageNameFor(node) {
   const title = typeof node?.title === "string" ? node.title.trim() : "";
   return (title || "Ảnh").slice(0, 180);
 }
@@ -68,13 +68,13 @@ export class InlineImageError extends Error {
 
 // Nạp lười: test của hàm thuần không phải dựng Mongo/R2.
 async function defaultDeps() {
-  const [{ PdfFile }, storage, quota] = await Promise.all([
+  const [{ BoardFile }, storage, quota] = await Promise.all([
     import("./models.js"),
-    import("./pdf-storage.js"),
+    import("./file-storage.js"),
     import("./pdf-quota.js")
   ]);
   return {
-    findLedger: (fileId) => PdfFile.findOne({ fileId }).select("fileId orphanedAt").lean(),
+    findLedger: (fileId) => BoardFile.findOne({ fileId }).select("fileId orphanedAt").lean(),
     recordUpload: quota.recordUpload,
     forgetUpload: quota.forgetUpload,
     storeBuffer: storage.storeBuffer,

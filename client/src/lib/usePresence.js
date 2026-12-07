@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { trailingThrottle } from "./raf-throttle.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 const CURSOR_THROTTLE_MS = 50;
 // Bôi đen chọn (marquee) đổi tập chọn ở mỗi nhịp chuột. Gửi từng nhịp là hàng
@@ -83,26 +84,26 @@ export function usePresence(user, boardId) {
     if (now - lastSentAtRef.current < CURSOR_THROTTLE_MS) return;
     lastSentAtRef.current = now;
     const { x, y } = getXY();
-    socket.emit("cursor:move", { x, y });
+    socket.emit(SOCKET_EVENTS.CURSOR_MOVE, { x, y });
   }, []);
 
   const sendSelectionRef = useRef(null);
   if (!sendSelectionRef.current) {
     sendSelectionRef.current = trailingThrottle((ids) => {
-      socketRef.current?.emit("selection:update", ids);
+      socketRef.current?.emit(SOCKET_EVENTS.SELECTION_UPDATE, ids);
     }, SELECTION_THROTTLE_MS);
   }
   const sendEdgeDraftRef = useRef(null);
   if (!sendEdgeDraftRef.current) {
     sendEdgeDraftRef.current = trailingThrottle((draft) => {
-      socketRef.current?.emit("edge-draft:update", draft);
+      socketRef.current?.emit(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, draft);
     }, EDGE_DRAFT_THROTTLE_MS);
   }
 
   const sendViewRef = useRef(null);
   if (!sendViewRef.current) {
     sendViewRef.current = trailingThrottle((view) => {
-      socketRef.current?.emit("view:update", view);
+      socketRef.current?.emit(SOCKET_EVENTS.VIEW_UPDATE, view);
     }, VIEW_THROTTLE_MS);
   }
 
@@ -123,7 +124,7 @@ export function usePresence(user, boardId) {
   // có bật kênh view:update hay không — trễ nó là người xem ngồi trước màn hình
   // đứng im mà không hiểu vì sao.
   const sendFollow = useCallback((targetId) => {
-    socketRef.current?.emit("follow:update", { targetId: targetId ?? null });
+    socketRef.current?.emit(SOCKET_EVENTS.FOLLOW_UPDATE, { targetId: targetId ?? null });
   }, []);
 
   return { sendCursor, sendSelection, sendEdgeDraft, sendView, sendFollow, socket };
@@ -183,21 +184,21 @@ export function usePeers(socket) {
         return new Map(prev).set(socketId, { ...p, followingId });
       });
     }
-    socket.on("presence:sync", onSync);
-    socket.on("presence:join", onJoin);
-    socket.on("presence:leave", onLeave);
-    socket.on("cursor:move", onCursor);
-    socket.on("selection:update", onSelection);
-    socket.on("edge-draft:update", onEdgeDraft);
-    socket.on("follow:update", onFollow);
+    socket.on(SOCKET_EVENTS.PRESENCE_SYNC, onSync);
+    socket.on(SOCKET_EVENTS.PRESENCE_JOIN, onJoin);
+    socket.on(SOCKET_EVENTS.PRESENCE_LEAVE, onLeave);
+    socket.on(SOCKET_EVENTS.CURSOR_MOVE, onCursor);
+    socket.on(SOCKET_EVENTS.SELECTION_UPDATE, onSelection);
+    socket.on(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, onEdgeDraft);
+    socket.on(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
     return () => {
-      socket.off("presence:sync", onSync);
-      socket.off("presence:join", onJoin);
-      socket.off("presence:leave", onLeave);
-      socket.off("cursor:move", onCursor);
-      socket.off("selection:update", onSelection);
-      socket.off("edge-draft:update", onEdgeDraft);
-      socket.off("follow:update", onFollow);
+      socket.off(SOCKET_EVENTS.PRESENCE_SYNC, onSync);
+      socket.off(SOCKET_EVENTS.PRESENCE_JOIN, onJoin);
+      socket.off(SOCKET_EVENTS.PRESENCE_LEAVE, onLeave);
+      socket.off(SOCKET_EVENTS.CURSOR_MOVE, onCursor);
+      socket.off(SOCKET_EVENTS.SELECTION_UPDATE, onSelection);
+      socket.off(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, onEdgeDraft);
+      socket.off(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
       setPeers(EMPTY_PEERS);
     };
   }, [socket]);

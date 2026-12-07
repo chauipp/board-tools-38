@@ -19,6 +19,7 @@ const IdeaMap = React.lazy(() => import("./pages/IdeaMap.jsx"));
 const Calculator = React.lazy(() => import("./pages/Calculator.jsx"));
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import AuthGate from "./components/AuthGate.jsx";
+import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
 
 function IdentityChip() {
   const { user, logout } = useAuth();
@@ -68,6 +69,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <AuthGate>
           <BrowserRouter>
             <GlobalIdentityChip />
+            <RouteErrorBoundary>
             <React.Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -76,6 +78,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
               <Route path="/calculator" element={<Calculator />} />
             </Routes>
             </React.Suspense>
+            </RouteErrorBoundary>
           </BrowserRouter>
         </AuthGate>
       </AuthProvider>

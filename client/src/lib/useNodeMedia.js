@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
-import { startDrag } from "./drag-session.js";
+import { startResizeDrag } from "./resize-drag.js";
 import { CARD_W } from "./board-constants.js";
+import { screenToCanvas } from "./board-geometry.js";
+import { newNode } from "./board-items.js";
 import { uploadBoardFile } from "./api.js";
 import { withUploadedImage, withoutNodeImage } from "./node-image.js";
 import { isUploadableImageType } from "../../../shared/board-files.js";
@@ -14,7 +16,7 @@ import { useLingui } from "@lingui/react/macro";
 // nằm trong document MongoDB): tải lên cùng endpoint với PDF rồi node chỉ giữ
 // node.imageFile = { fileId, name, size } (lib/node-image.js).
 export function useNodeMedia({
-  store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow, handleGroupResizeMouseDown
+  store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
@@ -105,7 +107,7 @@ export function useNodeMedia({
     const current = boardRef.current;
     if (!current) return;
     const id = current.nextNodeId;
-    const node = withUploadedImage({ id, title: t`Ảnh`, desc: "", tagId: null, statusId: null, x, y }, uploaded);
+    const node = withUploadedImage(newNode(id, t`Ảnh`, x, y), uploaded);
     const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
     store.commit(next, { from: current });
     setSelectedIds(new Set([id]));
@@ -125,9 +127,9 @@ export function useNodeMedia({
     const f = Array.from(e.dataTransfer?.files ?? []).find((x) => x.type.startsWith("image/") || x.type === "application/pdf");
     if (!f) return;
     e.preventDefault();
-    const rect = viewportRef.current.getBoundingClientRect();
-    const x = Math.round((e.clientX - rect.left - view.panX) / view.scale - CARD_W / 2);
-    const y = Math.round((e.clientY - rect.top - view.panY) / view.scale - 40);
+    const p = screenToCanvas(e.clientX, e.clientY, viewportRef.current.getBoundingClientRect(), view);
+    const x = Math.round(p.x - CARD_W / 2);
+    const y = Math.round(p.y - 40);
     if (f.type === "application/pdf") {
       uploadPdfFile(f, { x, y });
     } else {
@@ -162,11 +164,10 @@ export function useNodeMedia({
       const current = boardRef.current;
       if (!current) return;
       const id = current.nextNodeId;
-      const node = {
-        id, title: pdf.name, desc: "", tagId: null, statusId: null,
-        x: pos.x, y: pos.y, w: 420, pdfH: 500,
+      const node = newNode(id, pdf.name, pos.x, pos.y, {
+        w: 420, pdfH: 500,
         pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
-      };
+      });
       const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
       store.commit(next, { from: current });
       setSelectedIds(new Set([id]));
@@ -176,42 +177,23 @@ export function useNodeMedia({
   }
 
   // Kéo góc ảnh đổi bề rộng thẻ (node.w); chiều cao ảnh theo tỉ lệ. Cùng
-  // pattern với handleGroupResizeMouseDown: live update, 1 history entry lúc thả.
+  // khung kéo với khung và PDF (startResizeDrag): live update, 1 history entry lúc thả.
   function handleImageResizeMouseDown(e, nodeId) {
     const node = board.nodes.find((n) => n.id === nodeId);
     if (e.button !== 0 || !node || node.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    const startX = e.clientX;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
     const startW = node.w || CARD_W;
     // Không có trần: kéo to tới đâu cũng được. Trần 560px cũ vô nghĩa từ khi ảnh
     // giữ nguyên độ phân giải gốc — ảnh 3000px vẫn nét ở 2000px, chặn ở 560 chỉ
     // là vứt đi phần dữ liệu đã lưu. MIN_W giữ lại để thẻ không co về 0 rồi mất
     // luôn chỗ để bấm vào.
     const MIN_W = 140;
-    let latest = board;
-    let moved = false;
-
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      if (Math.abs(dx) > 0.5) moved = true;
-      const w = Math.max(MIN_W, Math.round(startW + dx));
-      setBoard((prev) => {
-        const next = { ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, w } : n)) };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ nodes: [{ id: node.id, x: node.x, y: node.y, w }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({ nodes: latest.nodes.filter((n) => n.id === node.id) });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "nodes", item: node, axes: "x",
+      resize: (dx) => ({ w: Math.max(MIN_W, Math.round(startW + dx)) }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   // Khung PDF cần kéo cả hai chiều: chiều rộng quyết định cỡ trang, chiều cao
@@ -222,36 +204,17 @@ export function useNodeMedia({
     if (e.button !== 0 || !node?.pdf || node.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    const startX = e.clientX, startY = e.clientY;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
     const startW = node.w || 420, startH = node.pdfH || 500;
-    let latest = board;
-    let moved = false;
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      const dy = (ev.clientY - startY) / scale;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-      const w = Math.max(260, Math.round(startW + dx));
-      const pdfH = Math.max(220, Math.round(startH + dy));
-      setBoard((prev) => {
-        const next = { ...prev, nodes: prev.nodes.map((n) => (n.id === nodeId ? { ...n, w, pdfH } : n)) };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ nodes: [{ id: node.id, x: node.x, y: node.y, w, h: pdfH }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({
-        nodes: latest.nodes
-          .filter((n) => n.id === node.id)
-          .map((n) => ({ ...n, h: n.pdfH }))
-      });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "nodes", item: node,
+      resize: (dx, dy) => ({
+        w: Math.max(260, Math.round(startW + dx)),
+        pdfH: Math.max(220, Math.round(startH + dy))
+      }),
+      // Kênh geom đọc chiều cao ở `h`; thẻ PDF lưu nó ở `pdfH`.
+      toGeom: ({ w, pdfH }) => ({ w, h: pdfH }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   function removeNodeImage(id) {

@@ -1,0 +1,977 @@
+import { simplifyStroke } from "./stroke.js";
+import {
+  drawingsHitBy, drawingBox, normalizeBox, ptsFromBox, shapeKindOf, SHAPE_CLOSED, SHAPE_MIN_DIAGONAL
+} from "./shape.js";
+import { snapShape, snapLine, SNAP_HOLD_MS, SNAP_HINT_MS, SNAP_MOVE_TOL } from "./recognize.js";
+import {
+  snapPolygon, CLOSE_STICK_PX, CLOSE_UNSTICK_PX, CHAIN_MIN_PX, CHAIN_MIN_MS
+} from "./polygon-snap.js";
+import { ERASE_PART, eraseRadius, eraseBounds, cuttableOutline, cutPartsAlong } from "./erase.js";
+import { isScribble, scribbleTargets } from "./scribble.js";
+import { createStillWatch, STILL_TOL } from "./pointer-input.js";
+import { screenToCanvas } from "./board-geometry.js";
+
+// MỘT lượt vẽ của useInk (từ lúc ấn tới lúc nhả): mỗi tool một session
+// `{ move, finish, dispose }`. useInk.js lo phần gắn/gỡ listener và đường huỷ
+// ngang; mọi thứ của riêng cú vẽ nằm ở đây.
+//
+// `ink` là kho dùng chung của hook (ref, rafThrottle, setState) cộng những thứ
+// chốt lúc ấn xuống: tool, penPrefs, live, các callback, phần tử viewport.
+
+// Bán kính gôm KIỂU "CẢ NÉT", đơn vị toạ độ canvas. Cộng thêm w/2 của từng nét
+// trong drawingsHitBy, nên nét dày dễ chạm hơn nét mảnh — đúng cảm giác mong đợi.
+//
+// Cố định, KHÔNG theo `penPrefs.ew`: ở kiểu này cục tẩy là một cái que chỉ, việc
+// của nó là nói "cái nét này" chứ không phải phủ một vùng. Cho nó bán kính 28
+// thì trỏ vào một nét sẽ nuốt luôn ba nét nằm cạnh — mà ở kiểu "cả nét" thì mỗi
+// cái nuốt oan là mất trọn một nét chứ không phải sứt một mẩu.
+const ERASE_RADIUS = 8;
+
+// Đang cầm BÚT, ấn xuống ĐÚNG một nét đã có rồi giữ yên chừng này thì nét đó bị
+// tẩy. Cái lợi: xoá một nét lỡ tay không phải đi đổi sang cục gôm rồi đổi về.
+//
+// Ngắn hơn SNAP_HOLD_MS (giữ tay để bắt hình) và đó là chủ ý: hai cử chỉ này
+// không bao giờ tranh nhau vì chúng xảy ra ở hai thời điểm khác hẳn — tẩy là
+// giữ NGAY LÚC ẤN XUỐNG khi chưa vẽ gì, bắt hình là giữ SAU KHI đã vẽ xong một
+// đường. Nhích tay một cái là chuyển hẳn từ cái đầu sang cái sau.
+export const HOLD_ERASE_MS = 650;
+
+// Ấn xuống CHỖ TRỐNG rồi giữ yên chừng này thì đổi qua lại giữa BÚT và CỤC GÔM.
+// Vẽ rồi xoá là một nhịp lặp đi lặp lại, và đổi tool giữa nhịp đó vốn phải với
+// tay lên thanh công cụ hoặc nhớ phím tắt — cử chỉ này giữ tay ở nguyên chỗ
+// đang làm việc.
+//
+// Đúng bằng HOLD_ERASE_MS, và cùng một lý do: cả hai đều là "giữ tay tại chỗ
+// ngay lúc ấn xuống". Hai nhịp chờ khác nhau cho hai cử chỉ mở đầu giống hệt
+// nhau thì tay không bao giờ học được, nên chúng cố ý bằng nhau. Cái quyết định
+// việc nào xảy ra không phải thời gian mà là CHỖ ẤN: trúng một nét thì tẩy nét
+// đó, trúng chỗ trống thì đổi tool — hai chỗ không giao nhau bao giờ.
+export const HOLD_SWAP_MS = HOLD_ERASE_MS;
+
+// Mảng rỗng dùng chung cho setEraseIds: một mảng mới ở mỗi lần gọi làm InkLayer
+// (memo) dựng lại toàn bộ nét đã lưu dù chẳng có nét nào đang bị đánh dấu.
+export const EMPTY_IDS = [];
+
+// Chuột → toạ độ canvas. Camera nằm trong viewRef (lib/useCamera.js), đọc qua ref để handler
+// gắn vào window không bị bám vào một bản chụp cũ.
+export function toCanvas(e, viewportEl, view) {
+  return screenToCanvas(e.clientX, e.clientY, viewportEl.getBoundingClientRect(), view);
+}
+
+// Bỏ nét nháp đang hiện (kể cả khung hình còn treo trong rafThrottle).
+function clearDraft(ink) {
+  ink.pushDraft.cancel();
+  ink.setDraft(null);
+}
+
+// Bỏ điểm của nét bút đang vẽ.
+function clearPen(ink) {
+  ink.ptsRef.current = [];
+  ink.unsentRef.current = [];
+}
+
+// Dọn sạch mọi thứ một lượt vẽ để lại trên màn hình của mình: nét nháp, điểm,
+// vệt mờ của cục gôm, bản xem trước của cục tẩy theo độ rộng. Dùng khi lượt bị
+// bỏ hẳn (đổi tool giữa chừng, mất focus, pointercancel).
+export function resetInk(ink) {
+  clearDraft(ink);
+  clearPen(ink);
+  ink.pushCut.cancel();
+  ink.setCut(null);
+  ink.pushErase.cancel();
+  ink.setEraseIds(EMPTY_IDS);
+  ink.partsRef.current = null;
+  ink.eraseSetRef.current = new Set();
+}
+
+// Đổi bút ↔ cục gôm ngay giữa lượt. Lượt này bị BỎ HẲN: tay đang giữ nguyên
+// tại chỗ nên chưa có nét nào để lưu, mà cú nhả chuột sắp tới thì thuộc về
+// cử chỉ đổi tool chứ không phải một cú vẽ hay một cú chọn.
+function swapTool(ink) {
+  const was = ink.activeRef.current;
+  resetInk(ink);
+  // Đóng đúng cái đang mở trên kênh live: bút mở beginStroke, cục gôm mở
+  // beginErase. Gọi nhầm đường thì overlay của lượt này treo lại trên màn
+  // hình người khác cho tới gói kế tiếp.
+  if (was === "eraser") ink.live?.endErase();
+  else ink.live?.cancelStroke();
+  ink.onSwapTool();
+}
+
+// Lưu một nét và báo kênh live đóng lượt đang mở. `shape`: lượt live là lượt
+// HÌNH (endShape), không thì lượt bút (endStroke).
+function saveStroke(ink, stroke, dashed, shape) {
+  // `dashed` chỉ ghi khi BẬT: vắng mặt nghĩa là nét liền, nên mọi nét đã
+  // lưu từ trước tính năng này tự đúng, và bản ghi không phình thêm một
+  // field `false` ở tuyệt đại đa số nét.
+  if (dashed) stroke.dashed = true;
+  const id = ink.onStrokeDone(stroke);
+  if (shape) ink.live?.endShape(id);
+  else ink.live?.endStroke(id);
+}
+
+/**
+ * Mở lượt vẽ cho cú ấn `e`. Trả `{ move(ev, p, board), finish(), dispose(), onShiftKey? }`:
+ * - move: mỗi nhịp di chuột, `p` là toạ độ canvas, `board` là bản mới nhất.
+ * - finish: lúc nhả tay (SAU dispose): lưu hoặc bỏ.
+ * - dispose: tắt bộ đếm giữ tay và vệt mờ — chạy ở cả đường nhả lẫn đường huỷ.
+ * - onShiftKey: chỉ hình khối nghe Shift.
+ */
+export function startInkSession(e, ink) {
+  const start = toCanvas(e, ink.viewportEl, ink.viewRef.current);
+  // Nét liền hay nét đứt là lựa chọn ở khu 4, dùng chung cho bút và hình khối —
+  // và nó đi kèm nét từ lúc bắt đầu vẽ, không phải thứ chỉ chỉnh được sau khi
+  // đã vẽ xong. Chốt về boolean ngay đây để mọi nhánh dưới khỏi hỏi lại.
+  const dashed = ink.penPrefs.dashed === true;
+  if (ink.tool === "eraser") return eraserSession(e, start, ink);
+  if (ink.tool === "shape") return shapeSession(start, dashed, ink);
+  return penSession(e, start, dashed, ink);
+}
+
+// ── Bộ đếm GIỮ TAY (bút và cục gôm) ───────────────────────────────────────
+//
+// `fire(kind)` chạy khi tay đứng yên đủ lâu. `dimTarget()` là nét sẽ mờ đi khi
+// vòng của cú giữ-để-tẩy hiện ra; `restingDim()` là danh sách eraseIds phải trả
+// về lúc vòng tắt (xem hideHint).
+function createHold(ink, { anchor, fire, dimTarget = () => null, restingDim = () => EMPTY_IDS }) {
+  // Bộ đếm đang chạy là loại nào: "erase" / "swap" (đo từ CHỖ ẤN XUỐNG) hay
+  // "snap" (đo VẬN TỐC). Hai loại bị huỷ bởi hai điều kiện khác hẳn nhau, nên
+  // phải biết đang giữ loại nào mới huỷ đúng cái cần huỷ.
+  let kind = null;
+  let hintTimer = 0;
+  let holdTimer = 0;
+  let hintShown = false;
+  let dimmed = false;
+
+  // setState chỉ khi trạng thái THẬT SỰ đổi. Không có chốt hintShown/dimmed thì
+  // mỗi nhịp chuột (cả trăm lần/giây) là một lời gọi setState — đúng thứ mà cả
+  // file này tránh bằng ptsRef và rafThrottle.
+  function hideHint() {
+    if (hintShown) { hintShown = false; ink.setSnapHint(null); }
+    // Trả về danh sách của cú GẠCH XOÁ, không phải về rỗng: hai thứ cùng dùng
+    // một ô `eraseIds` để làm nét mờ đi, mà bộ đếm giữ tay thì bị huỷ đi huỷ
+    // lại suốt lượt vẽ (mỗi lần arm lên nòng lại là một lần clear).
+    // Trả về rỗng ở đây thì mấy nét đang bị gạch cứ nhấp nháy theo. Lúc không
+    // gạch gì thì restingDim() CHÍNH LÀ EMPTY_IDS, nên hành vi cũ y nguyên.
+    if (dimmed) { dimmed = false; ink.setEraseIds(restingDim()); }
+  }
+
+  function clear() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    kind = null;
+    hideHint();
+  }
+
+  // Lên nòng lại từ một mốc mới. `next` là việc sẽ xảy ra nếu tay đứng yên đủ
+  // lâu. Gọi ở mỗi lần phép đo nói tay đang ĐI THẬT, nên rung tay hay trôi tay
+  // tại chỗ KHÔNG làm mất công chờ, còn đi tiếp thì bộ đếm về 0.
+  function arm(next, cx, cy) {
+    clear();
+    kind = next;
+    anchor = { x: cx, y: cy };
+    // Hai cử chỉ ĐO TỪ CHỖ ẤN XUỐNG chờ ngắn; hai cử chỉ của bút ("snap" và
+    // "close") chờ đúng bằng nhau — chúng là cùng một thao tác trong mắt người
+    // dùng ("giữ tay để chốt"), nên hai nhịp chờ khác nhau thì tay không học được.
+    const wait = next === "erase" || next === "swap" ? HOLD_ERASE_MS : SNAP_HOLD_MS;
+    hintTimer = setTimeout(() => {
+      hintTimer = 0;
+      hintShown = true;
+      // Vòng chỉ hiện ra SAU khoảng chờ này, nên phần thời gian CÒN LẠI mới là
+      // phần nó phải chạy. Gửi kèm luôn để CSS khỏi phải biết hai hằng số.
+      ink.setSnapHint({ x: cx, y: cy, kind: next, ms: wait - SNAP_HINT_MS });
+      // Nét sắp bị tẩy mờ đi ngay từ lúc vòng hiện: người dùng thấy MÌNH ĐANG
+      // NHẮM VÀO CÁI NÀO trước khi nó mất, và còn kịp nhấc tay ra nếu nhắm sai.
+      const target = dimTarget();
+      if (next === "erase" && target != null) {
+        dimmed = true;
+        ink.setEraseIds([target]);
+      }
+    }, SNAP_HINT_MS);
+    holdTimer = setTimeout(() => {
+      holdTimer = 0;
+      fire(next);
+    }, wait);
+  }
+
+  return {
+    arm,
+    clear,
+    get kind() { return kind; },
+    get pending() { return holdTimer !== 0; },
+    // Tay đã rời mốc của bộ đếm quá SNAP_MOVE_TOL (pixel màn hình) chưa.
+    left(ev) { return Math.hypot(ev.clientX - anchor.x, ev.clientY - anchor.y) > SNAP_MOVE_TOL; }
+  };
+}
+
+// ── Cục gôm ────────────────────────────────────────────────────────────────
+
+function eraserSession(e, start, ink) {
+  const { boardRef, eraseSetRef, partsRef, boxCacheRef, live, penPrefs } = ink;
+  // Cục gôm đang ở kiểu nào, và to bằng nào. Chốt về hai biến ngay đây để giữa
+  // lượt không chỗ nào phải đọc lại penPrefs — đổi kiểu tẩy trong lúc tay còn
+  // đang quét thì nửa cú quét chạy luật này, nửa kia chạy luật khác.
+  const partMode = penPrefs.erase === ERASE_PART;
+  const cutR = eraseRadius(penPrefs.ew);
+  let swapped = false;  // đã đổi bút ↔ cục gôm — lượt này bỏ hẳn, không lưu gì
+
+  // Ảnh chụp các mảnh còn sống, dạng InkLayer vẽ được. Dựng lại từ đầu ở mỗi
+  // nhịp thay vì sửa tại chỗ: số mảnh của một nét thay đổi liên tục trong lúc
+  // quét, và một mảng mới ở đây rẻ hơn nhiều so với việc lần ra mảnh nào vừa
+  // bị chẻ.
+  function snapshotCut() {
+    const ids = new Set();
+    const parts = [];
+    for (const [id, entry] of partsRef.current) {
+      ids.add(id);
+      entry.parts.forEach((pts, i) => parts.push({
+        key: id + ":" + i, color: entry.d.color, w: entry.d.w, dashed: entry.d.dashed, pts
+      }));
+    }
+    return { ids, parts };
+  }
+
+  // Rê cục tẩy từ a tới b: cắt thứ cắt được, xoá CẢ với thứ không cắt được.
+  function applyCut(a, b) {
+    const b0 = boardRef.current;
+    const list = b0?.drawings || [];
+    if (boxCacheRef.current.list !== list) boxCacheRef.current = { list, map: new Map() };
+    const boxes = boxCacheRef.current.map;
+    // Vùng cục tẩy vừa quét qua. Nét nào có hộp bao không chạm hộp này thì bỏ
+    // qua ngay: trên bảng đông nét thì tuyệt đại đa số rơi vào đây, và bốn
+    // phép so số rẻ hơn hẳn một lượt quét toàn bộ điểm của nét đó.
+    const reach = eraseBounds(a.x, a.y, b.x, b.y, cutR);
+    const gone = [];
+    let touched = false;
+    let dimmed = false;
+
+    for (const d of list) {
+      let box = boxes.get(d.id);
+      if (box === undefined) { box = drawingBox(d); boxes.set(d.id, box); }
+      if (!box) continue;
+      if (box.x > reach.x + reach.w || reach.x > box.x + box.w
+        || box.y > reach.y + reach.h || reach.y > box.y + box.h) continue;
+
+      const line = cuttableOutline(d);
+      if (!line) {
+        // Chữ và hình tô đặc: hỏi bằng hit-test cũ, nhưng với bán kính của
+        // chính cục tẩy này — không thì cục tẩy to bằng nắm tay lại phải chạm
+        // chính xác vào viền mới ăn được một cái chữ nhật tô đặc.
+        if (eraseSetRef.current.has(d.id) || !drawingsHitBy([d], b, cutR).length) continue;
+        eraseSetRef.current.add(d.id);
+        gone.push(d.id);
+        touched = true;
+        dimmed = true;
+        continue;
+      }
+      const entry = partsRef.current.get(d.id);
+      // Đã cắt sạch: không còn mảnh nào để cắt tiếp, và cutPartsAlong với mảng
+      // rỗng sẽ trả null nên nó cũng không tự thoát ra được.
+      if (entry && !entry.parts.length) continue;
+      const next = cutPartsAlong(entry ? entry.parts : [line], a.x, a.y, b.x, b.y, cutR);
+      if (!next) continue;
+      partsRef.current.set(d.id, { d, parts: next });
+      touched = true;
+      // Chỉ báo cho người khác những thứ MẤT HẲN. Nét chỉ bị sứt một mẩu thì
+      // im lặng, để board:update mang bản đã cắt về một lượt: kênh live không
+      // có khái niệm "nét này giờ là ba nét", nên cách duy nhất để báo giữa
+      // chừng là bảo họ xoá cả nét — rồi vài trăm mili giây sau nó hiện lại
+      // thành mấy mảnh. Cái nháy đó nói SAI (nét có mất đâu) và nói sai thì tệ
+      // hơn là nói chậm.
+      if (!next.length) gone.push(d.id);
+    }
+
+    if (gone.length) live?.pushErase(gone);
+    // Hình khối / chữ bị quét trúng thì MỜ ĐI như ở kiểu "cả nét" — chúng mất
+    // trọn vẹn chứ không sứt mẻ, nên tín hiệu đúng vẫn là tín hiệu cũ.
+    if (dimmed) ink.pushErase(Array.from(eraseSetRef.current));
+    if (touched) ink.pushCut(snapshotCut());
+  }
+
+  ink.activeRef.current = "eraser";
+  // Gọi cả khi rỗng: beginErase phải tăng strokeId để lượt quét này có khoá
+  // overlay riêng, không nối tiếp vào lượt trước.
+  if (partMode) {
+    partsRef.current = new Map();
+    live?.beginErase([]);
+    applyCut(start, start);
+  } else {
+    eraseSetRef.current = new Set(drawingsHitBy(boardRef.current.drawings || [], start, ERASE_RADIUS));
+    ink.pushErase(Array.from(eraseSetRef.current));
+    live?.beginErase(Array.from(eraseSetRef.current));
+  }
+
+  // Đầu chặng cắt của cục tẩy theo độ rộng.
+  let cutFrom = start;
+
+  const hold = createHold(ink, {
+    anchor: { x: e.clientX, y: e.clientY },
+    fire: () => { hold.clear(); swapped = true; swapTool(ink); }
+  });
+  // Ấn xuống mà KHÔNG chạm vào gì — điều kiện của cử chỉ đổi bút ↔ cục gôm.
+  //
+  // Hỏi xem lượt quét vừa mở ra đã ăn được gì chưa, chứ KHÔNG hỏi lại bằng
+  // ERASE_RADIUS: bán kính của cục gôm là bán kính riêng, và cục tẩy to bằng
+  // nắm tay chạm tới nét từ rất xa. Đo bằng hai cái thước khác nhau thì có chỗ
+  // vừa cắt sứt một nét vẫn được tính là "ấn vào chỗ trống", giữ yên thêm một
+  // nhịp là đổi sang bút và mất luôn nhát tẩy vừa làm.
+  //
+  // Ấn trúng nét mà đang cầm CỤC GÔM thì không lên nòng gì: ở đó cú ấn đã là
+  // một nhát tẩy thật rồi, thêm một cử chỉ giữ tay nữa chỉ tổ giật mình.
+  const pressedEmpty = !eraseSetRef.current.size && !partsRef.current?.size;
+  if (pressedEmpty && ink.onSwapTool) hold.arm("swap", e.clientX, e.clientY);
+
+  return {
+    move(ev, p, b) {
+      if (swapped) return;
+      // Tay đã rời chỗ ấn: đây là một cú quét thật, không còn là cú giữ để đổi
+      // tool. Huỷ hẳn, không bao giờ lên nòng lại — dừng tay giữa một cú quét
+      // dài mà bị đổi mất sang cây bút là mất trắng đoạn vừa quét.
+      if (hold.pending && hold.left(ev)) hold.clear();
+      // Cắt theo cả CHẶNG từ nhịp trước tới nhịp này, không cắt tại mỗi điểm
+      // nhận được: nhịp chuột thưa hay mau là do tốc độ tay, nên cắt tại điểm
+      // sẽ ra một rãnh liền với người rê chậm và một chuỗi lỗ với người rê
+      // nhanh. cutPartsAlong nội suy dọc đường để hai người ra cùng kết quả.
+      if (partMode) {
+        applyCut(cutFrom, p);
+        cutFrom = p;
+        return;
+      }
+      const hit = drawingsHitBy(b.drawings || [], p, ERASE_RADIUS);
+      let added = null;
+      for (const id of hit) {
+        if (eraseSetRef.current.has(id)) continue;
+        eraseSetRef.current.add(id);
+        (added || (added = [])).push(id);
+      }
+      if (added) {
+        ink.pushErase(Array.from(eraseSetRef.current));
+        live?.pushErase(added);
+      }
+    },
+
+    dispose() { hold.clear(); },
+
+    finish() {
+      // Cử chỉ đổi bút ↔ cục gôm đã ăn: swapTool() dọn sạch mọi thứ rồi. Không
+      // có chốt này thì cú nhả chuột vẫn commit một lượt tẩy rỗng và đẩy một
+      // entry hoàn tác không có nội dung gì.
+      if (swapped) return;
+      const ids = Array.from(eraseSetRef.current);
+      const adds = cutParts(partsRef.current, ids);
+      partsRef.current = null;
+      eraseSetRef.current = new Set();
+      ink.pushErase.cancel();
+      ink.setEraseIds(EMPTY_IDS);
+      ink.pushCut.cancel();
+      ink.setCut(null);
+      // Quét mà không chạm nét nào: không commit, không tạo entry hoàn tác rác.
+      if (ids.length) ink.onEraseDone(ids, adds);
+      live?.endErase();
+    }
+  };
+}
+
+// Nét bút bị cắt: nét CŨ bỏ đi (id thêm vào `ids`), các mảnh còn sống vào làm
+// nét MỚI (trả về). Không sửa pts tại chỗ vì một nét cắt đôi phải ra hai nét —
+// mà "một bản ghi thành hai bản ghi" thì không có phép sửa nào diễn tả được.
+//
+// Mảnh thừa hưởng màu / độ dày / nét đứt của nét gốc: chúng vẫn là chính
+// cái nét đó, chỉ ngắn đi.
+function cutParts(parts, ids) {
+  const adds = [];
+  for (const [id, entry] of parts || []) {
+    ids.push(id);
+    for (const raw of entry.parts) {
+      // Qua ĐÚNG bộ lọc của nét bút: mảnh cắt từ một cái ê-líp mang 96 đỉnh
+      // của đường xấp xỉ, mà phần lớn trong số đó nằm thẳng hàng nhau ở
+      // mức mắt thấy. Không lọc thì mỗi nhát cắt phình bản ghi lên hàng
+      // chục lần mà không thêm được nét nào rõ hơn.
+      const pts = simplifyStroke(raw);
+      // Lọc xong mà còn dưới hai điểm: mảnh ngắn tới mức thành một cái
+      // chấm. Bỏ, cùng lý do với ngưỡng MIN_PART trong erase.js.
+      if (pts.length < 4) continue;
+      // `from` là id nét gốc: chỗ commit dùng nó để đặt mảnh vào ĐÚNG chỗ
+      // nét cũ đang đứng trong mảng drawings, tức giữ nguyên tầng trên/dưới.
+      const part = { from: id, kind: "pen", color: entry.d.color, w: entry.d.w, pts };
+      if (entry.d.dashed) part.dashed = true;
+      adds.push(part);
+    }
+  }
+  return adds;
+}
+
+// ── Hình khối ──────────────────────────────────────────────────────────────
+
+function shapeSession(start, dashed, ink) {
+  const { penPrefs, live, startRef, boxRef } = ink;
+  ink.activeRef.current = "shape";
+  startRef.current = start;
+  // penPrefs.kind là ID CỦA NÚT ở khu 4; kind lưu vào board có thể khác tên
+  // (hình bình hành và hình thang đều lưu ra "quad"). Mọi thứ dưới đây dùng
+  // kind đã quy đổi, chỉ ptsFromBox mới cần biết bấm nút nào.
+  const kind = shapeKindOf(penPrefs.kind);
+  const closed = SHAPE_CLOSED.has(kind);
+  // Hình mở không có vùng trong: `fill` phải bị dập ở ĐÂY, không trông vào
+  // nút ở khu 4 đã bị disable — prefs cũ trong localStorage vẫn có thể mang
+  // fill: true cùng với kind: "line".
+  const fill = closed && penPrefs.fill === true;
+  const box = normalizeBox(start.x, start.y, start.x, start.y);
+  boxRef.current = box;
+  // boxRef giữ HỘP (phép đo đường chéo lúc chốt cần nó), còn thứ đưa ra
+  // ngoài luôn đi qua ptsFromBox — với hình bình hành đó là bốn đỉnh thật.
+  const pts = ptsFromBox(penPrefs.kind, box);
+  ink.pushDraft({ color: penPrefs.color, w: penPrefs.w, pts, kind, fill, dashed });
+  live?.beginShape(kind, penPrefs.color, penPrefs.w, fill, pts, dashed);
+
+  // Điểm chuột mới nhất và trạng thái Shift mới nhất của lượt này. Giữ lại để
+  // phím Shift nhấn/nhả GIỮA CHỪNG tính lại được hình ngay tại chỗ: bản cũ chỉ
+  // đọc ev.shiftKey trong mousemove, nên giữ Shift mà tay đứng yên thì hình
+  // không nhúc nhích — người dùng tưởng tính năng không có.
+  let lastPoint = start;
+  let lastShift = false;
+
+  function drawShape(p, shift) {
+    const s = startRef.current;
+    if (!s) return;
+    lastPoint = p;
+    lastShift = shift;
+    // Shift: hình đóng thì ép vuông/tròn đều, hình mở thì ép hướng 0/45/90.
+    const next = normalizeBox(s.x, s.y, p.x, p.y, closed ? { square: shift } : { snap: shift });
+    boxRef.current = next;
+    const nextPts = ptsFromBox(penPrefs.kind, next);
+    ink.pushDraft({ color: penPrefs.color, w: penPrefs.w, pts: nextPts, kind, fill, dashed });
+    live?.pushShape(nextPts);
+  }
+
+  return {
+    move(ev, p) { drawShape(p, ev.shiftKey); },
+
+    // Giữ Shift bắn keydown liên tục (auto-repeat): chỉ tính lại khi trạng thái
+    // THẬT SỰ đổi, không thì mỗi nhịp lặp là một gói live thừa.
+    onShiftKey(ev) {
+      if (ev.key !== "Shift" || ink.activeRef.current !== "shape") return;
+      const shift = ev.type === "keydown";
+      if (shift === lastShift) return;
+      drawShape(lastPoint, shift);
+    },
+
+    dispose() {},
+
+    finish() {
+      clearDraft(ink);
+      const last = boxRef.current;
+      boxRef.current = null;
+      startRef.current = null;
+      // Bấm rồi nhả gần như không di: hình suy biến, bỏ. Đo theo ĐƯỜNG CHÉO,
+      // vì một đường thẳng ngang dài 200 có chiều cao 0 — đo từng chiều sẽ bỏ oan.
+      const diag = last ? Math.hypot(last[2] - last[0], last[3] - last[1]) : 0;
+      if (!last || diag < SHAPE_MIN_DIAGONAL) { live?.cancelStroke(); return; }
+      const stroke = { kind, color: penPrefs.color, w: penPrefs.w, pts: ptsFromBox(penPrefs.kind, last) };
+      // `fill` chỉ có ở hình đóng — nét bút và hình mở không mang field này.
+      if (closed) stroke.fill = penPrefs.fill === true;
+      saveStroke(ink, stroke, dashed, true);
+    }
+  };
+}
+
+// ── Bút ────────────────────────────────────────────────────────────────────
+//
+// Hai cử chỉ GIỮ TAY của tool bút:
+//
+// 1. Ấn xuống ĐÚNG một nét đã có rồi giữ yên HOLD_ERASE_MS → tẩy nét đó.
+//    Xoá một nét lỡ tay không phải đi đổi sang cục gôm rồi đổi về.
+// 2. Vẽ một đường rồi ĐỨNG YÊN hơn SNAP_HOLD_MS → nét tự nhảy về hình chuẩn
+//    gần nhất (recognize.js). Ra một HÌNH KÍN thì lượt vẽ chốt tại đó: nét
+//    tay đã bị thay bằng hình rồi, "vẽ tiếp" từ đó không có nghĩa gì rõ ràng.
+// 3. Ra một ĐOẠN THẲNG thì ngược lại — lượt vẽ ĐI TIẾP từ đúng đầu mút vừa
+//    chốt, và giữ tay lần nữa lại chốt thêm một đoạn. Cứ thế dựng dần một nét
+//    gấp khúc. Kéo đoạn cuối về DÍNH vào điểm xuất phát rồi giữ tay ở đó thì
+//    cả vòng khép lại thành hình (polygon-snap.js).
+//
+//    Vì sao đoạn thẳng được đi tiếp còn hình kín thì không: một hình kín đã
+//    tả trọn thứ người ta vẽ, còn một đoạn thẳng thì gần như bao giờ cũng là
+//    một CẠNH của thứ gì đó lớn hơn. Và đi tiếp không mất gì cả — thả chuột
+//    lúc nào là chốt lúc đó, đúng bằng hành vi cũ.
+//
+// Hai cái KHÔNG tranh nhau vì chúng ở hai thời điểm khác hẳn: tẩy là giữ
+// ngay lúc ấn xuống khi chưa vẽ gì, bắt hình là giữ sau khi đã vẽ. Nhích tay
+// quá SNAP_MOVE_TOL là chuyển hẳn từ cái đầu sang cái sau, không quay lại.
+//
+// Mốc đứng yên đo bằng toạ độ MÀN HÌNH, không phải toạ độ canvas: tay người
+// rung chừng vài pixel bất kể bảng đang zoom bao nhiêu.
+function penSession(e, start, dashed, ink) {
+  const { penPrefs, live, ptsRef, unsentRef, viewRef, viewportEl } = ink;
+  ink.activeRef.current = "pen";
+  ptsRef.current = [start.x, start.y];
+  unsentRef.current = [];
+  ink.pushDraft({ color: penPrefs.color, w: penPrefs.w, pts: ptsRef.current.slice(), dashed });
+  live?.beginStroke(penPrefs.color, penPrefs.w, [Math.round(start.x), Math.round(start.y)], dashed);
+
+  const snapOn = penPrefs.snap !== false;
+  const scratchOn = penPrefs.scratch !== false;
+  // Nét nằm ngay dưới chỗ vừa ấn xuống. Nét vẽ sau cùng nằm trên, nên trúng
+  // nhiều thì lấy cái trên — cùng luật "lấy cái trên" với cú bấm chọn ở mode
+  // Chuột. Bán kính thì KHÁC: ERASE_RADIUS (8) chứ không PICK_RADIUS (6), vì
+  // cùng một cú ấn này còn là đích của giữ-để-tẩy, phải trúng như cục gôm.
+  const pressHits = drawingsHitBy(ink.boardRef.current.drawings || [], start, ERASE_RADIUS);
+  // Nét nằm dưới chỗ vừa ấn xuống, giữ NGUYÊN suốt lượt. Khác eraseTargetId
+  // ngay dưới — cái đó bị xoá ngay khi tay rời khỏi chỗ ấn (để vẽ đè lên một
+  // nét có sẵn không tẩy mất nó). Cái này thì không, vì nó chỉ được đọc ở
+  // nhánh BẤM-MÀ-KHÔNG-DI trong finish(), lúc mà theo định nghĩa tay chưa đi
+  // đâu cả. Hai biến, hai vòng đời, cố ý không gộp.
+  const pickTargetId = pressHits.length ? pressHits[pressHits.length - 1] : null;
+  const pickAdditive = e.ctrlKey === true || e.metaKey === true;
+  let eraseTargetId = pickTargetId;
+
+  // Mới cho MỖI lượt vẽ: cửa sổ đo vận tốc không được mang theo mấy nhịp cuối
+  // của nét trước, không thì nhịp đầu của nét này bị đọc thành một cú nhảy xa.
+  // `let` chứ không `const`: mỗi lần chốt xong một đoạn của nét gấp khúc cũng
+  // phải thay cửa sổ mới, vì lý do y hệt.
+  let still = createStillWatch();
+
+  // ── Nét gấp khúc đang dựng dở ────────────────────────────────────────────
+  //
+  // Các đỉnh ĐÃ CHỐT, phẳng [x,y,x,y,…], theo thứ tự đã vẽ. Rỗng nghĩa là chưa
+  // chốt đoạn nào — và khi rỗng thì mọi thứ dưới đây im lặng đứng ngoài, lượt
+  // vẽ chạy y hệt trước khi có tính năng này.
+  //
+  // Đỉnh CUỐI của mảng cũng chính là điểm ĐẦU của ptsRef: hai thứ chồng nhau
+  // đúng một điểm, cố ý, để không chỗ nào phải nhớ "nối chúng lại thì cộng hay
+  // trừ một điểm". Xem fullPts().
+  let verts = [];
+  // Vừa chốt một đoạn xong, đang đợi tay đi lại thật sự, và chỗ tay đứng lúc
+  // chốt. Xem chỗ dùng trong move về việc vì sao không ghi điểm lúc này.
+  let waiting = false;
+  let waitFrom = null;
+  // Chỗ con trỏ ở nhịp chuột gần nhất, toạ độ MÀN HÌNH. Khác mốc của bộ đếm
+  // giữ tay: cái kia chỉ đổi khi bộ đếm lên nòng lại, còn cái này theo sát con
+  // trỏ. doSnap chạy từ một timer nên nó không có sự kiện chuột nào để hỏi —
+  // đây là đường duy nhất để nó biết tay đang ở đâu.
+  let lastScreen = { x: e.clientX, y: e.clientY };
+  // Chỗ ẤN XUỐNG và tay đi xa nhất được bao nhiêu tính từ đó, pixel MÀN HÌNH,
+  // giữ nguyên suốt lượt. Khác mốc của bộ đếm giữ tay: mốc đó nhảy theo mỗi
+  // lần bộ đếm lên nòng lại; cái này thì không, vì nó trả lời một câu hỏi khác
+  // hẳn — "cú vừa rồi là một cú BẤM hay một nét VẼ?". Xem chỗ dùng ở finishPlain.
+  const pressScreen = { x: e.clientX, y: e.clientY };
+  let moveFar = 0;
+  // Đoạn đang vẽ dở SAU một cú chốt: đi xa nhất được bao nhiêu (pixel màn hình,
+  // đo từ chỗ đã chốt), bắt đầu lúc nào, và mốc thời gian của nhịp chuột gần
+  // nhất. Ba con số này quyết định cái đuôi ấy là một cạnh thật hay chỉ là cú
+  // giật lúc nhả chuột — xem CHAIN_MIN_PX / CHAIN_MIN_MS.
+  let tailFar = 0;
+  let tailAt = 0;
+  let lastTs = 0;
+  // Đầu nét đang DÍNH vào điểm xuất phát (và bộ đếm khép hình đang chạy).
+  let stuck = false;
+  let snapped = null;   // { kind, pts } sau khi đã bắt được hình
+  let erased = false;   // đã tẩy nét dưới tay — lượt này không lưu gì nữa
+  let swapped = false;  // đã đổi bút ↔ cục gôm — lượt này bỏ hẳn, không lưu gì
+
+  // Những nét cú gạch xoá đang nhắm tới, để chúng mờ đi NGAY TRONG LÚC gạch.
+  // Cử chỉ này xoá đồ mà không hỏi và không có khoảng chờ nào, nên nó phải nói
+  // trước là sắp xoá cái gì — còn kịp nhấc tay ra nếu nhắm sai.
+  let scratchDim = EMPTY_IDS;
+  function showScratch(ids) {
+    if (ids.length === scratchDim.length && ids.every((v, i) => v === scratchDim[i])) return;
+    scratchDim = ids.length ? ids : EMPTY_IDS;
+    ink.setEraseIds(scratchDim);
+  }
+
+  const hold = createHold(ink, {
+    anchor: { x: e.clientX, y: e.clientY },
+    dimTarget: () => eraseTargetId,
+    restingDim: () => scratchDim,
+    fire(kind) {
+      if (kind === "erase") doErase();
+      else if (kind === "swap") { hold.clear(); swapped = true; swapTool(ink); }
+      else if (kind === "close") doClose();
+      else doSnap();
+    }
+  });
+
+  // Tẩy nét đang nằm dưới tay, và bỏ hẳn nét bút vừa chớm vẽ của lượt này.
+  function doErase() {
+    const id = eraseTargetId;
+    hold.clear();
+    if (id == null) return;
+    erased = true;
+    clearDraft(ink);
+    clearPen(ink);
+    // Với người khác: huỷ nét bút đang phát, rồi đi ĐÚNG đường của cục gôm để
+    // nét mờ đi rồi biến mất — thay vì đứng nguyên tới lúc board:update về.
+    live?.cancelStroke();
+    live?.beginErase([id]);
+    live?.endErase();
+    ink.onEraseDone([id]);
+  }
+
+  // Toàn bộ nét đang thấy trên màn hình: các đỉnh đã chốt, nối tiếp bằng đoạn
+  // tay đang vẽ dở. Cắt đỉnh cuối đi vì nó CHÍNH LÀ điểm đầu của ptsRef — hai
+  // mảng chồng nhau đúng một điểm, cố ý (xem `verts`).
+  function fullPts() {
+    return verts.length ? verts.slice(0, -2).concat(ptsRef.current) : ptsRef.current.slice();
+  }
+
+  function drawPen(pts) {
+    ink.pushDraft({ color: penPrefs.color, w: penPrefs.w, pts, dashed });
+  }
+
+  // Thay nét nháp bằng HÌNH và đổi kênh live sang lượt hình ngay tại chỗ.
+  //
+  // Nét đứt theo NGUYÊN cây bút vừa vẽ: vẽ bằng bút nét đứt rồi giữ tay cho
+  // nó về hình chuẩn thì cái hình đó vẫn phải là nét đứt — nếu không, cử chỉ
+  // bắt hình lại lặng lẽ đổi mất một lựa chọn mà người dùng đã đặt.
+  //
+  // Đổi kênh live GIỮA lượt: huỷ nét bút đang phát rồi mở một lượt HÌNH. Thiếu
+  // bước này thì người khác còn thấy nét tay treo lại cho tới khi board:update
+  // về mới nhảy thành hình — mà cái nhảy đó không có gì trên màn hình họ giải
+  // thích được.
+  function showSnapped(rec) {
+    snapped = rec;
+    ink.pushDraft({ color: penPrefs.color, w: penPrefs.w, pts: rec.pts, kind: rec.kind, fill: false, dashed });
+    live?.cancelStroke();
+    live?.beginShape(rec.kind, penPrefs.color, penPrefs.w, false, rec.pts, dashed);
+  }
+
+  // Mở LẠI lượt bút trên kênh live, lấy `pts` làm gói seq 0.
+  //
+  // Không phát thêm điểm nối tiếp được: gói giữa chừng của bút mang ĐIỂM MỚI
+  // THÊM và người nhận NỐI chúng vào (xem mergeInkPacket), nên không có cách
+  // nào bảo họ "quên mấy chục điểm tay vừa rồi đi, thay bằng một đoạn thẳng".
+  // Mở lại là cách duy nhất, và nó rẻ: nét đã nắn chỉ còn vài cái đỉnh.
+  function republish(pts) {
+    live?.cancelStroke();
+    live?.beginStroke(penPrefs.color, penPrefs.w, pts.map((v) => Math.round(v)), dashed);
+    unsentRef.current = [];
+  }
+
+  // Chốt xong một đoạn: ghi đỉnh mới rồi mở đoạn kế tiếp NGAY TỪ đỉnh đó.
+  function pushVertex(rec) {
+    // Đoạn đầu tiên đóng góp cả hai đầu; từ đoạn thứ hai trở đi chỉ lấy đầu
+    // MÚT, bỏ đầu kia. Đầu kia là chỗ trimHold đoán ra sau khi cắt vạt điểm
+    // đứng yên, và nó xê dịch vài đơn vị so với cái đỉnh đã chốt lần trước —
+    // giữ nó thì nét gấp khúc hở một mẩu ở mỗi khớp, mà ở mức zoom cao thì mẩu
+    // đó nhìn thấy rõ.
+    if (!verts.length) verts = rec.pts.slice(0, 4);
+    else verts.push(rec.pts[2], rec.pts[3]);
+    ptsRef.current = verts.slice(-2);
+    waiting = true;
+    waitFrom = lastScreen;
+    tailFar = 0;
+    tailAt = 0;
+    // Cửa sổ đo vận tốc phải thay mới, cùng lý do với lúc bắt đầu lượt vẽ: giữ
+    // lại thì nó còn nhớ mấy nhịp của đoạn vừa chốt và đọc ra "tay đang đi".
+    still = createStillWatch();
+    const pts = fullPts();
+    drawPen(pts);
+    republish(pts);
+  }
+
+  // Khép vòng: đoạn đang vẽ đã dính về điểm xuất phát và tay giữ đủ lâu.
+  function doClose() {
+    hold.clear();
+    // `verts` KHÔNG lặp lại điểm xuất phát ở cuối — cạnh khép kín là ngầm định
+    // với mọi hình đóng, thêm nó vào là một tam giác đếm ra bốn đỉnh.
+    const rec = snapPolygon(verts);
+    if (rec) { showSnapped(rec); return; }
+    // Không kind nào tả được (từ năm đỉnh trở lên): giữ nguyên nét gấp khúc,
+    // chỉ khép kín nó lại. Vẫn CHỐT lượt vẽ ở đây chứ không im lặng bỏ qua —
+    // người dùng đã giữ tay hơn một giây để yêu cầu khép hình, và cái vòng kín
+    // đúng là thứ họ vừa yêu cầu, chỉ là nó không mang tên nào.
+    const closed = verts.concat(verts.slice(0, 2));
+    snapped = { kind: "pen", pts: closed };
+    drawPen(closed);
+    republish(closed);
+  }
+
+  function doSnap() {
+    hold.clear();
+    // HẠN CHẾ ĐÃ BIẾT, chưa chữa ở đây: bàn tay tì trên chuột trôi đều chừng
+    // 8–25 px/giây, nên vạt điểm sinh ra trong lúc giữ tay không phải một chùm
+    // chồng nhau mà là một đoạn dài thật, và nó kéo ĐIỂM CUỐI của nét đi theo.
+    // Đo trên 300 lượt mỗi ô: nét dài 120 đơn vị với tay trôi 16 px/giây cho
+    // điểm B lệch 22 đơn vị. trimHold bên recognize.js không cứu được vì nó
+    // chỉ có hình học, mà hình học không tách nổi một vạt TRÔI khỏi một đoạn
+    // cuối vẽ chậm — thứ duy nhất tách được là THỜI GIAN của từng điểm, mà
+    // ptsRef không giữ. Đã thử cắt tại mốc mà createStillWatch báo tay dừng:
+    // không ăn, vì bộ dò chỉ biết tay đã đi SAU KHI đã đi quá ngưỡng, nên nó
+    // cắt hụt mất đoạn cuối và tự tạo ra chừng 15 đơn vị sai số ngay cả khi
+    // tay không trôi tí nào. Muốn chữa đúng thì phải gắn mốc thời gian cho
+    // từng điểm.
+    // ĐANG DỰNG NÉT GẤP KHÚC thì chỉ nhận đoạn thẳng, không cho đoán hình. Một
+    // cạnh vẽ hơi vòng mà bị đoán ra ê-líp sẽ vứt luôn cả cái hình đang dựng
+    // dở — mất mấy cái đỉnh đã đặt công phu để đổi lấy một hình chẳng ai muốn.
+    // Việc đoán hình để dành cho lúc khép vòng, khi đã đủ đỉnh để nói chắc.
+    // ĐANG GẠCH XOÁ thì không đoán hình. Người ta gạch qua lại vài nhát rồi
+    // ngập ngừng một giây trước khi nhấc tay là chuyện thường, mà cú ngập ngừng
+    // đó rơi đúng vào bộ đếm giữ tay: nét gạch sẽ bị nắn thành một cái đường
+    // thẳng, `snapped` được đặt, và lúc nhả chuột thì nhánh gạch xoá dưới kia
+    // không bao giờ chạy tới. Trả về lặng lẽ, để nguyên nét cho lúc nhả tay xử.
+    if (scratchOn && isScribble(ptsRef.current)) return;
+    if (!snapOn) return;
+    const rec = verts.length ? snapLine(ptsRef.current) : snapShape(ptsRef.current);
+    // Không ra được gì: im lặng bỏ qua, nét vẫn là nét tay và người dùng vẽ tiếp
+    // bình thường. Tới đây thì hiếm — snapShape đã có sẵn phương án cuối là nắn
+    // về đoạn thẳng nối hai đầu — chỉ còn nét KÍN mà không giống hình nào mới
+    // rơi vào nhánh này. Nhích chuột một cái là bộ đếm lên nòng lại (xem
+    // move), nên vẽ thêm rồi giữ tay lần nữa là thử lại được.
+    if (!rec) return;
+    // ĐOẠN THẲNG: chốt nó thành một cạnh rồi VẼ TIẾP — lượt vẽ chưa kết thúc.
+    // Xem ghi chú "Hai cử chỉ GIỮ TAY" ở trên về việc vì sao đoạn thẳng được đi
+    // tiếp còn hình kín thì không.
+    // Cạnh NỐI TIẾP còn phải đủ dài mới được chốt: bàn tay tì trên chuột trôi
+    // đều vài chục pixel mỗi giây, nên sau một cú chốt mà cứ để yên đó thì cái
+    // trôi ấy tự nó thành một đoạn thẳng tí hon và được chốt thành đỉnh. Cạnh
+    // ĐẦU TIÊN không phải qua cửa này — nó đã có cả nét vẽ đứng sau.
+    if (rec.kind === "line") {
+      if (verts.length && tailFar < CHAIN_MIN_PX) return;
+      pushVertex(rec);
+      return;
+    }
+    showSnapped(rec);
+  }
+
+  // Lên nòng ngay từ lúc ấn, và CHỖ ẤN quyết định việc gì sẽ xảy ra: trúng
+  // một nét có sẵn thì tẩy nó, trúng chỗ trống thì đổi bút ↔ cục gôm. Hai
+  // nhánh loại trừ nhau nên không có lúc nào hai bộ đếm cùng chạy.
+  if (eraseTargetId != null) hold.arm("erase", e.clientX, e.clientY);
+  else if (ink.onSwapTool) hold.arm("swap", e.clientX, e.clientY);
+
+  // DÍNH VÀO ĐIỂM XUẤT PHÁT, để khép nét gấp khúc thành hình. Trả true khi
+  // nhịp này không được ghi điểm (đã dính từ nhịp trước).
+  function trackClose(p) {
+    // Chỉ mở từ đỉnh thứ BA trở đi: khép vòng với hai đỉnh chỉ ra một cái lưỡi
+    // liềm dẹt lép.
+    //
+    // Đo bằng toạ độ CANVAS quy ra pixel màn hình (nhân scale) chứ không đo
+    // bằng clientX/clientY: hỏi getBoundingClientRect ở mỗi nhịp chuột là mỗi
+    // nhịp bắt trình duyệt tính lại layout, mà nhánh này chạy cả trăm lần mỗi
+    // giây. Chỉ lúc DÍNH mới hỏi một lần, để đặt vòng chờ.
+    const home = verts.length >= 6 ? { x: verts[0], y: verts[1] } : null;
+    const view = viewRef.current;
+    // Vào thì chặt, ra thì rộng — xem CLOSE_STICK_PX/CLOSE_UNSTICK_PX.
+    const near = !!home
+      && Math.hypot(p.x - home.x, p.y - home.y) * view.scale <= (stuck ? CLOSE_UNSTICK_PX : CLOSE_STICK_PX);
+    if (near === stuck) {
+      // Đã dính từ nhịp trước: nhích tay trong vùng dính không đổi được nét,
+      // nên không có gì để ghi — và tuyệt đối không được đụng vào bộ đếm khép
+      // hình đang chạy, không thì giữ tay mãi cũng không bao giờ khép được.
+      return stuck;
+    }
+    stuck = near;
+    if (!near) hold.clear();
+    else {
+      // Vòng chờ đặt ở ĐIỂM XUẤT PHÁT chứ không ở đầu ngón tay: nó đang nói
+      // "chỗ này sắp khép lại", mà chỗ đó là cái đỉnh chứ không phải con trỏ.
+      const box = viewportEl.getBoundingClientRect();
+      hold.arm("close", box.left + home.x * view.scale + view.panX, box.top + home.y * view.scale + view.panY);
+    }
+    return false;
+  }
+
+  return {
+    move(ev, p, b) {
+      // Đã bắt được hình, đã tẩy nét dưới tay, hoặc đã đổi tool: lượt vẽ chốt
+      // tại đó, mọi cú di chuột sau đều bị bỏ.
+      if (snapped || erased || swapped) return;
+
+      // HAI PHÉP ĐO CHẠY TRƯỚC KHI ĐỤNG TỚI NÉT, vì chính chúng quyết định điểm
+      // này có được ghi vào nét hay không. Cửa sổ vận tốc cũng phải được ăn đủ
+      // MỌI nhịp chuột, kể cả nhịp bị bỏ ở mấy nhánh bên dưới — bỏ nhịp là nó đo
+      // ra một cú nhảy xa ở lần gọi kế tiếp.
+      //
+      // Hai phép cố ý không dùng chung ngưỡng: `left` đo từ chỗ ấn xuống (cú này
+      // còn là giữ tay hay đã thành kéo), còn `going` đo VẬN TỐC qua một cửa sổ
+      // thời gian. Lấy `left` cho cả hai — như bản trước — thì cái trôi tay cộng
+      // dồn tới lúc vượt 6px và đặt lại đồng hồ, nên bàn tay nào trượt đều vài
+      // chục pixel mỗi giây sẽ không bao giờ bắt được hình. Xem createStillWatch.
+      lastScreen = { x: ev.clientX, y: ev.clientY };
+      lastTs = ev.timeStamp;
+      moveFar = Math.max(moveFar, Math.hypot(ev.clientX - pressScreen.x, ev.clientY - pressScreen.y));
+      const going = still.moving(ev.timeStamp, ev.clientX, ev.clientY);
+      const left = hold.left(ev);
+      // Tay đã rời khỏi chỗ ấn xuống: đây là một nét vẽ thật, không còn là cú
+      // giữ để tẩy. Bỏ hẳn đích tẩy, không bao giờ quay lại — nếu còn giữ nó thì
+      // vẽ một đường dài rồi dừng tay sẽ tẩy mất cái nét mà mình chỉ vô tình bắt
+      // đầu vẽ đè lên.
+      if (left) eraseTargetId = null;
+      // Tay đã rời chỗ ấn xuống ⇒ HAI bộ đếm đo-từ-chỗ-ấn phải chết ngay, bất kể
+      // sau đó có lên nòng bắt hình hay không. Trước đây việc này xảy ra nhờ ăn
+      // may: lời gọi arm("snap") ngay bên dưới tình cờ dọn hộ. Khi cửa chặn
+      // của bắt hình đổi sang đo VẬN TỐC thì cái ăn may đó mất — vẽ chậm hơn 36
+      // px/giây là `going` không bao giờ lên true, bộ đếm đổi tool sống sót và
+      // nổ ở 650ms, cướp mất nét đang vẽ và lẳng lặng đổi sang cục gôm.
+      //
+      // "close" cũng đứng ngoài luật này, và vì một lý do khác hẳn "snap": nó
+      // không đo từ chỗ ấn xuống mà đo từ ĐIỂM XUẤT PHÁT của nét, nên khoảng
+      // cách tới chỗ ấn chẳng nói được gì về nó.
+      if (left && hold.kind !== "snap" && hold.kind !== "close") hold.clear();
+
+      // VỪA CHỐT XONG MỘT ĐOẠN, TAY CÒN ĐANG ĐỨNG. Mọi điểm sinh ra lúc này là
+      // TRÔI TAY chứ không phải nét, và ghi chúng vào thì đoạn kế tiếp mở đầu
+      // bằng một cú ngoặt bịa ra — đủ để phép đo thẳng trượt ngưỡng, và cạnh sau
+      // sẽ không bao giờ chốt được dù người ta kẻ thẳng tới đâu. Đợi tới khi phép
+      // đo vận tốc nói tay ĐI THẬT.
+      //
+      // Mất chừng STILL_TOL pixel đầu đoạn, và đó không phải mất mát: điểm xuất
+      // phát của đoạn đã bị ép về đúng đỉnh vừa chốt rồi (xem pushVertex), nên
+      // mấy điểm đầu chỉ còn dùng cho phép đo thẳng — nơi bỏ chúng đi càng tốt.
+      //
+      // HAI đường thoát chứ không chỉ một, và đường thứ hai là bắt buộc: phép đo
+      // vận tốc đọc "đang đi" ở mốc STILL_TOL trên một cửa sổ 500ms, tức 36
+      // px/giây. Người vẽ chậm hơn thế thì `going` KHÔNG BAO GIỜ lên true, và
+      // nếu đó là điều kiện duy nhất thì họ không mở nổi cạnh thứ hai — cái nét
+      // của họ đứng im ở đỉnh vừa chốt cho tới lúc thả chuột. Nên cũng thoát khi
+      // tay đã đi được ĐÚNG QUÃNG ẤY tính từ chỗ đứng, bất kể mất bao lâu: cùng
+      // một con số cho cùng một câu hỏi, chỉ khác là bỏ vế thời gian đi.
+      if (waiting) {
+        const away = waitFrom && Math.hypot(ev.clientX - waitFrom.x, ev.clientY - waitFrom.y) > STILL_TOL;
+        if (!going && !away) return;
+        waiting = false;
+        tailAt = ev.timeStamp;
+      }
+      // Đoạn sau một cú chốt đã đi được bao xa. Lấy XA NHẤT chứ không lấy chỗ
+      // đang đứng: một cú giật đi ra rồi giật về sẽ có chỗ đang đứng gần bằng 0,
+      // mà cái nét nó vẽ ra thì đã nằm đó rồi.
+      if (verts.length && waitFrom) {
+        tailFar = Math.max(tailFar, Math.hypot(ev.clientX - waitFrom.x, ev.clientY - waitFrom.y));
+      }
+
+      if (trackClose(p)) return;
+
+      // Dính thì ghi ĐÚNG CÁI ĐỈNH, không ghi chỗ con trỏ: vòng phải khép kín
+      // tuyệt đối, hở một hai pixel ở mức zoom cao là nhìn thấy ngay.
+      const q = stuck ? { x: verts[0], y: verts[1] } : p;
+      ptsRef.current.push(q.x, q.y);
+      unsentRef.current.push(Math.round(q.x), Math.round(q.y));
+      drawPen(fullPts());
+      // Gói mang đúng những điểm chưa gửi; trailingThrottle bên useInkLive gộp
+      // các lần gọi trong cùng 40ms nên phải xả `unsent` ở ĐÓ, không phải ở đây.
+      live?.pushPoints(unsentRef.current);
+      if (stuck) return;
+
+      // Nét đang thành một cú gạch xoá: làm mấy thứ nó gạch trúng mờ đi ngay.
+      //
+      // Chạy ở MỌI nhịp chuột chứ không thưa hơn: bỏ nhịp thì nét mờ đi trễ một
+      // quãng, mà đây là lời cảnh báo trước khi xoá — trễ là hỏng ý nghĩa. Giá
+      // của nó nằm trong tầm cục gôm vốn đã trả ở mỗi nhịp: một lượt rút gọn nét
+      // đang vẽ, rồi loại theo hộp bao trước khi đếm giao điểm với số ít còn lại.
+      if (scratchOn) showScratch(scribbleTargets(ptsRef.current, b.drawings || []));
+
+      // Lên nòng bắt hình ở nhịp chuột ĐẦU TIÊN (chưa có bộ đếm nào chạy), rồi
+      // chỉ lên nòng LẠI khi tay thật sự đang ĐI.
+      if (snapOn && (!hold.pending || going)) hold.arm("snap", ev.clientX, ev.clientY);
+    },
+
+    dispose() {
+      hold.clear();
+      // Lượt vẽ đóng lại thì vệt mờ của cú gạch cũng phải tắt, kể cả khi lượt bị
+      // huỷ ngang (cửa sổ mất focus giữa nét) chứ không đi qua finish().
+      showScratch([]);
+    },
+
+    finish() {
+      // Cử chỉ đổi bút ↔ cục gôm đã ăn: swapTool() dọn sạch mọi thứ rồi.
+      if (swapped) return;
+      // Cú giữ để tẩy đã ăn: doErase() làm hết mọi việc rồi (bỏ nét đang vẽ, báo
+      // cho người khác, gọi onEraseDone). Ở đây chỉ việc không lưu thêm gì.
+      if (erased) return;
+      clearDraft(ink);
+      if (snapped) finishSnapped();
+      else if (verts.length) finishChain();
+      else finishPlain();
+    }
+  };
+
+  // Nét đã được bắt thành hình: lưu ra HÌNH, không lưu nét tay. Đi qua đúng
+  // khuôn dữ liệu của tool Hình khối nên hit-test, cục gôm, hoàn tác và gói
+  // live không có nhánh riêng nào cho trường hợp này.
+  function finishSnapped() {
+    clearPen(ink);
+    const stroke = { kind: snapped.kind, color: penPrefs.color, w: penPrefs.w, pts: snapped.pts };
+    // Hình bắt từ nét bút luôn CHỈ CÓ VIỀN: cây bút không tô đặc bao giờ, và
+    // nút chế độ tô ở khu 4 là lựa chọn của tool Hình khối, không phải của bút.
+    if (SHAPE_CLOSED.has(snapped.kind)) stroke.fill = false;
+    // Vòng kín không mang tên nào thì lưu ra nét BÚT, và lượt live đang mở
+    // cũng là lượt bút (xem doClose) — phải đóng đúng cái đang mở.
+    saveStroke(ink, stroke, dashed, snapped.kind !== "pen");
+  }
+
+  // NÉT GẤP KHÚC ĐANG DỞ: đã chốt được vài cạnh nhưng chưa khép vòng. Thả
+  // chuột lúc nào là lưu lúc đó, đúng bằng hành vi của một nét bút thường.
+  function finishChain() {
+    // ĐUÔI CHƯA CHỐT chỉ được giữ nếu nó đi đủ XA và kéo dài đủ LÂU. Đây là
+    // chỗ chặn cái móc — xem CHAIN_MIN_PX / CHAIN_MIN_MS bên polygon-snap.js
+    // về việc vì sao phải cả hai điều kiện, và vì sao đây là cảnh thường gặp
+    // nhất chứ không phải một ca hiếm.
+    const real = tailFar >= CHAIN_MIN_PX && lastTs - tailAt >= CHAIN_MIN_MS;
+    const tail = real ? simplifyStroke(ptsRef.current) : verts.slice(-2);
+    const chain = verts.slice(0, -2).concat(tail);
+    clearPen(ink);
+    // Đúng hai đỉnh và không có đuôi: đó vẫn là một ĐOẠN THẲNG và phải lưu ra
+    // kind "line", y như trước khi có tính năng nối tiếp này. Lưu ra nét bút
+    // hai điểm thì nhìn giống hệt nhưng mất tay cầm hai đầu — tức cử chỉ bắt
+    // hình lặng lẽ trả về ít hơn nó vẫn trả.
+    const kind = chain.length === 4 ? "line" : "pen";
+    saveStroke(ink, { kind, color: penPrefs.color, w: penPrefs.w, pts: chain }, dashed, false);
+  }
+
+  function finishPlain() {
+    const pts = simplifyStroke(ptsRef.current);
+    clearPen(ink);
+    // BẤM RỒI NHẢ MÀ KHÔNG ĐI ĐÂU. Không phải một nét — vài pixel thì không vẽ
+    // ra gì cả. Trước đây cú bấm này rơi vào hư không; giờ nó là cú CHỌN: trúng
+    // một nét thì chọn nét đó, trúng chỗ trống thì bỏ chọn.
+    //
+    // Đo bằng PIXEL MÀN HÌNH (moveFar), không bằng số điểm đã ghi được. Bàn
+    // tay rung chừng vài pixel ở mọi cú bấm, và ở mức zoom bình thường chỉ hai
+    // ba pixel đó đã vượt MIN_DIST của simplifyStroke (2 ĐƠN VỊ CANVAS) và ghi
+    // ra đủ hai điểm — tức cú bấm hoá thành "một nét vẽ", không chọn được gì
+    // mà còn để lại một chấm mực bằng hạt bụi. Số điểm ghi được là hệ quả của
+    // mức zoom và tốc độ tay, nên nó không bao giờ là thước đo đúng cho câu
+    // hỏi này; tay rung bao nhiêu pixel mới là.
+    //
+    // Dùng lại đúng SNAP_MOVE_TOL chứ không đặt thêm một ngưỡng riêng: đó đã
+    // là ngưỡng "tay còn coi như đứng ở chỗ ấn" của cả file này (nó giữ cho bộ
+    // đếm tẩy sống). Hai con số khác nhau sẽ mở ra một khe mà cú nhả vừa không
+    // phải cú bấm, vừa chưa đủ để huỷ bộ đếm tẩy.
+    //
+    // Vế `pts.length < 4` vẫn giữ cho chiều ngược lại: zoom rất nhỏ thì kéo
+    // hẳn vài chục pixel màn hình cũng chỉ ra một điểm canvas duy nhất.
+    //
+    // Đang cầm bút mà chọn được nét thì vừa vẽ vừa sửa không phải đổi tool:
+    // giữ tay cho nét về hình chuẩn, bấm một cái lên nó, rồi kéo góc / đổi
+    // nét đứt / xoá — tất cả ngay tại chỗ.
+    //
+    // Không tranh với cử chỉ nào: cú bấm-không-di chưa bao giờ tạo ra nét, cử
+    // chỉ giữ-để-tẩy đòi giữ 650ms nên một cú bấm nhanh không chạm tới nó, và
+    // cử chỉ bấm-hai-lần-đổi-nét-đứt chỉ ăn từ lần bấm thứ HAI.
+    if (moveFar <= SNAP_MOVE_TOL || pts.length < 4) {
+      live?.cancelStroke();
+      ink.onPick?.(pickTargetId, pickAdditive);
+      return;
+    }
+    // GẠCH XOÁ: nét vừa vẽ là một cú gạch ngoằn ngoèo, và nó gạch trúng thứ gì
+    // đó. Xoá những thứ đó, và chính nét gạch thì KHÔNG lưu lại — nó là một cử
+    // chỉ, không phải một hình vẽ.
+    //
+    // Mảng rỗng là "không phải cú gạch, HOẶC gạch vào chỗ trống", và cả hai đều
+    // rơi xuống nhánh lưu nét bình thường bên dưới. Nhờ vậy vẽ một cái răng cưa
+    // giữa bãi đất trống vẫn ra đúng cái răng cưa đó — xem scribbleTargets.
+    if (scratchOn) {
+      const scratched = scribbleTargets(pts, ink.boardRef.current?.drawings || []);
+      if (scratched.length) {
+        // Với người khác: huỷ nét bút đang phát rồi đi ĐÚNG đường của cục gôm,
+        // y như doErase. Không có bước này thì nét gạch treo lại trên màn hình
+        // họ cho tới lúc board:update về, rồi mọi thứ nhảy một phát.
+        live?.cancelStroke();
+        live?.beginErase(scratched);
+        live?.endErase();
+        ink.onEraseDone(scratched);
+        return;
+      }
+    }
+    saveStroke(ink, { kind: "pen", color: penPrefs.color, w: penPrefs.w, pts }, dashed, false);
+  }
+}

@@ -1,10 +1,13 @@
 import { useState, useRef } from "react";
-import { computeSnap } from "./snap.js";
+import { createMoveSession } from "./move-session.js";
 import { edgeKey } from "./tree-layout.js";
 import { rafThrottle } from "./raf-throttle.js";
 import { startDrag } from "./drag-session.js";
+import { startResizeDrag } from "./resize-drag.js";
 import { toggleId } from "./selection.js";
 import { MIN_GROUP_W, EMPTY_ARRAY, EMPTY_SET, MIN_GROUP_H } from "./board-constants.js";
+import { edgesWithoutEndpoints } from "./board-items.js";
+import { isPanGesture } from "./input-targets.js";
 import { useLingui } from "@lingui/react/macro";
 
 // Khung (nhóm) trên bảng: tô khung mới, gom thẻ đang chọn vào khung, kéo khung
@@ -16,14 +19,12 @@ export function useGroupInteractions({
 }) {
   const depsRef = useRef({});
   const { t } = useLingui();
-  const commitStroke = (...a) => depsRef.current.commitStroke(...a);
   const enterMode = (...a) => depsRef.current.enterMode(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
-  const handleNodeMouseDown = (...a) => depsRef.current.handleNodeMouseDown(...a);
   const startLockedTreeSwap = (...a) => depsRef.current.startLockedTreeSwap(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
-  const toCanvasPoint = (...a) => depsRef.current.toCanvasPoint(...a);
+  const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
   const [placeDraft, setPlaceDraft] = useState(null); // khung đang tô: {x,y,w,h}
   const [editingGroupTitleId, setEditingGroupTitleId] = useState(null);
@@ -52,13 +53,13 @@ export function useGroupInteractions({
 
   function startPlaceGroup(e) {
     e.preventDefault();
-    const a = toCanvasPoint(e.clientX, e.clientY);
+    const a = clientToCanvas(e.clientX, e.clientY);
     let last = null;
     // Chỉ việc VẼ khung nháp bị bóp theo khung hình; `last` cập nhật ở mọi nhịp
     // chuột nên lúc thả không mất vị trí cuối dù có cancel() lần vẽ còn treo.
     const paint = rafThrottle((rect) => setPlaceDraft(rect));
     function onMove(ev) {
-      const b = toCanvasPoint(ev.clientX, ev.clientY);
+      const b = clientToCanvas(ev.clientX, ev.clientY);
       last = {
         x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
         w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y)
@@ -101,8 +102,7 @@ export function useGroupInteractions({
   }
 
   function handleGroupMouseDown(e, groupId) {
-    if (e.button === 2) { e.stopPropagation(); startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { e.stopPropagation(); startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { e.stopPropagation(); startPan(e); return; }
     if (e.button !== 0) return;
     const group = board.groups.find((g) => g.id === groupId);
     if (!group) return;
@@ -139,95 +139,21 @@ export function useGroupInteractions({
     const startX = e.clientX, startY = e.clientY;
     const scale = view.scale;
     const boardBeforeDrag = board;
-    const movingGroupIds = new Set(dragGroupIds);
-    const startGroupPositions = new Map(
-      dragGroupIds.map((id) => {
-        const g = board.groups.find((gg) => gg.id === id);
-        return [id, { x: g.x, y: g.y, w: g.w, h: g.h }];
-      })
-    );
-    const startNodePositions = new Map(
-      memberIds.map((id) => {
-        const n = board.nodes.find((nn) => nn.id === id);
-        return [id, { x: n.x, y: n.y }];
-      })
-    );
-    // Kích thước thẻ trong khung và các hình chữ nhật để bắt dính đều KHÔNG đổi
-    // trong suốt cú kéo — dựng sẵn một lần thay vì dựng lại ở mỗi nhịp chuột.
-    const memberSizes = new Map(memberIds.map((id) => [id, frameCardSize(id)]));
-    const nodeWidths = new Map(board.nodes.map((n) => [n.id, n.w]));
-    const otherRects = [
-      ...board.nodes.filter((n) => !startNodePositions.has(n.id)).map((n) => {
-        const { w, h } = frameCardSize(n.id);
-        return { x: n.x, y: n.y, w, h };
-      }),
-      ...board.groups.filter((g) => !movingGroupIds.has(g.id)).map((g) => ({ x: g.x, y: g.y, w: g.w, h: g.h }))
-    ];
+    const session = createMoveSession({ board, nodeIds: memberIds, groupIds: dragGroupIds, cardSize: frameCardSize, scale });
     let latest = board;
     let moved = false;
 
     const onMove = (ev) => {
-      let dx = (ev.clientX - startX) / scale;
-      let dy = (ev.clientY - startY) / scale;
+      const dx = (ev.clientX - startX) / scale;
+      const dy = (ev.clientY - startY) / scale;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      startGroupPositions.forEach((start) => {
-        const gx = start.x + dx, gy = start.y + dy;
-        minX = Math.min(minX, gx); minY = Math.min(minY, gy);
-        maxX = Math.max(maxX, gx + start.w); maxY = Math.max(maxY, gy + start.h);
-      });
-      memberIds.forEach((id) => {
-        const start = startNodePositions.get(id);
-        const { w, h } = memberSizes.get(id);
-        const nx = start.x + dx, ny = start.y + dy;
-        minX = Math.min(minX, nx); minY = Math.min(minY, ny);
-        maxX = Math.max(maxX, nx + w); maxY = Math.max(maxY, ny + h);
-      });
-      const movingRect = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-
-      if (ev.altKey) {
-        setSnapGuides(EMPTY_ARRAY);
-      } else {
-        const snap = computeSnap(movingRect, otherRects, 6 / scale);
-        dx += snap.dx; dy += snap.dy;
-        setSnapGuides(snap.guides);
-      }
-
-      setBoard((prev) => {
-        const next = {
-          ...prev,
-          groups: prev.groups.map((g) => {
-            const start = startGroupPositions.get(g.id);
-            if (!start) return g;
-            return { ...g, x: Math.round(start.x + dx), y: Math.round(start.y + dy) };
-          }),
-          nodes: prev.nodes.map((n) => {
-            const start = startNodePositions.get(n.id);
-            if (!start) return n;
-            return { ...n, x: Math.round(start.x + dx), y: Math.round(start.y + dy) };
-          })
-        };
-        latest = next;
-        return next;
-      });
+      const step = session.step(dx, dy, ev.altKey);
+      setSnapGuides(step.guides);
+      setBoard((prev) => (latest = session.apply(prev, step)));
       // Chỉ phát khi thật sự có dịch chuyển: bấm-không-kéo không được sinh
       // ra gói nào, để bên người xem không phải dựng overlay rồi lại nhả ra.
-      if (moved) publishGeom(movingItems(dx, dy));
+      if (moved) publishGeom(session.payload(step.items));
     };
-
-    function movingItems(dx, dy) {
-      return {
-        groups: dragGroupIds.map((id) => {
-          const start = startGroupPositions.get(id);
-          return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: start.w, h: start.h };
-        }),
-        nodes: memberIds.map((id) => {
-          const start = startNodePositions.get(id);
-          return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: nodeWidths.get(id) };
-        })
-      };
-    }
 
     function onUp() {
       setSnapGuides(EMPTY_ARRAY);
@@ -236,10 +162,7 @@ export function useGroupInteractions({
       // lưu lại đúng trạng thái cũ.
       if (!moved) return;
       recordHistory(boardBeforeDrag);
-      finishGeom({
-        groups: latest.groups.filter((g) => movingGroupIds.has(g.id)),
-        nodes: latest.nodes.filter((n) => startNodePositions.has(n.id))
-      });
+      finishGeom(session.finalItems(latest));
       saveNow(latest);
     }
     startDrag(e, { onMove, onEnd: onUp });
@@ -249,37 +172,14 @@ export function useGroupInteractions({
     const group = board.groups.find((g) => g.id === groupId);
     if (!group || group.locked) return;
     e.preventDefault();
-    const startX = e.clientX, startY = e.clientY;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
-    const startW = group.w, startH = group.h;
-    const MIN_W = MIN_GROUP_W, MIN_H = MIN_GROUP_H;
-    let latest = board;
-    let moved = false;
-
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      const dy = (ev.clientY - startY) / scale;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-      const w = Math.max(MIN_W, Math.round(startW + dx));
-      const h = Math.max(MIN_H, Math.round(startH + dy));
-      setBoard((prev) => {
-        const next = {
-          ...prev,
-          groups: prev.groups.map((g) => (g.id === group.id ? { ...g, w, h } : g))
-        };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ groups: [{ id: group.id, x: group.x, y: group.y, w, h }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({ groups: latest.groups.filter((g) => g.id === group.id) });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "groups", item: group,
+      resize: (dx, dy) => ({
+        w: Math.max(MIN_GROUP_W, Math.round(group.w + dx)),
+        h: Math.max(MIN_GROUP_H, Math.round(group.h + dy))
+      }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   function saveGroupTitle(groupId, title) {
@@ -296,10 +196,7 @@ export function useGroupInteractions({
     store.commit({
       ...board,
       groups: board.groups.filter((g) => g.id !== id),
-      edges: board.edges.filter((e) => !(
-        (e.from === id && (e.fromKind || "node") === "group") ||
-        (e.to === id && (e.toKind || "node") === "group")
-      ))
+      edges: edgesWithoutEndpoints(board.edges, { groupIds: new Set([id]) })
     });
     // Như deleteNode: khung đã xoá không được ở lại vùng chọn, không thì hoàn
     // tác xong nó hiện lại ở trạng thái đang chọn (P3 khung).

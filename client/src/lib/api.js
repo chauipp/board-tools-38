@@ -255,7 +255,9 @@ export async function loginWithPassword(username, password) {
 }
 
 // Cố ý không qua request(): đăng xuất không đọc thân phản hồi và không coi mã
-// lỗi nào là lỗi — chỉ lỗi mạng mới ném, đúng như trước.
+// lỗi nào là lỗi — chỉ lỗi mạng mới ném. Trả `res.ok` để nơi gọi biết server
+// có xoá phiên hay không.
 export async function logout() {
-  await fetch("/api/auth/logout", { method: "POST" });
+  const res = await fetch("/api/auth/logout", { method: "POST" });
+  return res.ok;
 }

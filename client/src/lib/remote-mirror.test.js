@@ -182,7 +182,8 @@ test("remote-mirror: tải lại hỏng thì hẹn thử lại", async () => {
   assert.equal(delivered[0].bg, "z");
 });
 
-test("remote-mirror: tải lại được mà vẫn không lấp được lệch thì hẹn giờ, không tải liên tục; quá số lần thì thôi (R30-1)", async () => {
+test("remote-mirror: tải lại được mà vẫn không lấp được lệch thì hẹn giờ, không tải liên tục; quá số lần thì thôi (R30-1)", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
   // Server trả một bản CŨ hơn gói đang chờ (restore snapshot đua với một PUT):
   // mỗi lần tải về, gói vẫn lệch mốc.
   const { mirror, fetches, timers } = setup({ server: () => full(content({ bg: "old" }), 4) });
@@ -199,6 +200,10 @@ test("remote-mirror: tải lại được mà vẫn không lấp được lệch
   }
   assert.equal(fetches.length, 5, "dừng sau MAX_RESYNC_RETRIES lần");
   assert.equal(mirror.peek().buffered, 0, "bỏ gói không lấp được");
+  // CQ-29: bỏ thì đếm và để lại dấu, không im lặng.
+  assert.equal(mirror.stats.dropped, 1);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0].arguments[0]), /bỏ 1 gói/);
   // Gói kế tiếp đắp đúng mốc của bản đã tải thì vẫn chạy bình thường.
   mirror.receive(diff(content({ bg: "old" }), content({ bg: "new" }), 4, 7));
   await tick();

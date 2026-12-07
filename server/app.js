@@ -11,6 +11,7 @@ import workspaceRouter from "./workspace.js";
 import { usageReportFor } from "./pdf-quota.js";
 import authRouter from "./routes/auth.js";
 import calculatorRouter from "./routes/calculator.js";
+import { asyncRoute, jsonErrorHandler } from "./http.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.join(__dirname, "..", "client", "dist");
@@ -44,13 +45,9 @@ export function createApp() {
   // Xem dung lượng kho PDF từ trình duyệt, không phải đi mò log Render. Ai đăng
   // nhập được cũng xem được: đây là con số của cả hệ thống, và người dùng cần biết
   // vì sắp tới lúc họ không upload được nữa.
-  app.get("/api/pdf-usage", requireAuth, async (req, res) => {
-    try {
-      res.json(await usageReportFor(req.user.email));
-    } catch (e) {
-      res.status(500).json({ error: "Không đọc được dung lượng kho PDF." });
-    }
-  });
+  app.get("/api/pdf-usage", requireAuth, asyncRoute(async (req, res) => {
+    res.json(await usageReportFor(req.user.email));
+  }, "Không đọc được dung lượng kho PDF."));
 
   app.use(express.static(CLIENT_DIST));
   app.get("*", (req, res, next) => {
@@ -63,6 +60,8 @@ export function createApp() {
       }
     });
   });
+
+  app.use(jsonErrorHandler);
 
   return app;
 }

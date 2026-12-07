@@ -1,4 +1,5 @@
 import { exportPackage, exportVersion } from "./game-design.js";
+import { MIN_SCALE, MAX_SCALE } from "./board-constants.js";
 
 // Bản board đưa ra ngoài qua "Xuất JSON" và "Tải JSON": nội dung kèm camera
 // của mình, gói lại theo export/v1 nếu là board game-design. Một chỗ duy nhất
@@ -28,4 +29,30 @@ export function exportSource(board, boardName, updatedAt) {
 export function exportFileName(board, updatedAt, ext) {
   const kind = board?.kind === "game-design" ? "game-design" : "idea-map";
   return `${kind}-${exportVersion({ updatedAt }).replace(/[^a-zA-Z0-9]/g, "-")}.${ext}`;
+}
+
+// Đọc lại thứ "Xuất JSON"/"Tải JSON" đưa ra (cả gói game-design export/v1). Trả
+// { content, view }, hoặc null khi văn bản không phải một board dùng được.
+//
+// CQ-32: `view` trước chỉ được kiểm là truthy, nên `{"view": {}}` đi qua và
+// camera thành NaN (bảng trắng, không lia được). Giờ panX/panY phải là số hữu
+// hạn và scale là số dương; scale ngoài khoảng zoom thì kẹp lại.
+export function parseBoardImport(text) {
+  let payload;
+  try { payload = JSON.parse(text); } catch { return null; }
+  const parsed = payload?.format === "game-design-board-export/v1" && payload.board ? payload.board : payload;
+  if (!parsed || !Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) return null;
+  const view = importedView(parsed.view);
+  if (!view) return null;
+  // `view` là camera, không phải nội dung: tách ra đặt riêng.
+  const { view: _camera, ...content } = parsed;
+  if (!Array.isArray(content.groups)) content.groups = [];
+  if (typeof content.nextGroupId !== "number") content.nextGroupId = 1;
+  return { content, view };
+}
+
+function importedView(view) {
+  const { panX, panY, scale } = view || {};
+  if (![panX, panY, scale].every(Number.isFinite) || scale <= 0) return null;
+  return { panX, panY, scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale)) };
 }

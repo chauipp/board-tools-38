@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { isBoardBg, isBoardGrid, isColorPack } from "./board-theme.js";
+import { isEditableTarget } from "./input-targets.js";
 
 // Các listener DOM cấp trang của bảng: đo kích thước khung nhìn, bánh xe chuột
 // và touchpad (lia hay phóng, qua lib/pointer-input.js), giữ Space để lia, chặn
@@ -108,8 +109,7 @@ export function useViewportGestures({
   useEffect(() => {
     function down(e) {
       if (e.code !== "Space") return;
-      const tag = (e.target.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();            // chặn page scroll
       spacePanRef.current = true;
     }
@@ -150,9 +150,7 @@ export function useViewportGestures({
   // Cùng ngoại lệ mà handlePageContextMenu đang dùng cho menu chuột phải.
   useEffect(() => {
     function blockNativeDefault(e) {
-      const el = e.target;
-      const tag = (el?.tagName || "").toUpperCase();
-      if (tag === "INPUT" || tag === "TEXTAREA" || el?.isContentEditable === true) return;
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
     }
     document.addEventListener("selectstart", blockNativeDefault);

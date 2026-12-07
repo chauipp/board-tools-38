@@ -1,6 +1,7 @@
 import { memo, useEffect, useReducer, useRef } from "react";
 import { penVar } from "../lib/pen.js";
 import { laserOutline, sanitizeLaserStyle } from "../lib/laser.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 // Lớp vẽ mọi vệt laser đang sống — của mình và của người khác. Tự đăng ký
 // socket và tự chạy vòng lặp khung hình, cùng lối PeerLayer.jsx: xem ghi chú
@@ -33,11 +34,11 @@ function LaserLayer({ socket, store, scale }) {
     function onLeave(payload) {
       if (payload && typeof payload.socketId === "string") store.drop(payload.socketId);
     }
-    socket.on("live:laser", onLaser);
-    socket.on("presence:leave", onLeave);
+    socket.on(SOCKET_EVENTS.LIVE_LASER, onLaser);
+    socket.on(SOCKET_EVENTS.PRESENCE_LEAVE, onLeave);
     return () => {
-      socket.off("live:laser", onLaser);
-      socket.off("presence:leave", onLeave);
+      socket.off(SOCKET_EVENTS.LIVE_LASER, onLaser);
+      socket.off(SOCKET_EVENTS.PRESENCE_LEAVE, onLeave);
     };
   }, [socket, store]);
 

@@ -4,11 +4,11 @@ import { lazyPanel } from "../../lib/lazy-panel.jsx";
 import { useBoard } from "../../lib/board-context.js";
 
 // Snapshot panel được tải riêng khi dock cần hiển thị.
-const BoardSnapshotsPanel = lazyPanel(() => import("../BoardSnapshotsPanel.jsx"));
+const BoardSnapshotsPanel = lazyPanel(() => import("../game-design/BoardSnapshotsPanel.jsx"));
 
 // Dock bên phải cho snapshots và thao tác hàng loạt trên vùng chọn.
 export default function EditDock({ applyColorToSelection, applyToSelection, createSnapshot, deleteSelection, duplicateSelection, editDockRef, groupSelectedCards, hasDashableSelected, setDrawingsDashed, setSnapshotsOpen, snapshots, snapshotsLoading, snapshotsOpen, tidySelection, treeUI }) {
-  const { store, selection, camera } = useBoard();
+  const { store, selection } = useBoard();
   const { board, restoreSnapshot, role } = store;
   const { clearSelection, selectedDrawingIds, selectedGroupIds, selectedIds } = selection;
   const { t } = useLingui();

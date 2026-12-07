@@ -5,7 +5,7 @@ import {
   passwordAccountsStartupError
 } from "./auth.js";
 
-// Nạp .env đúng MỘT chỗ. Trước đây index.js, pdf-storage.js, pdf-quota.js và
+// Nạp .env đúng MỘT chỗ. Trước đây index.js, file-storage.js, pdf-quota.js và
 // notify.js mỗi file tự gọi dotenv.config(), vì trong ESM các module được import
 // chạy TRƯỚC thân index.js — module nào đọc biến môi trường lúc nạp mà không tự
 // nạp .env thì chạy local sẽ không thấy cấu hình. Giờ các module đó import file

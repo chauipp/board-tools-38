@@ -8,7 +8,7 @@
 // nếu muốn xem kho thật thay vì thư mục uploads/pdf local).
 import "../config.js";
 import mongoose from "mongoose";
-import { PdfFile } from "../models.js";
+import { BoardFile } from "../models.js";
 import {
   QUOTA,
   usageReport,
@@ -37,19 +37,23 @@ try {
 
   if (sweep) {
     const { report, cleanup } = await runQuotaCheck({ sweep: true, notify });
-    console.log(`Đã dọn: xoá ${cleanup.deleted} file (${formatBytes(cleanup.deletedBytes)}).`);
+    console.log(
+      `Đã dọn: xoá ${cleanup.deleted} file (${formatBytes(cleanup.deletedBytes)}), ` +
+      `${cleanup.boards.deletedSnapshots} snapshot của board đã xoá.`
+    );
     console.log(describeUsage(report));
   } else {
-    const { plan, drift } = await reconcile({ dryRun: true });
+    const { plan, drift, boards } = await reconcile({ dryRun: true });
     console.log(describeUsage(await usageReport()));
     console.log(
       `Nếu chạy --sweep: xoá ${plan.sweep.length} file, đánh dấu mồ côi thêm ${drift.orphan.length}, ` +
       `hồi sinh ${drift.revive.length}, bỏ ${plan.ghosts.length} dòng sổ không có bytes, ` +
-      `nhận vào sổ ${plan.adopt.length} file chưa được đếm.`
+      `nhận vào sổ ${plan.adopt.length} file chưa được đếm, xoá ${boards.expiredSnapshots} snapshot ` +
+      `của board đã xoá (hết thời gian chờ), bắt thêm ${boards.goneBoards} board đã xoá còn sót snapshot/workspace.`
     );
     // Danh sách file đang chờ dọn — xem trước để biết mình sắp mất gì, nhất là
     // lần đầu chạy trên dữ liệu cũ.
-    const waiting = await PdfFile.find({ orphanedAt: { $ne: null } })
+    const waiting = await BoardFile.find({ orphanedAt: { $ne: null } })
       .select("fileId name size boardId orphanedAt")
       .sort({ orphanedAt: 1 })
       .limit(50)

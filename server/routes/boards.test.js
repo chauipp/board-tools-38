@@ -2,7 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
-import { Board } from "../models.js";
+import { Board, BoardSnapshot, BoardFile, WorkspaceState } from "../models.js";
 import boardFilesRouter from "./board-files.js";
 import boardsRouter from "./boards.js";
 import boardSnapshotsRouter from "./board-snapshots.js";
@@ -12,8 +12,19 @@ import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, nextStatusIdFor } from "../boar
 const OWNER = "owner@example.test";
 const ID = "abcdefabcdefabcdefabcdef";
 
-const originals = { countDocuments: Board.countDocuments, create: Board.create, findById: Board.findById };
-after(() => Object.assign(Board, originals));
+const originals = {
+  countDocuments: Board.countDocuments, create: Board.create, findById: Board.findById,
+  findByIdAndDelete: Board.findByIdAndDelete
+};
+const otherOriginals = [
+  [BoardSnapshot, { updateMany: BoardSnapshot.updateMany }],
+  [WorkspaceState, { deleteMany: WorkspaceState.deleteMany }],
+  [BoardFile, { updateMany: BoardFile.updateMany }]
+];
+after(() => {
+  Object.assign(Board, originals);
+  for (const [model, saved] of otherOriginals) Object.assign(model, saved);
+});
 
 async function fixture(t) {
   const created = [];
@@ -105,4 +116,55 @@ test("routes: lỗi khác thì 500 với đúng câu lỗi của từng route", 
     const res = await request(method, url, method === "GET" || method === "DELETE" ? undefined : {});
     assert.deepEqual(res, { status: 500, body: { error: message } }, `${method} ${url}`);
   }
+});
+
+// CQ-13: xoá board kéo theo WorkspaceState (xoá ngay) và snapshot (đánh dấu,
+// cron dọn sau thời gian chờ), cùng lúc với việc đánh dấu file mồ côi.
+test("CQ-13: DELETE board xoá workspace, đánh dấu snapshot và file", async (t) => {
+  const { request } = await fixture(t);
+  const calls = [];
+  Board.findById = () => {
+    const q = { select() { return q; }, lean() { return q; }, then(resolve, reject) { return Promise.resolve({ _id: ID, ownerEmail: OWNER, members: [] }).then(resolve, reject); } };
+    return q;
+  };
+  Board.findByIdAndDelete = async (id) => { calls.push(["Board.delete", id]); };
+  WorkspaceState.deleteMany = async (filter) => { calls.push(["WorkspaceState.deleteMany", filter]); return { deletedCount: 2 }; };
+  BoardSnapshot.updateMany = async (filter, set) => {
+    calls.push(["BoardSnapshot.updateMany", filter, Object.keys(set)]);
+    return { modifiedCount: 3 };
+  };
+  BoardFile.updateMany = async (filter) => { calls.push(["BoardFile.updateMany", filter]); return { modifiedCount: 0 }; };
+  const res = await request("DELETE", `/api/boards/${ID}`);
+  assert.deepEqual(res, { status: 200, body: { ok: true } });
+  assert.deepEqual(calls, [
+    ["Board.delete", ID],
+    ["BoardFile.updateMany", { boardId: ID, orphanedAt: null }],
+    ["WorkspaceState.deleteMany", { boardId: ID }],
+    ["BoardSnapshot.updateMany", { boardId: ID, orphanedAt: null }, ["orphanedAt"]]
+  ]);
+});
+
+test("CQ-13: dọn snapshot/workspace lỗi thì board vẫn xoá xong (cron bắt lại sau)", async (t) => {
+  const { request } = await fixture(t);
+  Board.findById = () => {
+    const q = { select() { return q; }, lean() { return q; }, then(resolve, reject) { return Promise.resolve({ _id: ID, ownerEmail: OWNER, members: [] }).then(resolve, reject); } };
+    return q;
+  };
+  Board.findByIdAndDelete = async () => {};
+  BoardFile.updateMany = async () => ({ modifiedCount: 0 });
+  WorkspaceState.deleteMany = async () => { throw new Error("down"); };
+  BoardSnapshot.updateMany = async () => ({ modifiedCount: 0 });
+  const warn = t.mock.method(console, "warn", () => {});
+  const res = await request("DELETE", `/api/boards/${ID}`);
+  assert.deepEqual(res, { status: 200, body: { ok: true } });
+  assert.match(String(warn.mock.calls[0].arguments[0]), /deleted-boards/);
+});
+
+// CQ-31: tên board phải là chuỗi và có trần độ dài. Trước đây `name: 1` làm
+// .trim() ném lỗi (500), và tên dài bao nhiêu cũng được ghi.
+test("CQ-31: POST board với tên không phải chuỗi hay quá dài", async (t) => {
+  const { request, created } = await fixture(t);
+  assert.equal((await request("POST", "/api/boards", { name: 1 })).status, 201);
+  assert.equal((await request("POST", "/api/boards", { name: "  " + "x".repeat(500) })).status, 201);
+  assert.deepEqual(created.map((doc) => doc.name.length), ["Untitled board".length, 200]);
 });

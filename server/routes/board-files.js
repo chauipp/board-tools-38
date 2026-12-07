@@ -6,7 +6,7 @@ import multer from "multer";
 import { rateLimit } from "../rate-limit.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, loadBoardWithRole } from "../board-access.js";
-import { PDF_DIR, isR2Enabled, sendPdf, storePdf } from "../pdf-storage.js";
+import { FILE_DIR, isR2Enabled, sendStoredFile, storeFile } from "../file-storage.js";
 import { checkRoom, recordUpload, forgetUpload, noteUsageAfterUpload, formatBytes } from "../pdf-quota.js";
 import { BOARD_FILE_ID_RE, BOARD_FILE_MAX_BYTES, IMAGE_MIME_EXT, PDF_MIME, boardFileUrl, isUploadableImageType } from "../../shared/board-files.js";
 
@@ -16,7 +16,7 @@ const router = Router();
 
 // PDF không nằm trong document MongoDB của board: chỉ metadata sống trong node.
 // Nếu đủ biến R2, bytes ở Cloudflare R2; còn local thì dùng disk để phát triển.
-fs.mkdirSync(PDF_DIR, { recursive: true });
+fs.mkdirSync(FILE_DIR, { recursive: true });
 const PDF_MAX_BYTES = BOARD_FILE_MAX_BYTES;
 
 // Ảnh thẻ đi chung endpoint, kho, sổ hạn mức và kiểm quyền với PDF; client khai
@@ -28,7 +28,7 @@ function uploadKindOf(req) {
 
 const pdfUpload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, PDF_DIR),
+    destination: (_req, _file, cb) => cb(null, FILE_DIR),
     filename: (_req, file, cb) => {
       const ext = file.mimetype === PDF_MIME ? "pdf" : IMAGE_MIME_EXT[file.mimetype.toLowerCase()];
       cb(null, `${randomUUID()}.${ext}`);
@@ -114,7 +114,7 @@ router.post("/:id/files", uploadLimiter, (req, res, next) => {
     size: req.file.size
   });
   try {
-    await storePdf(req.file.filename, req.file.path);
+    await storeFile(req.file.filename, req.file.path);
   } catch (e) {
     await forgetUpload(req.file.filename).catch(() => {});
     throw e;
@@ -136,7 +136,7 @@ router.get("/:id/files/:fileId", asyncRoute(async (req, res) => {
   if (!found) return;
   // fileId do server sinh ra; chặn path traversal trước cả khi ghép đường dẫn.
   if (!BOARD_FILE_ID_RE.test(req.params.fileId)) return res.status(404).json({ error: "not_found" });
-  if (!await sendPdf(req.params.fileId, res)) return res.status(404).json({ error: "not_found" });
+  if (!await sendStoredFile(req.params.fileId, res)) return res.status(404).json({ error: "not_found" });
 }, "Không đọc được PDF."));
 
 export default router;

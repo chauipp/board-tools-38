@@ -2,20 +2,17 @@
 // index.js; các hằng số MAX/MIN_LIVE_INK_* cũng được sanitize-laser.js dùng chung.
 import { sanitizeLiveText, sanitizeLiveMoves } from "../live-text.js";
 import { SHAPE_KINDS, SHAPE_CLOSED, VERTEX_NUMBERS } from "../../shared/ink-kinds.js";
+import { LIVE_COORD_MAX } from "../../shared/live-limits.js";
+import { validPts, validColor, validStrokeWidth } from "./sanitize-stroke.js";
 
 // Gói live:ink mang ĐIỂM MỚI THÊM của một nét đang vẽ. Trần này để một client
 // lỗi (hoặc cố tình) không bơm được mảng khổng lồ rồi bắt server phát cho cả
 // phòng — cùng lý do với MAX_LIVE_GEOM_ITEMS.
 export const MAX_LIVE_INK_NUMBERS = 200;
 export const MAX_LIVE_ERASE_IDS = 200;
-// color là token kiểu "pen-red" — 32 ký tự là quá rộng rãi cho nó. w hợp lệ từ
-// client hiện là 2/4/8; chấp một dải rộng hơn thay vì đúng ba giá trị đó để
-// không phải redeploy server mỗi khi client đổi danh sách độ dày. Chặn ở đây
-// để một client lỗi (hoặc cố tình) không bơm chuỗi màu khổng lồ hay w khổng lồ
-// rồi bắt server phát vệt bút phủ kín màn hình cho cả phòng tới khi hết TTL.
-export const MAX_LIVE_INK_COLOR_LEN = 32;
-export const MIN_LIVE_INK_W = 1;
-export const MAX_LIVE_INK_W = 64;
+// Trần màu/độ dày nét nằm ở sanitize-stroke.js (dùng chung với laser và lượt
+// dời nét); export lại ở đây cho những chỗ vẫn import từ file này.
+export { MAX_LIVE_INK_COLOR_LEN, MIN_LIVE_INK_W, MAX_LIVE_INK_W } from "./sanitize-stroke.js";
 
 // Biên độ tuyệt đối cho từng số trong `pts`. Number.isFinite một mình KHÔNG đủ:
 // nó cho qua 1e9. Với nét bút, thiệt hại tối đa của toạ độ khổng lồ chỉ là một
@@ -26,7 +23,7 @@ export const MAX_LIVE_INK_W = 64;
 // .canvas là 4200×3200 nên 20000 (gần 5 lần cạnh dài) rộng hơn mọi thao tác
 // thật rất nhiều — kể cả kéo hình vượt ra ngoài mép canvas — mà vẫn giữ vùng
 // hiển thị hữu hạn. Chốt này áp cho MỌI kind, cả nét bút.
-export const MAX_LIVE_INK_COORD = 20000;
+export const MAX_LIVE_INK_COORD = LIVE_COORD_MAX;
 
 // SHAPE_KINDS dùng chung với client (shared/ink-kinds.js), cộng "pen" và "text".
 export const LIVE_INK_KINDS = new Set(["pen", ...SHAPE_KINDS, "text"]);
@@ -36,7 +33,7 @@ export const LIVE_INK_KINDS = new Set(["pen", ...SHAPE_KINDS, "text"]);
 // đầu mũi tên hiện thành nêm tô đặc lúc peer kéo rồi biến mất khi board:update
 // về — nhấp nháy không giải thích được.
 export const LIVE_INK_FILLABLE_KINDS = new Set(SHAPE_CLOSED);
-export const LIVE_INK_BOX_NUMBERS = 4;
+const LIVE_INK_BOX_NUMBERS = 4;
 // Hình có dạng ĐỈNH THẬT thì pts dài hơn 4 số. Hộp bao chỉ tả được hình "chuẩn"
 // (tam giác cân, chữ nhật thẳng trục), mà hình nhận ra từ nét vẽ tay — hoặc hình
 // vừa bị kéo tay cầm đỉnh — thì đủ loại: tam giác vuông/tù/bè, hình bình hành,
@@ -99,8 +96,7 @@ export function sanitizeInk(payload) {
   }
 
   const pts = payload.pts.slice(0, MAX_LIVE_INK_NUMBERS);
-  if (pts.length < 2 || pts.length % 2 !== 0) return null;
-  if (!pts.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_LIVE_INK_COORD)) return null;
+  if (!validPts(pts)) return null;
 
   const clean = { strokeId, seq: Number.isFinite(payload.seq) ? payload.seq : 0, pts };
   // Nét bút không mang kind, đúng như client phát — giữ gói nhẹ và giữ
@@ -116,10 +112,10 @@ export function sanitizeInk(payload) {
   }
 
   if (clean.seq === 0) {
-    if (typeof payload.color !== "string" || payload.color.length > MAX_LIVE_INK_COLOR_LEN) return null;
+    if (!validColor(payload.color)) return null;
     // Chữ không có `w` — cỡ chữ của nó đã được sanitizeLiveText kiểm ở trên.
     if (kind !== "text") {
-      if (!Number.isFinite(payload.w) || payload.w < MIN_LIVE_INK_W || payload.w > MAX_LIVE_INK_W) return null;
+      if (!validStrokeWidth(payload.w)) return null;
       clean.w = payload.w;
     }
     clean.color = payload.color;

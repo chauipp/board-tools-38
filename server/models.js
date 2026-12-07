@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BOARD_SNAPSHOT_LIMITS } from "../shared/board-snapshots.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -104,10 +105,12 @@ export const WorkspaceState = mongoose.model("WorkspaceState", workspaceStateSch
 const boardSnapshotSchema = new mongoose.Schema(
   {
     boardId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
-    label: { type: String, default: "", trim: true, maxlength: 160 },
+    label: { type: String, default: "", trim: true, maxlength: BOARD_SNAPSHOT_LIMITS.label },
     createdBy: { type: String, required: true, lowercase: true, trim: true },
     board: { type: Object, required: true },
-    createdAt: { type: Date, default: Date.now, index: true }
+    createdAt: { type: Date, default: Date.now, index: true },
+    // Board đã bị xoá: snapshot chờ cron dọn sau thời gian chờ (deleted-boards.js).
+    orphanedAt: { type: Date, default: null, index: true }
   },
   { minimize: false, versionKey: false }
 );
@@ -116,14 +119,14 @@ boardSnapshotSchema.index({ boardId: 1, createdAt: -1 });
 
 export const BoardSnapshot = mongoose.model("BoardSnapshot", boardSnapshotSchema);
 
-// Một dòng cho mỗi PDF đã đẩy lên kho. Bytes thật nằm ở Cloudflare R2 (hoặc ở
+// Một dòng cho mỗi file (PDF hay ảnh thẻ) đã đẩy lên kho. Bytes thật nằm ở Cloudflare R2 (hoặc ở
 // server/uploads/pdf khi chạy local); collection này chỉ là sổ sách để biết
 // đang chiếm bao nhiêu dung lượng và file nào không còn thẻ nào trỏ tới.
 //
 // Vì sao cần sổ riêng thay vì đếm từ nodes[]: metadata PDF nằm trong node, mà
 // nodes[] có ảnh base64 — quét mọi board chỉ để cộng vài con số là đắt vô lý,
 // và cú upload nào cũng phải biết tổng dung lượng trước khi cho ghi.
-const pdfFileSchema = new mongoose.Schema(
+const boardFileSchema = new mongoose.Schema(
   {
     fileId: { type: String, required: true, unique: true },
     // "unknown" cho file đã có bytes trên R2 nhưng chưa có dòng sổ (upload chết
@@ -149,7 +152,10 @@ const pdfFileSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-export const PdfFile = mongoose.model("PdfFile", pdfFileSchema);
+// Tên model vẫn là "PdfFile": Mongoose suy ra tên collection (`pdffiles`) từ
+// nó, đổi là đọc sang một collection rỗng và mất cả sổ hạn mức lẫn dọn rác.
+// Tên biến là BoardFile vì sổ ghi cả ảnh thẻ, không chỉ PDF (CQ-41).
+export const BoardFile = mongoose.model("PdfFile", boardFileSchema);
 
 // Mức cảnh báo dung lượng đã gửi lần gần nhất. Không có nó thì cron 6 tiếng một
 // lần sẽ nhắc lại đúng một cảnh báo mãi mãi; lưu ở DB (không phải biến trong

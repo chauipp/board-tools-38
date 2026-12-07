@@ -2,7 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
-import { Board, BoardSnapshot, PdfFile } from "./models.js";
+import { Board, BoardSnapshot, BoardFile } from "./models.js";
 import boardFilesRouter from "./routes/board-files.js";
 import boardsRouter from "./routes/boards.js";
 import boardSnapshotsRouter from "./routes/board-snapshots.js";
@@ -84,14 +84,14 @@ const originals = {
   findByIdAndUpdate: Board.findByIdAndUpdate,
   findOneAndUpdate: Board.findOneAndUpdate,
   snapshotFindOne: BoardSnapshot.findOne,
-  pdfFind: PdfFile.find
+  pdfFind: BoardFile.find
 };
 after(() => {
   Board.findById = originals.findById;
   Board.findByIdAndUpdate = originals.findByIdAndUpdate;
   Board.findOneAndUpdate = originals.findOneAndUpdate;
   BoardSnapshot.findOne = originals.snapshotFindOne;
-  PdfFile.find = originals.pdfFind;
+  BoardFile.find = originals.pdfFind;
 });
 
 // Lệnh ghi của restore: nội dung ghi thẳng, bộ đếm id qua $max (R12-3). Gộp lại
@@ -120,7 +120,7 @@ async function fixture(t) {
   Board.findOneAndUpdate = async (filter, update) => { calls.filters.push(filter); calls.updates.push(update); return { _id: ID }; };
   BoardSnapshot.findOne = () => fakeQuery({ _id: "s1", boardId: ID, board: (({ _id, name, ownerEmail, members, view, updatedAt, ...rest }) => rest)(fullBoard()) });
   // syncBoardRefs chạy sau khi trả lời; không có PDF thì nó dừng ngay.
-  PdfFile.find = () => fakeQuery([]);
+  BoardFile.find = () => fakeQuery([]);
 
   const io = {
     in() {
@@ -265,7 +265,7 @@ async function statefulFixture(t, { email = OWNER } = {}) {
     calls.writes++;
     return { _id: before._id };
   };
-  PdfFile.find = () => fakeQuery([]);
+  BoardFile.find = () => fakeQuery([]);
   const io = { in() { const target = { except() { return target; }, emit(event, payload) { calls.emits.push({ event, payload }); } }; return target; } };
   const app = express();
   app.set("io", io);

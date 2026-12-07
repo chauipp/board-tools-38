@@ -10,21 +10,29 @@ export const AUTH_FIELDS = "ownerEmail members";
 // board: một Date thì rẻ, còn nodes[] có ảnh base64 thì không.
 export const AUTH_FIELDS_VERSIONED = "ownerEmail members updatedAt kind gameDesignBrief gameDesignFlow gameDesignBalance";
 
+// Board và role của `email` trên nó; null khi board không có hoặc người này
+// không có role nào (hai trường hợp cố ý không phân biệt). Lỗi DB thì ném ra.
+//
+// CQ-40: một chỗ cho ba lối vào (route HTTP qua loadBoardWithRole, route
+// workspace, handshake socket), trước đây mỗi nơi tự đọc board rồi tự gọi
+// getBoardRole. `BoardModel` để test truyền model giả (route workspace).
+export async function boardRoleFor(boardId, email, { projection, lean = false, BoardModel = Board } = {}) {
+  let query = BoardModel.findById(boardId);
+  if (projection) query = query.select(projection);
+  const board = await (lean ? query.lean() : query);
+  const role = board ? getBoardRole(board, email) : null;
+  return role ? { board, role } : null;
+}
+
 // Trả 404 (không phải 403) khi người gọi không có role nào trên board —
 // tránh lộ việc board có tồn tại hay không cho người ngoài.
 export async function loadBoardWithRole(req, res, minRole, projection) {
-  const query = Board.findById(req.params.id);
-  if (projection) query.select(projection);
-  const board = await query;
-  if (!board) {
+  const found = await boardRoleFor(req.params.id, req.user.email, { projection });
+  if (!found) {
     res.status(404).json({ error: "not_found" });
     return null;
   }
-  const role = getBoardRole(board, req.user.email);
-  if (!role) {
-    res.status(404).json({ error: "not_found" });
-    return null;
-  }
+  const { board, role } = found;
   if (minRole === "editor" && role === "viewer") {
     res.status(403).json({ error: "read_only" });
     return null;

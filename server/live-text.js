@@ -9,6 +9,9 @@
 // phòng. Không có trần thì một client lỗi (hoặc cố tình) bơm một đoạn văn khổng
 // lồ là cả phòng nhận vài trăm KB mỗi giây.
 
+import { LIVE_COORD_MAX, LIVE_MOVE_LIMITS } from "../shared/live-limits.js";
+import { validPts } from "./realtime/sanitize-stroke.js";
+
 // 4000 ký tự rộng hơn hẳn mọi đoạn chú thích thật trên bảng, mà vẫn giữ gói
 // dưới vài KB. CẮT BỚT chứ không loại cả gói: người gõ vượt trần vẫn phải thấy
 // mình gõ được — loại gói thì với họ tính năng đứng hình không rõ lý do — chỉ
@@ -57,12 +60,12 @@ export function sanitizeLiveText(payload, isOpen) {
 // Trần trùng với phía client (useInkLive.js) nhưng KHÔNG phải chỉ để nhắc lại:
 // client tự kìm mình để khỏi ngốn băng thông, còn ở đây là để một client đã bị
 // sửa không bơm được. Hai chốt cho hai mối lo khác nhau, cùng một con số.
-const MAX_MOVE_ITEMS = 60;
-const MAX_MOVE_NUMBERS = 4000;
+const MAX_MOVE_ITEMS = LIVE_MOVE_LIMITS.items;
+const MAX_MOVE_NUMBERS = LIVE_MOVE_LIMITS.numbers;
 
-// Cùng biên độ toạ độ với MAX_LIVE_INK_COORD bên realtime/sanitize-ink.js, chép lại vì module
-// này không import ngược lên đó. Number.isFinite một mình cho qua 1e9.
-const MAX_MOVE_COORD = 20000;
+// Cùng biên độ toạ độ với realtime/sanitize-ink.js, nay cả hai lấy từ shared.
+// Number.isFinite một mình cho qua 1e9.
+const MAX_MOVE_COORD = LIVE_COORD_MAX;
 
 // Trả về danh sách đã lọc, hoặc null nếu gói phải bị loại cả.
 //
@@ -77,12 +80,9 @@ export function sanitizeLiveMoves(list, kindAllowed) {
   const out = [];
   let total = 0;
   for (const m of list) {
-    if (!m || !Number.isFinite(m.id) || !Array.isArray(m.pts)) return null;
-    // pts là [x0,y0,…]: lẻ một số là dữ liệu hỏng, không phải thiếu điểm cuối.
-    if (m.pts.length < 2 || m.pts.length % 2 !== 0) return null;
+    if (!m || !Number.isFinite(m.id) || !validPts(m.pts)) return null;
     total += m.pts.length;
     if (total > MAX_MOVE_NUMBERS) return null;
-    if (!m.pts.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_MOVE_COORD)) return null;
     const item = { id: m.id, pts: m.pts };
     // Kéo tay cầm một góc đổi CẢ kind (chữ nhật thành tứ giác, tam giác cân
     // thành tam giác thường), nên kind phải đi kèm — thiếu nó thì người nhận vẽ

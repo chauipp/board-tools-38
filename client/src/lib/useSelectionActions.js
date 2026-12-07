@@ -1,6 +1,6 @@
-import { useRef } from "react";
 import { layerLayout } from "./layout.js";
 import { edgeKey } from "./tree-layout.js";
+import { edgesWithoutEndpoints } from "./board-items.js";
 
 // Thao tác trên cả vùng chọn: xoá, gán thuộc tính, tô màu, xếp gọn; tập đích của
 // một cú thả badge/màu (cả vùng chọn nếu thả vào một thẻ trong vùng); và mở menu
@@ -8,7 +8,6 @@ import { edgeKey } from "./tree-layout.js";
 export function useSelectionActions({
   store, board, frameCardSize, layoutOwners, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, clearSelection, chipDrag, colorDrag, dropTargetId, setColorMenu, setCommentsFor, setEdgeMenu, suppressContextMenuRef
 }) {
-  const depsRef = useRef({});
 
   // Thả badge/màu vào một thẻ ĐANG nằm trong vùng chọn nhiều thì cả vùng chọn
   // nhận — cùng quy tắc với menu màu chuột phải (xem chỗ dựng ColorMenu bên
@@ -45,13 +44,7 @@ export function useSelectionActions({
       nodes: board.nodes.filter((n) => !ids.has(n.id)),
       groups: board.groups.filter((g) => !groupIds.has(g.id)),
       drawings: (board.drawings || []).filter((d) => !drawIds.has(d.id)),
-      edges: board.edges.filter((e) => !(
-        edgeIds.has(e.id) ||
-        (ids.has(e.from) && (e.fromKind || "node") === "node") ||
-        (ids.has(e.to) && (e.toKind || "node") === "node") ||
-        (groupIds.has(e.from) && (e.fromKind || "node") === "group") ||
-        (groupIds.has(e.to) && (e.toKind || "node") === "group")
-      ))
+      edges: edgesWithoutEndpoints(board.edges.filter((e) => !edgeIds.has(e.id)), { nodeIds: ids, groupIds })
     });
     clearSelection();
   }
@@ -110,7 +103,6 @@ export function useSelectionActions({
   }
 
   return {
-    dropIdsFor, isNodeDropTarget, deleteSelection, applyToSelection, applyColorToSelection, tidySelection, openColorMenu,
-    bind: (d) => { depsRef.current = d; }
+    dropIdsFor, isNodeDropTarget, deleteSelection, applyToSelection, applyColorToSelection, tidySelection, openColorMenu
   };
 }

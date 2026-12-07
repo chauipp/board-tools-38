@@ -4,7 +4,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { boardExport } from "../../lib/board-export.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import LocaleToggle from "../LocaleToggle.jsx";
-import PresenceBar from "../PresenceBar.jsx";
 import PdfUsage from "../PdfUsage.jsx";
 import { IconSketch, IconMenu, IconSearch, IconBoardStyle } from "./icons.jsx";
 import TopMenu from "./TopMenu.jsx";

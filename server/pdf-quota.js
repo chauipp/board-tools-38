@@ -1,9 +1,10 @@
-// Cùng lý do như trong pdf-storage.js: module này được nạp trước thân index.js,
+// Cùng lý do như trong file-storage.js: module này được nạp trước thân index.js,
 // nên phải tự nạp .env (qua config.js) mới đọc được ngưỡng cấu hình lúc chạy local.
 import "./config.js";
-import { Board, BoardSnapshot, PdfFile, PdfQuotaState } from "./models.js";
-import { deletePdf, listStoredPdfs, isR2Enabled } from "./pdf-storage.js";
+import { Board, BoardSnapshot, BoardFile, PdfQuotaState } from "./models.js";
+import { deleteStoredFile, listStoredFiles, isR2Enabled } from "./file-storage.js";
 import { sendAlert } from "./notify.js";
+import { sweepDeletedBoards } from "./deleted-boards.js";
 
 // Cloudflare tính dung lượng theo GB thập phân (10^9), không phải GiB, nên quy
 // đổi ở đây cũng vậy — lấy 2^30 thì ngưỡng 8 "GB" của mình sẽ to hơn 8 GB mà
@@ -74,7 +75,7 @@ export function shouldNotify(prevLevel, nextLevel) {
 // fileId của mọi PDF đang được một thẻ trỏ tới. Chịu được nodes[] rỗng, thiếu,
 // hay lẫn thẻ không phải PDF — nơi gọi là bộ dọn rác, đoán sai theo hướng "còn
 // dùng" thì chỉ tốn dung lượng, còn đoán sai hướng kia là mất file của người ta.
-export function collectPdfFileIds(nodes) {
+export function collectBoardFileIds(nodes) {
   const ids = new Set();
   if (!Array.isArray(nodes)) return ids;
   for (const node of nodes) {
@@ -90,7 +91,7 @@ export function collectPdfFileIds(nodes) {
 // So sổ sách với danh sách fileId đang được dùng, ra hai việc cần làm: đánh dấu
 // mồ côi (thẻ vừa bị xoá) và hồi sinh (thẻ quay lại nhờ Ctrl+Z, hoặc nhờ client
 // rebase xong rồi lưu lại).
-export function planRefSync(docs, referencedIds, now) {
+export function planRefSync(docs, referencedIds) {
   const orphan = [];
   const revive = [];
   for (const doc of docs) {
@@ -98,7 +99,7 @@ export function planRefSync(docs, referencedIds, now) {
     if (referenced && doc.orphanedAt) revive.push(doc.fileId);
     else if (!referenced && !doc.orphanedAt) orphan.push(doc.fileId);
   }
-  return { orphan, revive, at: now };
+  return { orphan, revive };
 }
 
 // Mồ côi đã quá thời gian chờ thì mới được xoá bytes.
@@ -168,7 +169,7 @@ export async function usageReportFor(email) {
 }
 
 export async function usageReport() {
-  const rows = await PdfFile.aggregate([
+  const rows = await BoardFile.aggregate([
     {
       $group: {
         _id: { $cond: [{ $eq: ["$orphanedAt", null] }, "active", "orphan"] },
@@ -223,7 +224,7 @@ export function checkQuotas({ globalUsed, userUsed, incoming, globalLimit, userL
 // của họ vẫn nằm trên R2, nên vẫn là phần họ đang giữ.
 export async function usedBytesFor(email) {
   if (!email) return 0;
-  const [row] = await PdfFile.aggregate([
+  const [row] = await BoardFile.aggregate([
     { $match: { email: String(email).toLowerCase() } },
     { $group: { _id: null, bytes: { $sum: "$size" } } }
   ]);
@@ -246,7 +247,7 @@ export async function checkRoom(incomingBytes, email) {
 }
 
 export async function recordUpload({ fileId, boardId, email, name, size }) {
-  await PdfFile.create({
+  await BoardFile.create({
     fileId,
     boardId: String(boardId),
     email: String(email || "").toLowerCase(),
@@ -257,7 +258,7 @@ export async function recordUpload({ fileId, boardId, email, name, size }) {
 }
 
 export async function forgetUpload(fileId) {
-  await PdfFile.deleteOne({ fileId });
+  await BoardFile.deleteOne({ fileId });
 }
 
 // Gọi sau mỗi lần lưu board: thẻ PDF nào vừa mất khỏi nodes[] thì đánh dấu mồ
@@ -270,14 +271,14 @@ export async function syncBoardRefs(boardId, nodes) {
   // mồ côi toàn bộ PDF của board.
   if (!Array.isArray(nodes)) return { orphan: [], revive: [] };
   const id = String(boardId);
-  const docs = await PdfFile.find({ boardId: id }).select("fileId orphanedAt").lean();
+  const docs = await BoardFile.find({ boardId: id }).select("fileId orphanedAt").lean();
   if (!docs.length) return { orphan: [], revive: [] };
-  const plan = planRefSync(docs, collectPdfFileIds(nodes), Date.now());
+  const plan = planRefSync(docs, collectBoardFileIds(nodes));
   if (plan.orphan.length) {
-    await PdfFile.updateMany({ boardId: id, fileId: { $in: plan.orphan } }, { orphanedAt: new Date() });
+    await BoardFile.updateMany({ boardId: id, fileId: { $in: plan.orphan } }, { orphanedAt: new Date() });
   }
   if (plan.revive.length) {
-    await PdfFile.updateMany({ boardId: id, fileId: { $in: plan.revive } }, { orphanedAt: null });
+    await BoardFile.updateMany({ boardId: id, fileId: { $in: plan.revive } }, { orphanedAt: null });
   }
   return plan;
 }
@@ -285,7 +286,7 @@ export async function syncBoardRefs(boardId, nodes) {
 // Board bị xoá thì mọi PDF của nó thành mồ côi cùng lúc — vẫn qua thời gian chờ,
 // không xoá thẳng, để một cú xoá board nhầm còn kịp cứu bytes.
 export async function orphanBoardFiles(boardId) {
-  const res = await PdfFile.updateMany(
+  const res = await BoardFile.updateMany(
     { boardId: String(boardId), orphanedAt: null },
     { orphanedAt: new Date() }
   );
@@ -300,14 +301,18 @@ export async function orphanBoardFiles(boardId) {
 // Snapshot cũng được tính: trước kia ảnh trong snapshot là base64 tự chứa, giờ
 // nó trỏ tới file trong kho — không đếm thì xoá ảnh khỏi board rồi 24 giờ sau
 // khôi phục snapshot là ra thẻ ảnh hỏng.
+//
+// Trừ snapshot của board đã xoá (`orphanedAt` khác null): không bỏ chúng ra thì
+// mỗi vòng lại hồi sinh file của board đã xoá, và file đó không bao giờ được
+// dọn. Snapshot và file của board đó cùng hết thời gian chờ một lúc.
 async function collectAllReferencedIds() {
   const [boards, snapshots] = await Promise.all([
     Board.find({}, { "nodes.pdf": 1, "nodes.imageFile": 1 }).lean(),
-    BoardSnapshot.find({}, { "board.nodes.pdf": 1, "board.nodes.imageFile": 1 }).lean()
+    BoardSnapshot.find({ orphanedAt: null }, { "board.nodes.pdf": 1, "board.nodes.imageFile": 1 }).lean()
   ]);
   const ids = new Set();
   for (const nodes of [...boards.map((b) => b.nodes), ...snapshots.map((s) => s.board?.nodes)]) {
-    for (const fileId of collectPdfFileIds(nodes)) ids.add(fileId);
+    for (const fileId of collectBoardFileIds(nodes)) ids.add(fileId);
   }
   return ids;
 }
@@ -316,8 +321,8 @@ async function deleteFiles(fileIds) {
   const deleted = [];
   for (const fileId of fileIds) {
     try {
-      await deletePdf(fileId);
-      await PdfFile.deleteOne({ fileId });
+      await deleteStoredFile(fileId);
+      await BoardFile.deleteOne({ fileId });
       deleted.push(fileId);
     } catch (e) {
       // Một file xoá không được thì bỏ qua, vòng sau dọn tiếp. Dừng cả lượt chỉ
@@ -331,9 +336,12 @@ async function deleteFiles(fileIds) {
 // Một lượt đối chiếu + dọn rác đầy đủ. dryRun=true thì chỉ trả về dự định.
 export async function reconcile({ dryRun = false } = {}) {
   const now = Date.now();
+  // Trước khi gom tham chiếu: snapshot vừa được đánh dấu ở đây thì không còn
+  // giữ file của board đã xoá ngay trong vòng này.
+  const boards = await sweepDeletedBoards({ now, graceMs: QUOTA.graceMs, dryRun });
   const [stored, docs, referencedIds] = await Promise.all([
-    listStoredPdfs(),
-    PdfFile.find({}).select("fileId size createdAt orphanedAt").lean(),
+    listStoredFiles(),
+    BoardFile.find({}).select("fileId size createdAt orphanedAt").lean(),
     collectAllReferencedIds()
   ]);
 
@@ -343,21 +351,20 @@ export async function reconcile({ dryRun = false } = {}) {
   // — per-PUT sync chỉ thấy board vừa lưu, nên vòng này mới là chốt cuối.
   const drift = planRefSync(
     docs.filter((doc) => !plan.ghosts.includes(doc.fileId)),
-    referencedIds,
-    now
+    referencedIds
   );
 
-  if (dryRun) return { plan, drift, dryRun: true };
+  if (dryRun) return { plan, drift, boards, dryRun: true };
 
-  if (plan.ghosts.length) await PdfFile.deleteMany({ fileId: { $in: plan.ghosts } });
+  if (plan.ghosts.length) await BoardFile.deleteMany({ fileId: { $in: plan.ghosts } });
   if (plan.adopt.length) {
-    await PdfFile.insertMany(plan.adopt.map((f) => ({ ...f, boardId: "unknown", name: "" })));
+    await BoardFile.insertMany(plan.adopt.map((f) => ({ ...f, boardId: "unknown", name: "" })));
   }
   if (drift.orphan.length) {
-    await PdfFile.updateMany({ fileId: { $in: drift.orphan }, orphanedAt: null }, { orphanedAt: new Date() });
+    await BoardFile.updateMany({ fileId: { $in: drift.orphan }, orphanedAt: null }, { orphanedAt: new Date() });
   }
   if (drift.revive.length) {
-    await PdfFile.updateMany({ fileId: { $in: drift.revive } }, { orphanedAt: null });
+    await BoardFile.updateMany({ fileId: { $in: drift.revive } }, { orphanedAt: null });
   }
   const deleted = await deleteFiles(plan.sweep);
 
@@ -367,6 +374,7 @@ export async function reconcile({ dryRun = false } = {}) {
     orphaned: drift.orphan.length,
     revived: drift.revive.length,
     deleted: deleted.length,
+    boards,
     deletedBytes: docs
       .filter((doc) => deleted.includes(doc.fileId))
       .reduce((sum, doc) => sum + (doc.size || 0), 0)
@@ -414,7 +422,9 @@ export async function runQuotaCheck({ sweep = true, notify = true } = {}) {
     console.log(
       `[pdf-quota] dọn rác: xoá ${cleanup.deleted} file (${formatBytes(cleanup.deletedBytes)}), ` +
       `mồ côi thêm ${cleanup.orphaned}, hồi sinh ${cleanup.revived}, ` +
-      `ghost ${cleanup.ghosts}, nhận vào sổ ${cleanup.adopted}`
+      `ghost ${cleanup.ghosts}, nhận vào sổ ${cleanup.adopted}; board đã xoá: ` +
+      `xoá ${cleanup.boards.deletedSnapshots} snapshot hết hạn chờ, đánh dấu thêm ${cleanup.boards.markedSnapshots}, ` +
+      `xoá ${cleanup.boards.deletedWorkspaceStates} workspace sót`
     );
   }
   console.log(`[pdf-quota] ${line}`);

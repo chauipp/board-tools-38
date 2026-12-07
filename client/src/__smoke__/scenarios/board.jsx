@@ -15,7 +15,7 @@ import BoardHints from "../../components/board/BoardHints.jsx";
 import { LASER_FADE_DEFAULT, LASER_WIDTHS } from "../../lib/laser.js";
 import { PEN_COLORS } from "../../lib/pen.js";
 import { SNAP_HOLD_MS } from "../../lib/recognize.js";
-import { HOLD_ERASE_MS, HOLD_SWAP_MS } from "../../lib/useInk.js";
+import { HOLD_ERASE_MS, HOLD_SWAP_MS } from "../../lib/ink-session.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import { MULTI_CLICK_MS } from "../../lib/multi-click.js";
 import { drawingsHitBy } from "../../lib/shape.js";

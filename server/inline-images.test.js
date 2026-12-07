@@ -7,7 +7,7 @@ import {
   migrateBoardInlineImages,
   parseImageDataUrl
 } from "./inline-images.js";
-import { collectPdfFileIds } from "./pdf-quota.js";
+import { collectBoardFileIds } from "./pdf-quota.js";
 import { validateBoardPayload } from "./board-payload.js";
 import { isImageFileId } from "../shared/board-files.js";
 
@@ -239,8 +239,8 @@ test("migrateBoardInlineImages: board bị sửa liên tục thì dừng ở 'bu
   assert.equal(db.doc.nodes[0].image, PNG_URL);
 });
 
-test("collectPdfFileIds: đếm cả ảnh thẻ (imageFile) để bộ dọn rác không xoá", () => {
-  const ids = collectPdfFileIds([
+test("collectBoardFileIds: đếm cả ảnh thẻ (imageFile) để bộ dọn rác không xoá", () => {
+  const ids = collectBoardFileIds([
     { pdf: { fileId: "a.pdf" } },
     { imageFile: { fileId: "b.png" } },
     { image: PNG_URL }

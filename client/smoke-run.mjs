@@ -356,9 +356,13 @@ if (SCENARIO === "source-checks") {
   // Chữ tiếng Việt có dấu chưa qua Lingui trong JSX (PR E). i18n-check chỉ so
   // catalog với những chuỗi ĐÃ bọc t``/<Trans>/msg``; chuỗi viết thẳng vào JSX
   // thì nó không thấy, và bản tiếng Anh hiện nguyên tiếng Việt. Dò: nội dung
-  // chữ giữa hai thẻ, thuộc tính title/aria-label/placeholder/alt, và chuỗi
-  // "…" đứng sau ?, :, (, , trong biểu thức — sau khi che comment, <Trans>…</Trans>
-  // và t`…`/msg`…`.
+  // chữ giữa hai thẻ, thuộc tính title/aria-label/placeholder/alt (cả dạng
+  // "…" lẫn {`…`}), và chuỗi "…" đứng sau ?, :, (, , trong biểu thức — sau khi
+  // che comment, <Trans>…</Trans> và t`…`/msg`…`.
+  //
+  // CQ-25: chữ giữa hai thẻ có xen biểu thức ("Tiêu chí {done}/{total}") từng
+  // lọt vì mẫu cũ không cho `{` trong đoạn chữ. Giờ che các biểu thức {…} không
+  // chứa JSX trước (che từ trong ra, nên lồng nhau cũng hết), rồi mới dò chữ.
   {
     const VI = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯư\u1EA0-\u1EF9]/;
     const jsxFiles = [];
@@ -379,7 +383,10 @@ if (SCENARIO === "source-checks") {
         .replace(/\b(t|msg)`(?:[^`\\]|\\.)*`/g, (m) => m.replace(/[^\n]/g, " "));
       const where = (i) => `${file.pathname.split("/src/").pop()}:${src.slice(0, i).split("\n").length}`;
       for (const m of masked.matchAll(/\b(title|aria-label|placeholder|alt)="([^"]*)"/g)) if (VI.test(m[2])) raw.push(`${where(m.index)} ${m[1]}="${m[2]}"`);
-      for (const m of masked.matchAll(/>([^<>{}]+)</g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1].trim()}"`);
+      for (const m of masked.matchAll(/\b(title|aria-label|placeholder|alt)=\{`([^`]*)`\}/g)) if (VI.test(m[2])) raw.push(`${where(m.index)} ${m[1]}={\`${m[2]}\`}`);
+      let text = masked;
+      for (let prev = ""; prev !== text;) { prev = text; text = text.replace(/\{[^{}<]*\}/g, (m) => m.replace(/[^\n]/g, " ")); }
+      for (const m of text.matchAll(/>([^<>]+)</g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1].trim().replace(/\s+/g, " ")}"`);
       for (const m of masked.matchAll(/[?:(,]\s*"([^"\n]*)"/g)) if (VI.test(m[1])) raw.push(`${where(m.index)} "${m[1]}"`);
     }
     // Nút chỉ có một ký hiệu (× ✎ ↶ ↷ ☰ + −) mà không có aria-label/title thì
@@ -401,6 +408,24 @@ if (SCENARIO === "source-checks") {
       process.exit(1);
     }
     console.log("  ·", `JSX: không còn chuỗi tiếng Việt nào chưa qua Lingui (${jsxFiles.length} file)`);
+
+    // CQ-8: trần độ dài và số mục của panel game-design phải lấy từ
+    // shared/game-design-limits.js, nơi server cũng đọc. Số viết tay mà lệch
+    // với server là client cho gõ/thêm thứ server sẽ từ chối khi lưu.
+    // `maxLength` dưới 100 (vd. 3 chữ số của % rollout) là ràng buộc UI, bỏ qua.
+    const literalLimits = [];
+    for (const file of jsxFiles.filter((f) => f.pathname.includes("/components/game-design/"))) {
+      const src = fs.readFileSync(file, "utf8");
+      const where = (i) => `${file.pathname.split("/src/").pop()}:${src.slice(0, i).split("\n").length}`;
+      for (const m of src.matchAll(/\bmaxLength=\{(\d+)\}|\bmaxLength = (\d+)/g)) if (Number(m[1] ?? m[2]) >= 100) literalLimits.push(`${where(m.index)} ${m[0]}`);
+      for (const m of src.matchAll(/\blimit(?:=\{|: )(\d+)/g)) literalLimits.push(`${where(m.index)} ${m[0]}`);
+      for (const m of src.matchAll(/\.length >= (\d+)/g)) literalLimits.push(`${where(m.index)} ${m[0]}`);
+    }
+    if (literalLimits.length) {
+      console.log(`\n❌ SMOKE FAIL: ${literalLimits.length} trần viết tay trong panel game-design, phải lấy từ shared/game-design-limits.js:\n  ${literalLimits.join("\n  ")}`);
+      process.exit(1);
+    }
+    console.log("  ·", "Panel game-design: trần độ dài và số mục đều lấy từ shared/game-design-limits.js");
   }
   console.log("  ·", `CSS chồng lớp: ${LAYOUT_RULES.length} rule (U-3, U-12, U-13, U-14, U-16, U-19, menu Giao diện ở màn hẹp) còn nguyên`);
   console.log("\n✅ SMOKE PASS");

@@ -6,6 +6,7 @@ import { toggleId } from "./selection.js";
 import { useInk } from "./useInk.js";
 import { anchorFor, scaleFactorFor, scaleSelection } from "./selection-box.js";
 import { TEXT_DRAG_THRESHOLD, PICK_RADIUS, EMPTY_SET } from "./board-constants.js";
+import { isPanGesture } from "./input-targets.js";
 
 // Nét vẽ, hình khối và chữ trên bảng: chốt nét vừa vẽ và cú tẩy, đổi bút ↔ gôm,
 // chọn nét khi đang cầm bút, nét liền/đứt, kéo nét (kèm cả vùng chọn), tay cầm
@@ -13,7 +14,7 @@ import { TEXT_DRAG_THRESHOLD, PICK_RADIUS, EMPTY_SET } from "./board-constants.j
 // Trước nằm trong IdeaMap.jsx. Những hàm IdeaMap khai báo sau hook gắn qua
 // bind() mỗi lượt render.
 export function useDrawingSelection({
-  store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view, applyImageToNode
+  store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
 }) {
   const depsRef = useRef({});
   // Cử chỉ vẽ (bút, hình, tẩy, giữ tay) — lib/useInk.js. Gọi ở đây vì mọi chỗ
@@ -28,13 +29,11 @@ export function useDrawingSelection({
   });
   const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
   const eventToCanvas = (...a) => depsRef.current.eventToCanvas(...a);
-  const handleViewportMouseDown = (...a) => depsRef.current.handleViewportMouseDown(...a);
   const finishGeom = (...a) => depsRef.current.finishGeom(...a);
   const publishGeom = (...a) => depsRef.current.publishGeom(...a);
   const handleTextMouseDown = (...a) => depsRef.current.handleTextMouseDown(...a);
   const movingPayload = (...a) => depsRef.current.movingPayload(...a);
   const startPan = (...a) => depsRef.current.startPan(...a);
-  const startTextDrag = (...a) => depsRef.current.startTextDrag(...a);
 
   // Chỗ nào thì tay cầm sửa hình có hiệu lực. MỘT nguồn sự thật cho cả phần vẽ
   // ra (JSX) lẫn phần bắt chuột (shapeHandleAt): hai chỗ lệch nhau thì hoặc là
@@ -279,12 +278,7 @@ export function useDrawingSelection({
       // hai loại vật thể, hai kênh, cùng một cú kéo. Trước đây cú kéo này không
       // phát gì cả, kể cả thẻ.
       inkLive.pushMove(movingPayload(latest, ids));
-      if (startNodes.size || startGroups.size) {
-        publishGeom({
-          nodes: latest.nodes.filter((n) => startNodes.has(n.id)),
-          groups: latest.groups.filter((g) => startGroups.has(g.id))
-        });
-      }
+      sendGeom(publishGeom, latest, startNodes, startGroups);
     };
 
     function onUp(ev) {
@@ -295,12 +289,7 @@ export function useDrawingSelection({
       // và bỏ mất vùng chọn của họ ở đó là vô cớ.
       if (!moved) { inkLive.cancelMove(); if (ev?.type === "pointerup") onClickNoDrag?.(); return; }
       inkLive.endMove(movingPayload(latest, ids));
-      if (startNodes.size || startGroups.size) {
-        finishGeom({
-          nodes: latest.nodes.filter((n) => startNodes.has(n.id)),
-          groups: latest.groups.filter((g) => startGroups.has(g.id))
-        });
-      }
+      sendGeom(finishGeom, latest, startNodes, startGroups);
       recordHistory(base);
       saveNow(latest);
     }
@@ -431,23 +420,13 @@ export function useDrawingSelection({
       // Co giãn đổi cả pts lẫn cỡ chữ, và thẻ/khung trong cụm cũng co theo —
       // nên cú này phải phát trên CẢ HAI kênh.
       inkLive.pushMove(movingPayload(latest, sel.drawingIds));
-      if (sel.nodeIds.size || sel.groupIds.size) {
-        publishGeom({
-          nodes: latest.nodes.filter((n) => sel.nodeIds.has(n.id)),
-          groups: latest.groups.filter((g) => sel.groupIds.has(g.id))
-        });
-      }
+      sendGeom(publishGeom, latest, sel.nodeIds, sel.groupIds);
     };
 
     function onUp() {
       if (!moved) { inkLive.cancelMove(); return; }
       inkLive.endMove(movingPayload(latest, sel.drawingIds));
-      if (sel.nodeIds.size || sel.groupIds.size) {
-        finishGeom({
-          nodes: latest.nodes.filter((n) => sel.nodeIds.has(n.id)),
-          groups: latest.groups.filter((g) => sel.groupIds.has(g.id))
-        });
-      }
+      sendGeom(finishGeom, latest, sel.nodeIds, sel.groupIds);
       recordHistory(base);
       saveNow(latest);
     }
@@ -480,8 +459,7 @@ export function useDrawingSelection({
 
   // `pointerdown` của .ink-capture: chuột, bút và ngón tay đi chung đường này.
   function handleInkCaptureMouseDown(e) {
-    if (e.button === 2) { startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
     // Tool Text với CHUỘT đi qua `mousedown` (handleInkCaptureTextMouseDown):
     // nó sống nhờ preventDefault chặn việc dời tiêu điểm (ghi chú dài ở
@@ -511,4 +489,14 @@ export function useDrawingSelection({
     ink, canGrabShapeHandles, commitStroke, commitErase, swapPenEraser, pickDrawingWhileDrawing, setDrawingsDashed, toggleDrawingDash, dashTargetAt, handleDrawingMouseDown, startDrawingDrag, startSelectionDrag, handleShapeHandleMouseDown, handleSelectionResizeMouseDown, shapeHandleAt, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown,
     bind: (d) => { depsRef.current = d; }
   };
+}
+
+// Thẻ/khung bị kéo theo cụm nét đi qua kênh geom (CQ-37: trước đây bốn bản
+// chép). Cụm chỉ có nét thì không phát gì.
+function sendGeom(send, board, nodeIds, groupIds) {
+  if (!nodeIds.size && !groupIds.size) return;
+  send({
+    nodes: board.nodes.filter((n) => nodeIds.has(n.id)),
+    groups: board.groups.filter((g) => groupIds.has(g.id))
+  });
 }

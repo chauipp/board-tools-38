@@ -2,21 +2,25 @@
 // IdeaMap) để không phụ thuộc màn đăng nhập hay thao tác canvas.
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
-import GameDesignFlowPanel from "../../components/GameDesignFlowPanel.jsx";
-import GameDesignPanel from "../../components/GameDesignPanel.jsx";
-import GameDesignBalancePanel from "../../components/GameDesignBalancePanel.jsx";
-import GameDesignBriefPanel from "../../components/GameDesignBriefPanel.jsx";
+import GameDesignFlowPanel from "../../components/game-design/GameDesignFlowPanel.jsx";
+import GameDesignPanel from "../../components/game-design/GameDesignPanel.jsx";
+import GameDesignBalancePanel from "../../components/game-design/GameDesignBalancePanel.jsx";
+import GameDesignBriefPanel from "../../components/game-design/GameDesignBriefPanel.jsx";
 import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
-import BoardSnapshotsPanel from "../../components/BoardSnapshotsPanel.jsx";
-import GameDesignInsightsPanel from "../../components/GameDesignInsightsPanel.jsx";
-import GameDesignImpactPanel from "../../components/GameDesignImpactPanel.jsx";
-import PlaytestComparisonPanel from "../../components/PlaytestComparisonPanel.jsx";
-import { createRef } from "react";
-import DevHandoffPanel from "../../components/DevHandoffPanel.jsx";
-import GameDesignReportsPanel from "../../components/GameDesignReportsPanel.jsx";
-import DecisionTimelinePanel from "../../components/DecisionTimelinePanel.jsx";
+import BoardSnapshotsPanel from "../../components/game-design/BoardSnapshotsPanel.jsx";
+import GameDesignInsightsPanel from "../../components/game-design/GameDesignInsightsPanel.jsx";
+import GameDesignImpactPanel from "../../components/game-design/GameDesignImpactPanel.jsx";
+import PlaytestComparisonPanel from "../../components/game-design/PlaytestComparisonPanel.jsx";
+import { createRef, lazy, Suspense } from "react";
+import DevHandoffPanel from "../../components/game-design/DevHandoffPanel.jsx";
+import GameDesignReportsPanel from "../../components/game-design/GameDesignReportsPanel.jsx";
+import DecisionTimelinePanel from "../../components/game-design/DecisionTimelinePanel.jsx";
 import { lazyPanel } from "../../lib/lazy-panel.jsx";
 import { I18nProvider } from "@lingui/react";
+import { MemoryRouter } from "react-router-dom";
+import BoardTopBar from "../../components/board/BoardTopBar.jsx";
+import { BoardContext } from "../../lib/board-context.js";
+import RouteErrorBoundary from "../../components/RouteErrorBoundary.jsx";
 import { i18n, activateLocale } from "../../lib/i18n.js";
 
 // Các panel dùng Lingui (task 3.3) nên phải nằm trong I18nProvider như ở app.
@@ -384,6 +388,29 @@ export async function run(log) {
   boundaryHost.remove();
   log("error boundary: panel lỗi chỉ hỏng chính nó, hiện thông báo + nút đóng");
 
+  // CQ-28: chunk của một trang lazy tải lỗi (deploy mới khi tab đang mở, mất
+  // mạng) thì hiện thông báo + nút tải lại, không trắng cả app.
+  const routeHost = document.createElement("div");
+  document.body.append(routeHost);
+  const routeRoot = createRoot(routeHost);
+  const BrokenPage = lazy(() => Promise.reject(new Error("Failed to fetch dynamically imported module")));
+  console.error = () => {};
+  try {
+    await act(async () => {
+      routeRoot.render(withI18n(<MemoryRouter><RouteErrorBoundary><Suspense fallback={null}><BrokenPage /></Suspense></RouteErrorBoundary></MemoryRouter>));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+  } catch (e) {
+    console.error = realConsoleError;
+    throw new Error(`CQ-28: chunk trang tải lỗi làm hỏng cả cây giao diện: ${e.message}`);
+  }
+  console.error = realConsoleError;
+  const routeAlert = routeHost.querySelector('[role="alert"]');
+  if (!routeAlert || !routeAlert.querySelector("button")) throw new Error("CQ-28: chunk trang tải lỗi mà không hiện thông báo + nút tải lại");
+  log(`CQ-28: chunk trang tải lỗi → "${routeAlert.querySelector("p").textContent.slice(0, 40)}…" + nút "${routeAlert.querySelector("button").textContent}"`);
+  await act(async () => { routeRoot.unmount(); });
+  routeHost.remove();
+
   // P3: jsdom không có navigator.clipboard — đúng như trang chạy không HTTPS.
   // Bấm "Sao chép Markdown" lúc đó không được báo "Đã sao chép".
   const handoffHost = document.createElement("div");
@@ -430,6 +457,29 @@ export async function run(log) {
   log("i18n: panel Game Design hiện tiếng Anh khi bật en, về đúng chữ tiếng Việt khi bật lại vi");
   await act(async () => { localeRoot.unmount(); });
   localeHost.remove();
+
+  // Hàng nút Thiết kế đã gỡ khỏi thanh trên cùng (spec hide-design-tools của
+  // Codex, 2026-12-06): board game-design cũ mở như canvas thường. Kiểm CQ-9
+  // cũ (9 nút dựng từ một danh sách) không còn đối tượng; giữ lại một chốt
+  // ngược để hàng nút không quay lại qua một lần gộp nhánh.
+  const tbHost = document.createElement("div");
+  document.body.append(tbHost);
+  const tbRoot = createRoot(tbHost);
+  const tbContext = {
+    store: { board: { kind: "game-design", nodes: [], edges: [], groups: [] }, boardName: "B", role: "owner", lastUpdatedAtRef: { current: null } },
+    selection: { setSelectedEdgeIds: () => {} },
+    camera: { setView: () => {}, view: { panX: 0, panY: 0, scale: 1 } }
+  };
+  await act(async () => {
+    tbRoot.render(withI18n(<MemoryRouter><BoardContext.Provider value={tbContext}>
+      <BoardTopBar activeFilterCount={0} matches={[]} search="" toolsOpen workspace={{ update: () => {} }} />
+    </BoardContext.Provider></MemoryRouter>));
+  });
+  const tbLeft = tbHost.querySelectorAll(".gd-tools-row, #game-design-toolbar, .gd-brief-trigger").length;
+  if (tbLeft) throw new Error(`Thanh trên cùng của board game-design vẫn còn ${tbLeft} phần tử của hàng Thiết kế`);
+  log("Board game-design: thanh trên cùng không còn hàng Thiết kế (đã gỡ theo spec)");
+  await act(async () => { tbRoot.unmount(); });
+  tbHost.remove();
 
   return true;
 }

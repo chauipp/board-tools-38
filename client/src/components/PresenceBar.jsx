@@ -64,8 +64,6 @@ export default function PresenceBar({
     [Array.from(peers.values()).map((p) => p.socketId + ">" + (p.followingId ?? "")).join(",")]
   );
 
-  const openPeer = openPeerId ? identities.find((p) => p.socketId === openPeerId) : null;
-
   return (
     <div className="presence-bar">
       {/* Người khác đang nhìn màn hình mình thì phải BIẾT. Không hiện gì thì

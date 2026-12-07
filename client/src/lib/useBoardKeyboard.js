@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { moveDrawing } from "./shape.js";
+import { isEditableTarget } from "./input-targets.js";
 
 // Phím tắt toàn cục của bảng (một listener keydown trên window) và nhích vùng
 // chọn bằng phím mũi tên — cả loạt nhích chỉ ghi lịch sử một lần. Trước nằm
@@ -7,7 +8,7 @@ import { moveDrawing } from "./shape.js";
 // deleteSelection, enterMode, movingPayload, zoomToSelection gắn qua bind() mỗi
 // lượt render.
 export function useBoardKeyboard({
-  store, board, boardRef, role, view, mode, tool, setTool, placeTool, setPlaceTool, past, future, undo, redo, saveNow, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, laser, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, searchOpen, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
+  store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
 }) {
   const depsRef = useRef({});
   const armPlace = (...a) => depsRef.current.armPlace(...a);
@@ -23,8 +24,7 @@ export function useBoardKeyboard({
   const onKeyDownRef = useRef(null);
   useEffect(() => {
     onKeyDownRef.current = function onKeyDown(e) {
-      const tag = (e.target.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+      if (isEditableTarget(e.target)) return;
       const key = e.key.toLowerCase();
       // Đang trình chiếu: ←/→/Esc được ưu tiên, mọi phím tắt khác tạm tắt.
       if (presentIndex != null) {

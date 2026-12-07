@@ -11,7 +11,6 @@ import { TREE_OPTS } from "./board-constants.js";
 export function useTreeLayout({
   store, board, boardRef, role, roleRef, workspace, treeUI, setTreeUI, frameCardSize, treeSizeRef, layoutOwners, cardDragClickGuardRef, recordHistory, saveNow, setColorMenu
 }) {
-  const depsRef = useRef({});
 
   const [treeOpts, setTreeOpts] = useState(TREE_OPTS);
   const treeBaseRef = useRef(null);
@@ -213,7 +212,6 @@ export function useTreeLayout({
   }
 
   return {
-    treeOpts, treeSwap, treeSwapClickUntilRef, startLockedTreeSwap, treeSwapState, treeArranged, treeOwner, arrangeAsTree, openTreePanel, previewTree, toggleTreeLock, commitTree, closeTreePanel,
-    bind: (d) => { depsRef.current = d; }
+    treeOpts, treeSwap, treeSwapClickUntilRef, startLockedTreeSwap, treeSwapState, treeArranged, treeOwner, arrangeAsTree, openTreePanel, previewTree, toggleTreeLock, commitTree, closeTreePanel
   };
 }

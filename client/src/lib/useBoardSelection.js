@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { selectionBounds } from "./selection-box.js";
 import { replaceIdSet, selectionDragSet as selectionDragSetFor, unionIdSet } from "./selection.js";
-import { rectsOverlap } from "./board-geometry.js";
+import { rectsOverlap, screenToCanvas } from "./board-geometry.js";
 import { routeIntersectsRect } from "./edge-routing.js";
 import { drawingsInRect } from "./shape.js";
 import { EMPTY_SET } from "./board-constants.js";
@@ -107,8 +107,7 @@ export function useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenE
     const baseDrawingIds = additive ? selectedDrawingIds : EMPTY_SET;
 
     function toCanvas(clientX, clientY) {
-      const view = viewRef.current;
-      return { x: (clientX - rect.left - view.panX) / view.scale, y: (clientY - rect.top - view.panY) / view.scale };
+      return screenToCanvas(clientX, clientY, rect, viewRef.current);
     }
 
     function hitIdsFor(m) {
