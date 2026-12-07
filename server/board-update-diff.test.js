@@ -2,7 +2,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
-import { Board, BoardSnapshot, PdfFile } from "./models.js";
+import { Board, BoardSnapshot, BoardFile } from "./models.js";
 import boardsRouter from "./routes/boards.js";
 import boardSnapshotsRouter from "./routes/board-snapshots.js";
 import { resetBoardStateCache } from "./realtime/board-state-cache.js";
@@ -43,14 +43,14 @@ function fakeQuery(value) {
 
 const originals = {
   findById: Board.findById, findByIdAndUpdate: Board.findByIdAndUpdate, findOneAndUpdate: Board.findOneAndUpdate,
-  snapshotFindOne: BoardSnapshot.findOne, pdfFind: PdfFile.find
+  snapshotFindOne: BoardSnapshot.findOne, pdfFind: BoardFile.find
 };
 after(() => {
   Board.findById = originals.findById;
   Board.findByIdAndUpdate = originals.findByIdAndUpdate;
   Board.findOneAndUpdate = originals.findOneAndUpdate;
   BoardSnapshot.findOne = originals.snapshotFindOne;
-  PdfFile.find = originals.pdfFind;
+  BoardFile.find = originals.pdfFind;
 });
 beforeEach(() => resetBoardStateCache());
 
@@ -74,7 +74,7 @@ async function fixture(t) {
   };
   Board.findByIdAndUpdate = async (_id, update) => { applyWrite(db, update); return structuredClone(db); };
   BoardSnapshot.findOne = () => fakeQuery({ _id: "s1", boardId: ID, board: snapshot });
-  PdfFile.find = () => fakeQuery([]);
+  BoardFile.find = () => fakeQuery([]);
 
   const io = { in() { const target = { except() { return target; }, emit(event, payload) { emits.push({ event, payload: JSON.parse(JSON.stringify(payload)) }); } }; return target; } };
   const app = express();

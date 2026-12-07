@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  gameDesignType, normalizeABTests, normalizeAcceptanceCriteria, normalizeAnalyticsEvents, normalizeDecisionLog,
-  normalizeDelivery, normalizeFollowUpTasks, normalizeGameDesignDetails, normalizeLiveOps, normalizePlaytestSession,
-  normalizePostLaunchReview, normalizeReview, normalizeTeamHandoff
-} from "../../lib/game-design.js";
+import { gameDesignType } from "../../lib/game-design.js";
 import { designNodeToSave, formFromNode } from "../../lib/game-design-form.js";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { SpecSection } from "./sections/SpecSection.jsx";
@@ -32,21 +28,9 @@ export default function GameDesignPanel({
   node, nodes, balance, canEdit, onSave, onClose, onOpenBalance, onOpenImpact, onCreateRelated, onDuplicate, outsideRef
 }) {
   const { t, i18n } = useLingui();
-  const [title, setTitle] = useState(node.title);
-  const [desc, setDesc] = useState(node.desc || "");
-  const [design, setDesign] = useState({ ...(node.design || {}) });
-  const [criteria, setCriteria] = useState(() => normalizeAcceptanceCriteria(node.design?.acceptanceCriteria));
-  const [details, setDetails] = useState(() => normalizeGameDesignDetails(node.design));
-  const [playtestSession, setPlaytestSession] = useState(() => normalizePlaytestSession(node.design?.playtestSession, nodes));
-  const [decisionLog, setDecisionLog] = useState(() => normalizeDecisionLog(node.design?.decisionLog, nodes));
-  const [teamHandoff, setTeamHandoff] = useState(() => normalizeTeamHandoff(node.design?.teamHandoff));
-  const [review, setReview] = useState(() => normalizeReview(node.design?.review));
-  const [delivery, setDelivery] = useState(() => normalizeDelivery(node.design?.delivery));
-  const [analyticsEvents, setAnalyticsEvents] = useState(() => normalizeAnalyticsEvents(node.design?.analyticsEvents));
-  const [abTests, setABTests] = useState(() => normalizeABTests(node.design?.abTests));
-  const [liveOps, setLiveOps] = useState(() => normalizeLiveOps(node.design?.liveOps));
-  const [postLaunchReview, setPostLaunchReview] = useState(() => normalizePostLaunchReview(node.design?.postLaunchReview, nodes));
-  const [followUpTasks, setFollowUpTasks] = useState(() => normalizeFollowUpTasks(node.design?.followUpTasks, nodes));
+  // Một state cho cả form (CQ-23: trước đây 15 useState song song, mỗi trường
+  // lặp lại ở khởi tạo, nạp lại và lưu). Khoá trùng tên với formFromNode.
+  const [form, setForm] = useState(() => formFromNode(node, nodes));
   const [relatedType, setRelatedType] = useState("mechanic");
   const [relatedRelation, setRelatedRelation] = useState("depends-on");
   const [collapsedDetails, setCollapsedDetails] = useState(ALL_COLLAPSED);
@@ -76,32 +60,13 @@ export default function GameDesignPanel({
       if (previous) saveRef.current(previous);
     }
     loadedRef.current = node;
-    const form = formFromNode(node, nodes);
-    setTitle(form.title);
-    setDesc(form.desc);
-    setDesign(form.design);
-    setCriteria(form.criteria);
-    setDetails(form.details);
-    setPlaytestSession(form.playtestSession);
-    setDecisionLog(form.decisionLog);
-    setTeamHandoff(form.teamHandoff);
-    setReview(form.review);
-    setDelivery(form.delivery);
-    setAnalyticsEvents(form.analyticsEvents);
-    setABTests(form.abTests);
-    setLiveOps(form.liveOps);
-    setPostLaunchReview(form.postLaunchReview);
-    setFollowUpTasks(form.followUpTasks);
+    setForm(formFromNode(node, nodes));
     setDirty(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- canEdit chỉ chặn lưu khi đổi thẻ; đổi canEdit không phải lý do để nạp lại form.
   }, [node, nodes]);
 
   // `target`: thẻ đích để ghép (mặc định thẻ đang mở; khi đổi thẻ là thẻ cũ).
   function save(target = node) {
-    const form = {
-      title, desc, design, criteria, details, playtestSession, decisionLog, teamHandoff, review, delivery,
-      analyticsEvents, abTests, liveOps, postLaunchReview, followUpTasks
-    };
     const targetTemplate = target === node ? template : gameDesignType(target.type);
     onSave(designNodeToSave({ node: target, loaded: loadedRef.current, form, nodes, fallbackTitle: targetTemplate.label }));
     setDirty(false);
@@ -126,12 +91,19 @@ export default function GameDesignPanel({
   useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
 
   // Mọi sửa đổi trong form đều đánh dấu dirty để closeFromOutside biết cần lưu.
-  const edited = (setter) => (value) => { setter(value); setDirty(true); };
-  const sectionProps = (key, setter) => ({
+  const editForm = (fn) => { setForm(fn); setDirty(true); };
+  // Hàm sửa một trường của form. Section có thể truyền giá trị mới hoặc hàm
+  // (giá trị cũ) => giá trị mới, như một setter của useState.
+  const editField = (field) => (value) => editForm((current) => ({
+    ...current, [field]: typeof value === "function" ? value(current[field]) : value
+  }));
+  const editDetail = (key, fn) => editForm((current) => ({ ...current, details: { ...current.details, [key]: fn(current.details[key]) } }));
+  // `collapseKey`: khoá trong collapsedDetails (khác tên trường ở vài section).
+  const sectionProps = (collapseKey, field) => ({
     canEdit,
-    collapsed: collapsedDetails[key],
-    onToggle: () => setCollapsedDetails((current) => ({ ...current, [key]: !current[key] })),
-    onChange: edited(setter)
+    collapsed: collapsedDetails[collapseKey],
+    onToggle: () => setCollapsedDetails((current) => ({ ...current, [collapseKey]: !current[collapseKey] })),
+    onChange: typeof field === "function" ? field : editField(field)
   });
   const otherNodes = nodes.filter((item) => item.id !== node.id);
 
@@ -144,15 +116,15 @@ export default function GameDesignPanel({
           <button aria-label={t`Đóng chi tiết thiết kế`} className="btn ghost icon" onClick={close}>×</button>
         </div>
       </div>
-      <label><Trans>Tên thẻ</Trans><input value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} disabled={!canEdit} /></label>
-      <label><Trans>Tóm tắt</Trans><textarea value={desc} onChange={(e) => { setDesc(e.target.value); setDirty(true); }} disabled={!canEdit} rows={2} /></label>
+      <label><Trans>Tên thẻ</Trans><input value={form.title} onChange={(e) => editField("title")(e.target.value)} disabled={!canEdit} /></label>
+      <label><Trans>Tóm tắt</Trans><textarea value={form.desc} onChange={(e) => editField("desc")(e.target.value)} disabled={!canEdit} rows={2} /></label>
       <SpecSection
         template={template}
-        design={design}
-        criteria={criteria}
+        design={form.design}
+        criteria={form.criteria}
         canEdit={canEdit}
-        onDesignChange={edited(setDesign)}
-        onCriteriaChange={edited(setCriteria)}
+        onDesignChange={editField("design")}
+        onCriteriaChange={editField("criteria")}
       />
       <div className="gd-details">
         {canEdit && <CardVariantSection onDuplicate={duplicateCard} />}
@@ -169,25 +141,24 @@ export default function GameDesignPanel({
           <DetailSection
             key={section.key}
             section={section}
-            items={details[section.key]}
-            {...sectionProps(section.key, (items) => setDetails((current) => ({ ...current, [section.key]: items })))}
+            items={form.details[section.key]}
+            {...sectionProps(section.key, (items) => editDetail(section.key, () => items))}
             onAdd={(item) => {
-              setDetails((current) => ({ ...current, [section.key]: [...current[section.key], item] }));
+              editDetail(section.key, (items) => [...items, item]);
               setCollapsedDetails((current) => ({ ...current, [section.key]: false }));
-              setDirty(true);
             }}
           />
         ))}
-        {node.type === "playtest" && <PlaytestSection session={playtestSession} nodes={otherNodes} {...sectionProps("playtest", setPlaytestSession)} />}
-        <DecisionLogSection decisions={decisionLog} nodes={otherNodes} {...sectionProps("decisions", setDecisionLog)} />
-        <TeamHandoffSection handoff={teamHandoff} {...sectionProps("handoff", setTeamHandoff)} />
-        <ReviewSection review={review} {...sectionProps("review", setReview)} />
-        <DeliverySection delivery={delivery} {...sectionProps("delivery", setDelivery)} />
-        <AnalyticsSection events={analyticsEvents} {...sectionProps("analytics", setAnalyticsEvents)} />
-        <ABTestsSection tests={abTests} {...sectionProps("abTests", setABTests)} />
-        <LiveOpsSection liveOps={liveOps} {...sectionProps("liveOps", setLiveOps)} />
-        <PostLaunchReviewSection review={postLaunchReview} nodes={otherNodes} {...sectionProps("postLaunch", setPostLaunchReview)} />
-        <FollowUpSection tasks={followUpTasks} nodes={otherNodes} {...sectionProps("followUps", setFollowUpTasks)} />
+        {node.type === "playtest" && <PlaytestSection session={form.playtestSession} nodes={otherNodes} {...sectionProps("playtest", "playtestSession")} />}
+        <DecisionLogSection decisions={form.decisionLog} nodes={otherNodes} {...sectionProps("decisions", "decisionLog")} />
+        <TeamHandoffSection handoff={form.teamHandoff} {...sectionProps("handoff", "teamHandoff")} />
+        <ReviewSection review={form.review} {...sectionProps("review", "review")} />
+        <DeliverySection delivery={form.delivery} {...sectionProps("delivery", "delivery")} />
+        <AnalyticsSection events={form.analyticsEvents} {...sectionProps("analytics", "analyticsEvents")} />
+        <ABTestsSection tests={form.abTests} {...sectionProps("abTests", "abTests")} />
+        <LiveOpsSection liveOps={form.liveOps} {...sectionProps("liveOps", "liveOps")} />
+        <PostLaunchReviewSection review={form.postLaunchReview} nodes={otherNodes} {...sectionProps("postLaunch", "postLaunchReview")} />
+        <FollowUpSection tasks={form.followUpTasks} nodes={otherNodes} {...sectionProps("followUps", "followUpTasks")} />
         <BalanceLinksSection
           balance={balance}
           node={node}

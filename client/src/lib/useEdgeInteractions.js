@@ -32,117 +32,74 @@ export function useEdgeInteractions({
     setPendingSource(null);
   }
 
-  function handleConnectorMouseDown(e, nodeId, direction) {
-    if (e.button !== 0) return;
+  // Một lượt kéo dây (CQ-37: trước đây ba bản chép): vẽ dây nháp theo con trỏ,
+  // đánh dấu thẻ/khung đang nằm dưới nó, thả ra trên một đích thì `onDrop(t)`.
+  // - isSelf(t)     đích không hợp lệ (chính đầu dây đang cố định)
+  // - showDraft(p)  vẽ dây nháp tới điểm canvas p; clearDraft() bỏ nó
+  // - onClick()     có thì: chưa kéo quá `threshold` mà đã nhả là một cú bấm
+  // pointercancel: bỏ dây nháp, không nối và không gọi onClick.
+  // Trả false khi không phải chuột trái (không bắt đầu gì).
+  function startLinkDrag(e, { isSelf, showDraft, clearDraft, onDrop, onClick, threshold = 0 }) {
+    if (e.button !== 0) return false;
     e.preventDefault();
     e.stopPropagation();
     const rect = viewportRef.current.getBoundingClientRect();
-    const startX = e.clientX, startY = e.clientY;
-    let dragging = false;
-    const THRESHOLD = 5;
-
-    function toCanvas(clientX, clientY) {
-      return screenToCanvas(clientX, clientY, rect, viewRef.current);
-    }
     function targetAt(clientX, clientY) {
       const t = entityAtPoint(clientX, clientY);
-      if (!t) return null;
-      if (t.kind === "node" && t.id === nodeId) return null;
-      return t;
+      return t && !isSelf(t) ? t : null;
     }
-
     // rAF: mỗi nhịp gọi document.elementFromPoint — một phép hit-test buộc
     // trình duyệt tính lại layout. Ở tần số chuột thô đó là vài trăm lần/giây.
     const onMove = (ev) => {
-      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > THRESHOLD) dragging = true;
-      if (!dragging) return;
-      const p = toCanvas(ev.clientX, ev.clientY);
-      setLinkDraft({ fromId: nodeId, fromKind: "node", x: p.x, y: p.y });
+      showDraft(screenToCanvas(ev.clientX, ev.clientY, rect, viewRef.current));
       const t = targetAt(ev.clientX, ev.clientY);
       setDropTargetId(t ? { id: t.id, kind: t.kind } : null);
     };
-    function onUp(ev) {
-      if (dragging) {
-        setLinkDraft(null);
-        const t = targetAt(ev.clientX, ev.clientY);
-        setDropTargetId(null);
-        if (t) toggleEdge(nodeId, "node", t.id, t.kind);
-      } else {
-        createLinkedNode(nodeId, direction);
-      }
+    function clear() { clearDraft(); setDropTargetId(null); }
+    function onUp(ev, session) {
+      if (onClick && !session.moved) { onClick(); return; }
+      clear();
+      const t = targetAt(ev.clientX, ev.clientY);
+      if (t) onDrop(t);
     }
-    // pointercancel: bỏ dây nháp, KHÔNG nối và cũng không tạo thẻ nối tiếp.
-    function onCancel() { setLinkDraft(null); setDropTargetId(null); }
-    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
+    startDrag(e, { onMove, onEnd: onUp, onCancel: clear, release: "cancel", threshold });
+    return true;
+  }
+
+  // Kéo từ connector của thẻ: thả lên thẻ/khung khác thì nối; chỉ bấm (chưa
+  // kéo quá 5px) thì tạo thẻ nối tiếp theo hướng của connector.
+  function handleConnectorMouseDown(e, nodeId, direction) {
+    startLinkDrag(e, {
+      threshold: 5,
+      isSelf: (t) => t.kind === "node" && t.id === nodeId,
+      showDraft: (p) => setLinkDraft({ fromId: nodeId, fromKind: "node", x: p.x, y: p.y }),
+      clearDraft: () => setLinkDraft(null),
+      onDrop: (t) => toggleEdge(nodeId, "node", t.id, t.kind),
+      onClick: () => createLinkedNode(nodeId, direction)
+    });
   }
 
   function handleGroupConnectorMouseDown(e, groupId) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const rect = viewportRef.current.getBoundingClientRect();
-
-    function toCanvas(clientX, clientY) {
-      return screenToCanvas(clientX, clientY, rect, viewRef.current);
-    }
-    function targetAt(clientX, clientY) {
-      const t = entityAtPoint(clientX, clientY);
-      if (!t) return null;
-      if (t.kind === "group" && t.id === groupId) return null;
-      return t;
-    }
-
-    const onMove = (ev) => {
-      const p = toCanvas(ev.clientX, ev.clientY);
-      setLinkDraft({ fromId: groupId, fromKind: "group", x: p.x, y: p.y });
-      const t = targetAt(ev.clientX, ev.clientY);
-      setDropTargetId(t ? { id: t.id, kind: t.kind } : null);
-    };
-    function onUp(ev) {
-      setLinkDraft(null);
-      setDropTargetId(null);
-      const t = targetAt(ev.clientX, ev.clientY);
-      if (t) toggleEdge(groupId, "group", t.id, t.kind);
-    }
-    function onCancel() { setLinkDraft(null); setDropTargetId(null); }
-    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
+    startLinkDrag(e, {
+      isSelf: (t) => t.kind === "group" && t.id === groupId,
+      showDraft: (p) => setLinkDraft({ fromId: groupId, fromKind: "group", x: p.x, y: p.y }),
+      clearDraft: () => setLinkDraft(null),
+      onDrop: (t) => toggleEdge(groupId, "group", t.id, t.kind)
+    });
   }
 
   // Cầm một đầu dây có sẵn và kéo sang thẻ/khung khác để đổi hướng nối. Khung
   // (group) là điểm đến hợp lệ y hệt thẻ — cả hai đi qua entityAtPoint chung.
   function handleEdgeEndpointMouseDown(e, edge, end) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setEdgeMenu(null);
-    const rect = viewportRef.current.getBoundingClientRect();
     const fixedKind = end === "from" ? (edge.toKind || "node") : (edge.fromKind || "node");
     const fixedId = end === "from" ? edge.to : edge.from;
-
-    function toCanvas(clientX, clientY) {
-      return screenToCanvas(clientX, clientY, rect, viewRef.current);
-    }
-    function targetAt(clientX, clientY) {
-      const t = entityAtPoint(clientX, clientY);
-      if (!t) return null;
-      if (t.id === fixedId && t.kind === fixedKind) return null;
-      return t;
-    }
-
-    const onMove = (ev) => {
-      const p = toCanvas(ev.clientX, ev.clientY);
-      setEdgeDrag({ edgeId: edge.id, end, fixedKind, fixedId, x: p.x, y: p.y });
-      const t = targetAt(ev.clientX, ev.clientY);
-      setDropTargetId(t ? { id: t.id, kind: t.kind } : null);
-    };
-    function onUp(ev) {
-      setEdgeDrag(null);
-      setDropTargetId(null);
-      const t = targetAt(ev.clientX, ev.clientY);
-      if (t) updateEdge(edge.id, end === "from" ? { from: t.id, fromKind: t.kind } : { to: t.id, toKind: t.kind });
-    }
-    function onCancel() { setEdgeDrag(null); setDropTargetId(null); }
-    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
+    const started = startLinkDrag(e, {
+      isSelf: (t) => t.id === fixedId && t.kind === fixedKind,
+      showDraft: (p) => setEdgeDrag({ edgeId: edge.id, end, fixedKind, fixedId, x: p.x, y: p.y }),
+      clearDraft: () => setEdgeDrag(null),
+      onDrop: (t) => updateEdge(edge.id, end === "from" ? { from: t.id, fromKind: t.kind } : { to: t.id, toKind: t.kind })
+    });
+    if (started) setEdgeMenu(null);
   }
 
   // Đọc board MỚI NHẤT (boardRef), không phải `board` đóng gói (U-9): kéo dây

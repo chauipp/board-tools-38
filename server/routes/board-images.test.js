@@ -7,8 +7,8 @@ import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
-import { Board, BoardSnapshot, PdfFile, PdfQuotaState } from "../models.js";
-import { PDF_DIR, isR2Enabled } from "../pdf-storage.js";
+import { Board, BoardSnapshot, BoardFile, PdfQuotaState } from "../models.js";
+import { FILE_DIR, isR2Enabled } from "../file-storage.js";
 import boardFilesRouter from "./board-files.js";
 import boardsRouter from "./boards.js";
 import boardSnapshotsRouter from "./board-snapshots.js";
@@ -24,24 +24,24 @@ const originals = {
   findOneAndUpdate: Board.findOneAndUpdate,
   findByIdAndUpdate: Board.findByIdAndUpdate,
   snapshotFindOne: BoardSnapshot.findOne,
-  pdfFindOne: PdfFile.findOne,
-  pdfFind: PdfFile.find,
-  pdfCreate: PdfFile.create,
-  pdfAggregate: PdfFile.aggregate,
-  pdfDeleteOne: PdfFile.deleteOne,
-  pdfUpdateMany: PdfFile.updateMany,
+  pdfFindOne: BoardFile.findOne,
+  pdfFind: BoardFile.find,
+  pdfCreate: BoardFile.create,
+  pdfAggregate: BoardFile.aggregate,
+  pdfDeleteOne: BoardFile.deleteOne,
+  pdfUpdateMany: BoardFile.updateMany,
   stateFindOne: PdfQuotaState.findOne
 };
 const written = new Set();
 after(() => {
   Object.assign(Board, { findById: originals.findById, findOneAndUpdate: originals.findOneAndUpdate, findByIdAndUpdate: originals.findByIdAndUpdate });
   BoardSnapshot.findOne = originals.snapshotFindOne;
-  Object.assign(PdfFile, {
+  Object.assign(BoardFile, {
     findOne: originals.pdfFindOne, find: originals.pdfFind, create: originals.pdfCreate,
     aggregate: originals.pdfAggregate, deleteOne: originals.pdfDeleteOne, updateMany: originals.pdfUpdateMany
   });
   PdfQuotaState.findOne = originals.stateFindOne;
-  for (const fileId of written) fs.rmSync(path.join(PDF_DIR, fileId), { force: true });
+  for (const fileId of written) fs.rmSync(path.join(FILE_DIR, fileId), { force: true });
 });
 
 function fakeQuery(value) {
@@ -68,15 +68,15 @@ async function fixture(t, { nodes = [], usedBytes = 0, snapshotNodes = [] } = {}
   Board.findOneAndUpdate = async (_filter, update) => { calls.updates.push(update); return { _id: ID }; };
   Board.findByIdAndUpdate = async (_id, update) => { calls.updates.push(update); return { _id: ID }; };
   BoardSnapshot.findOne = () => fakeQuery({ _id: "s1", boardId: ID, board: { ...boardDoc(snapshotNodes), _id: undefined } });
-  PdfFile.findOne = ({ fileId }) => fakeQuery(calls.ledger.get(fileId) || null);
-  PdfFile.create = async (row) => { calls.ledger.set(row.fileId, { ...row, orphanedAt: null }); written.add(row.fileId); return row; };
-  PdfFile.deleteOne = async ({ fileId }) => { calls.ledger.delete(fileId); };
+  BoardFile.findOne = ({ fileId }) => fakeQuery(calls.ledger.get(fileId) || null);
+  BoardFile.create = async (row) => { calls.ledger.set(row.fileId, { ...row, orphanedAt: null }); written.add(row.fileId); return row; };
+  BoardFile.deleteOne = async ({ fileId }) => { calls.ledger.delete(fileId); };
   // usageReport gom theo active/orphan, usedBytesFor gom theo người: cùng một số là đủ cho test.
-  PdfFile.aggregate = async (pipeline) => (pipeline[0]?.$match
+  BoardFile.aggregate = async (pipeline) => (pipeline[0]?.$match
     ? [{ _id: null, bytes: usedBytes }]
     : [{ _id: "active", bytes: usedBytes, count: 1 }]);
-  PdfFile.find = () => fakeQuery([]);
-  PdfFile.updateMany = async () => ({});
+  BoardFile.find = () => fakeQuery([]);
+  BoardFile.updateMany = async () => ({});
   PdfQuotaState.findOne = () => fakeQuery({ level: "ok" });
 
   const io = { in() { const target = { except() { return target; }, emit(event, payload) { calls.emits.push({ event, payload }); } }; return target; } };

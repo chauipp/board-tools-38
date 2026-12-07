@@ -605,6 +605,26 @@ export function createSaveQueue({
     send(prepare(next), 0);
   }
 
+  // Gói board:update đang giữ (xem `deferRemote`), lấy ra một lần.
+  function takeHeld() {
+    const remote = heldRemote;
+    heldRemote = null;
+    return remote;
+  }
+
+  // Bỏ các bước hoàn tác/làm lại đã nằm trong một cú vừa vào server.
+  function clearSentGuards(sentGuards) {
+    guards = guards.filter((g) => !sentGuards.includes(g));
+    if (!guards.length) sentLog = [];
+  }
+
+  // Màn hình sau một lần ghép: bản chờ mới nhất nếu có, không thì chính bản
+  // ghép (`merged`: bản ghép đã giữ thẻ đang gõ dở).
+  function adoptRebased(scan, rebased, latest, merged = merge(rebased.board, rebased.plan)) {
+    if (latest) adoptPlanned(takenFinish(scan, merge(latest.board, latest.plan), [rebased.plan, latest.plan]), latest.plan);
+    else adoptPlanned(takenFinish(scan, merged, [rebased.plan]), rebased.plan);
+  }
+
   // `sentGuards`: các bước hoàn tác/làm lại có trong NỘI DUNG của cú này. Lần
   // gửi lại sau 409 vẫn là nội dung đó (đã ghép), nên thừa hưởng đúng danh sách
   // của lần gửi đầu — không lấy các bước bấm SAU nó (R12-5): những bước đó nằm
@@ -613,98 +633,23 @@ export function createSaveQueue({
     // Mốc và bản nền được CHỐT ngay đây, trước khi cú PUT rời máy: nếu đọc lại ở
     // trong .catch thì lúc đó chúng có thể đã bị một gói board:update chen vào
     // sửa mất, và delta sẽ tính từ nhầm mốc.
-    const base = getBase();
-    const baseUpdatedAt = getStamp();
-    const gen = generation;
-    const saveId = makeSaveId();
-    const retryOf = retrySource;
+    const flight = {
+      next,
+      tries,
+      sentGuards,
+      base: getBase(),
+      baseUpdatedAt: getStamp(),
+      saveId: makeSaveId(),
+      retryOf: retrySource,
+    };
     retrySource = null;
-    const clearGuards = () => {
-      guards = guards.filter((g) => !sentGuards.includes(g));
-      if (!guards.length) sentLog = [];
-    };
     sentLog = [...sentLog, next];
-    const saved = (res) => {
-      const remote = heldRemote;
-      heldRemote = null;
-      retryRound = 0;
-      // PUT có mốc mà thành công: không cú lỗi nào trước nó đã được ghi (nếu
-      // có, mốc đã đổi và cú này phải 409). Nền sắp dời sang `next`.
-      unknown = [];
-      clearGuards();
-      // Gói giữ lại mới hơn phản hồi: người kia lưu SAU cú này, bản của họ đã
-      // gồm nó. Mốc tương ứng useLiveSync đã dời rồi; chỉ còn nền và bản chờ.
-      // (Mốc không so được — test — thì cũng coi là mới hơn: PUT có mốc mà
-      // thành công nghĩa là không ai ghi chen TRƯỚC nó.)
-      if (remote && !isOlderStamp(remote.updatedAt, res.updatedAt)) {
-        adoptHeldAfterSave(remote, next);
-      } else if (!isOlderStamp(res.updatedAt, getStamp())) {
-        setStamp(res.updatedAt);
-        adoptBase(next);
-        // Bản chờ mới hơn cú vừa lưu, và server giờ giữ đúng cú đó: nền của
-        // chúng là `next`. Để nền cũ thì gói board:update kế tiếp sẽ đắp lại cả
-        // phần đã lưu (thẻ vừa tạo bị nhân đôi — cùng họ lỗi R3-1).
-        for (const entry of [pending, timerEntry]) if (entry) entry.base = next;
-      }
-      onState({ error: null });
-      settleSave();
-    };
-    const failed = (e) => {
-      const remote = heldRemote;
-      heldRemote = null;
-      const kind = failureKind(e);
-      if (kind === "unknown") {
-        // `stamp`: mốc gửi kèm — cú này chỉ có thể được ghi ngay sau trạng
-        // thái đó (R5-7 a, xem windowCovers). Lần tự gửi lại cùng nội dung,
-        // cùng nền, cùng mốc với cú lỗi ngay trước (R4-5 c) không thêm mục
-        // mới mà thêm mã vào mục đó: mất mạng lâu thì danh sách không dài ra,
-        // và không mục nào bị bỏ — bỏ mục cũ nhất là quên đúng cú có thể đã
-        // được ghi (R15-1, Codex: PUT đầu đã ghi, 20 lần thử lại đều lỗi trước
-        // khi tới server, rồi lưu thêm một thẻ trùng).
-        // So bản THỰC GỬI (sau prepare), không phải bản nháp đầu vào (R15-3,
-        // Codex): prepare có thể xếp lại cây khoá theo kích thước vừa đo, và
-        // khi đó lần gửi lại mang nội dung khác — mã của lần trước (có thể đã
-        // ghi) không được xác nhận thay cho nó. So nội dung chứ không so tham
-        // chiếu: prepare có thể trả object mới mà nội dung y hệt.
-        // Gộp xong thì mục trỏ sang bản vừa gửi (cùng nội dung): bản nháp gác
-        // sắp dựng từ chính `next`, và noteApplied nhận ra nó theo tham chiếu.
-        // Giữ bản cũ thì gói xác nhận PUT đầu không bỏ được bản nháp đó, và
-        // client gửi thêm một PUT thừa (R15-4, Codex).
-        const last = unknown[unknown.length - 1];
-        if (retryOf && last && last.base === base && last.stamp === baseUpdatedAt && (last.board === next || sameContent(last.board, next))) {
-          last.saveIds.push(saveId);
-          last.board = next;
-        } else {
-          unknown = [...unknown, { saveIds: [saveId], board: next, base, sentGuards, stamp: baseUpdatedAt }];
-        }
-      }
-      const applied = remote ? noteApplied(remote) : null;
-      // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
-      // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.
-      if (applied && applied.saveIds.includes(saveId)) {
-        clearGuards();
-        adoptHeldAfterSave(remote, next);
-        settleSave();
-        return;
-      }
-      onState({ error: true });
-      const retry = kind !== "rejected";
-      // Chỉ một cú lỗi CŨ HƠN (cùng nền) đã vào: phần chưa lưu của cú này tính
-      // từ cú đó, không từ nền cũ — tính từ nền cũ là đắp lại cả phần đã ghi.
-      const from = applied && applied.base === base ? applied.board : base;
-      if (remote) adoptHeldAfterFailure(remote, next, from, retry);
-      // Không có bản chờ nào mới hơn để mang phần này đi: gác bản nháp lại
-      // trên đúng nền của nó (R4-2, review vòng 4). Trước đây nó chỉ còn trên
-      // màn hình, và gói board:update kế tiếp thay màn hình bằng bản server.
-      else if (!pending && !timerEntry) stalled = { board: next, base, retry };
-      settleSave();
-      armRetry();
-    };
+    const gen = generation;
     // Phản hồi của thế hệ cũ: bỏ qua hẳn (xem `generation`).
     const current = () => gen === generation;
     let accepted = false;
-    save(next, baseUpdatedAt, saveId)
-      .then((res) => { if (current()) { accepted = true; saved(res); } })
+    save(next, flight.baseUpdatedAt, flight.saveId)
+      .then((res) => { if (current()) { accepted = true; onSaved(flight, res); } })
       .catch((e) => {
         if (!current()) return;
         // Server ĐÃ nhận cú này, lỗi là của code xử lý phản hồi phía máy mình
@@ -712,59 +657,139 @@ export function createSaveQueue({
         // `saving` (lần gửi lại sẽ 409 rồi ghép), nhưng phải để lại dấu vết:
         // trước đây nó trông y như một cú lưu mất mạng.
         if (accepted) console.error("[save-queue] lỗi khi xử lý phản hồi của cú lưu server đã nhận", e);
-        if (e?.code !== "CONFLICT") { failed(e); return; }
-        // Có người lưu chen vào giữa. Bản của họ đi kèm ngay trong lỗi; đắp
-        // những gì mình đã đổi (base → next) lên đó rồi lưu lại. Gói giữ lại
-        // (nếu có) không gồm cú này — nó 409 — nên chỉ dùng nó khi mới hơn.
-        const remote = heldRemote;
-        heldRemote = null;
-        const server = remote && e.board && isOlderStamp(e.board.updatedAt, remote.updatedAt) ? remote : e.board;
-        // Một cú lỗi trước đó (cùng nền) thực ra đã được ghi — chính nó làm
-        // mốc đổi và cú này 409: delta tính từ cú đó, không từ nền cũ (R5-1).
-        const applied = server ? noteApplied(server) : null;
-        // Sau noteApplied: xem rebaseQueued.
-        const scan = server ? takenScan(server, [next]) : null;
-        const from = applied && applied.base === base ? applied.board : base;
-        const rebased = server ? doRebase(server, from, next) : null;
-        if (!rebased || tries >= maxTries) {
-          // Ghép ra board không lành lặn (id trùng, dây mất đầu), hoặc đã thử
-          // quá số lần vì ai đó lưu liên tục. KHÔNG ghi đè (R3-5): gác bản nháp
-          // lại, báo lỗi, và thử lại khi biết bản server kế tiếp hoặc khi người
-          // dùng thao tác tiếp. Không mất gì của mình, không xoá gì của ai.
-          if (rebased) {
-            // Ghép được, chỉ hết lượt: gác bản ĐÃ ghép, nền là bản server, để
-            // màn hình thấy luôn thay đổi của người kia.
-            const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
-            stalled = { board: rebased.board, base: server };
-            setStamp(server.updatedAt);
-            adoptBase(server);
-            if (latest) adoptPlanned(takenFinish(scan, merge(latest.board, latest.plan), [rebased.plan, latest.plan]), latest.plan);
-            else adoptPlanned(takenFinish(scan, merge(rebased.board, rebased.plan), [rebased.plan]), rebased.plan);
-          } else {
-            // Ghép hỏng: giữ nguyên bản nháp trên nền cũ. Mốc lùi về đúng mốc
-            // của nền đó (gói giữ lại, nếu có, đã bị bỏ), để cú PUT sau 409 và
-            // ghép từ đúng nền thay vì lọt qua với một board thiếu dữ liệu mới.
-            stalled = { board: next, base: from };
-            setStamp(baseUpdatedAt);
-          }
-          onState({ error: true });
-          settleSave();
-          return;
-        }
-        // Giữ nguyên đúng cái thẻ đang gõ dở — cùng luật với lúc áp một
-        // board:update, nên không có hai cách trộn khác nhau để lệch nhau.
-        const merged = merge(rebased.board, rebased.plan);
-        // Các bản chờ được dựng TRƯỚC khi ghép: đắp lại chúng lên bản server,
-        // với cùng bản đồ đổi id mà cú sắp gửi lại dùng (R4-1).
+        if (e?.code !== "CONFLICT") onFailed(flight, e);
+        else onConflict(flight, e);
+      });
+  }
+
+  function onSaved({ next, sentGuards }, res) {
+    const remote = takeHeld();
+    retryRound = 0;
+    // PUT có mốc mà thành công: không cú lỗi nào trước nó đã được ghi (nếu
+    // có, mốc đã đổi và cú này phải 409). Nền sắp dời sang `next`.
+    unknown = [];
+    clearSentGuards(sentGuards);
+    // Gói giữ lại mới hơn phản hồi: người kia lưu SAU cú này, bản của họ đã
+    // gồm nó. Mốc tương ứng useLiveSync đã dời rồi; chỉ còn nền và bản chờ.
+    // (Mốc không so được — test — thì cũng coi là mới hơn: PUT có mốc mà
+    // thành công nghĩa là không ai ghi chen TRƯỚC nó.)
+    if (remote && !isOlderStamp(remote.updatedAt, res.updatedAt)) {
+      adoptHeldAfterSave(remote, next);
+    } else if (!isOlderStamp(res.updatedAt, getStamp())) {
+      setStamp(res.updatedAt);
+      adoptBase(next);
+      // Bản chờ mới hơn cú vừa lưu, và server giờ giữ đúng cú đó: nền của
+      // chúng là `next`. Để nền cũ thì gói board:update kế tiếp sẽ đắp lại cả
+      // phần đã lưu (thẻ vừa tạo bị nhân đôi — cùng họ lỗi R3-1).
+      for (const entry of [pending, timerEntry]) if (entry) entry.base = next;
+    }
+    onState({ error: null });
+    settleSave();
+  }
+
+  // `stamp`: mốc gửi kèm — cú này chỉ có thể được ghi ngay sau trạng
+  // thái đó (R5-7 a, xem windowCovers). Lần tự gửi lại cùng nội dung,
+  // cùng nền, cùng mốc với cú lỗi ngay trước (R4-5 c) không thêm mục
+  // mới mà thêm mã vào mục đó: mất mạng lâu thì danh sách không dài ra,
+  // và không mục nào bị bỏ — bỏ mục cũ nhất là quên đúng cú có thể đã
+  // được ghi (R15-1, Codex: PUT đầu đã ghi, 20 lần thử lại đều lỗi trước
+  // khi tới server, rồi lưu thêm một thẻ trùng).
+  // So bản THỰC GỬI (sau prepare), không phải bản nháp đầu vào (R15-3,
+  // Codex): prepare có thể xếp lại cây khoá theo kích thước vừa đo, và
+  // khi đó lần gửi lại mang nội dung khác — mã của lần trước (có thể đã
+  // ghi) không được xác nhận thay cho nó. So nội dung chứ không so tham
+  // chiếu: prepare có thể trả object mới mà nội dung y hệt.
+  // Gộp xong thì mục trỏ sang bản vừa gửi (cùng nội dung): bản nháp gác
+  // sắp dựng từ chính `next`, và noteApplied nhận ra nó theo tham chiếu.
+  // Giữ bản cũ thì gói xác nhận PUT đầu không bỏ được bản nháp đó, và
+  // client gửi thêm một PUT thừa (R15-4, Codex).
+  function noteUnknown({ next, base, baseUpdatedAt, saveId, retryOf, sentGuards }) {
+    const last = unknown[unknown.length - 1];
+    if (retryOf && last && last.base === base && last.stamp === baseUpdatedAt && (last.board === next || sameContent(last.board, next))) {
+      last.saveIds.push(saveId);
+      last.board = next;
+    } else {
+      unknown = [...unknown, { saveIds: [saveId], board: next, base, sentGuards, stamp: baseUpdatedAt }];
+    }
+  }
+
+  function onFailed(flight, e) {
+    const { next, base, saveId, sentGuards } = flight;
+    const remote = takeHeld();
+    const kind = failureKind(e);
+    if (kind === "unknown") noteUnknown(flight);
+    const applied = remote ? noteApplied(remote) : null;
+    // Gói giữ lại về SAU khi server đã ghi chính cú này (người kia lưu sau
+    // mình): cú này đã vào, chỉ có phản hồi là mất. Xử như PUT thành công.
+    if (applied && applied.saveIds.includes(saveId)) {
+      clearSentGuards(sentGuards);
+      adoptHeldAfterSave(remote, next);
+      settleSave();
+      return;
+    }
+    onState({ error: true });
+    const retry = kind !== "rejected";
+    // Chỉ một cú lỗi CŨ HƠN (cùng nền) đã vào: phần chưa lưu của cú này tính
+    // từ cú đó, không từ nền cũ — tính từ nền cũ là đắp lại cả phần đã ghi.
+    const from = applied && applied.base === base ? applied.board : base;
+    if (remote) adoptHeldAfterFailure(remote, next, from, retry);
+    // Không có bản chờ nào mới hơn để mang phần này đi: gác bản nháp lại
+    // trên đúng nền của nó (R4-2, review vòng 4). Trước đây nó chỉ còn trên
+    // màn hình, và gói board:update kế tiếp thay màn hình bằng bản server.
+    else if (!pending && !timerEntry) stalled = { board: next, base, retry };
+    settleSave();
+    armRetry();
+  }
+
+  // Có người lưu chen vào giữa. Bản của họ đi kèm ngay trong lỗi; đắp
+  // những gì mình đã đổi (base → next) lên đó rồi lưu lại. Gói giữ lại
+  // (nếu có) không gồm cú này — nó 409 — nên chỉ dùng nó khi mới hơn.
+  function onConflict({ next, tries, sentGuards, base, baseUpdatedAt }, e) {
+    const remote = takeHeld();
+    const server = remote && e.board && isOlderStamp(e.board.updatedAt, remote.updatedAt) ? remote : e.board;
+    // Một cú lỗi trước đó (cùng nền) thực ra đã được ghi — chính nó làm
+    // mốc đổi và cú này 409: delta tính từ cú đó, không từ nền cũ (R5-1).
+    const applied = server ? noteApplied(server) : null;
+    // Sau noteApplied: xem rebaseQueued.
+    const scan = server ? takenScan(server, [next]) : null;
+    const from = applied && applied.base === base ? applied.board : base;
+    const rebased = server ? doRebase(server, from, next) : null;
+    if (!rebased || tries >= maxTries) {
+      // Ghép ra board không lành lặn (id trùng, dây mất đầu), hoặc đã thử
+      // quá số lần vì ai đó lưu liên tục. KHÔNG ghi đè (R3-5): gác bản nháp
+      // lại, báo lỗi, và thử lại khi biết bản server kế tiếp hoặc khi người
+      // dùng thao tác tiếp. Không mất gì của mình, không xoá gì của ai.
+      if (rebased) {
+        // Ghép được, chỉ hết lượt: gác bản ĐÃ ghép, nền là bản server, để
+        // màn hình thấy luôn thay đổi của người kia.
         const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
+        stalled = { board: rebased.board, base: server };
         setStamp(server.updatedAt);
         adoptBase(server);
-        // Màn hình hiện bản MỚI NHẤT: bản ghép cộng những gì người dùng làm
-        // trong lúc chờ, chứ không lùi về bản ghép của riêng cú đang bay.
-        if (latest) adoptPlanned(takenFinish(scan, merge(latest.board, latest.plan), [rebased.plan, latest.plan]), latest.plan);
-        else adoptPlanned(takenFinish(scan, merged, [rebased.plan]), rebased.plan);
-        send(prepare(merged), tries + 1, sentGuards);
-      });
+        adoptRebased(scan, rebased, latest);
+      } else {
+        // Ghép hỏng: giữ nguyên bản nháp trên nền cũ. Mốc lùi về đúng mốc
+        // của nền đó (gói giữ lại, nếu có, đã bị bỏ), để cú PUT sau 409 và
+        // ghép từ đúng nền thay vì lọt qua với một board thiếu dữ liệu mới.
+        stalled = { board: next, base: from };
+        setStamp(baseUpdatedAt);
+      }
+      onState({ error: true });
+      settleSave();
+      return;
+    }
+    // Giữ nguyên đúng cái thẻ đang gõ dở — cùng luật với lúc áp một
+    // board:update, nên không có hai cách trộn khác nhau để lệch nhau.
+    const merged = merge(rebased.board, rebased.plan);
+    // Các bản chờ được dựng TRƯỚC khi ghép: đắp lại chúng lên bản server,
+    // với cùng bản đồ đổi id mà cú sắp gửi lại dùng (R4-1).
+    const latest = requeueOnto(server, reservePlan(rebased.plan, rebased.board, server));
+    setStamp(server.updatedAt);
+    adoptBase(server);
+    // Màn hình hiện bản MỚI NHẤT: bản ghép cộng những gì người dùng làm
+    // trong lúc chờ, chứ không lùi về bản ghép của riêng cú đang bay.
+    adoptRebased(scan, rebased, latest, merged);
+    send(prepare(merged), tries + 1, sentGuards);
   }
 
   // Hẹn gửi lại bản nháp gác lại sau lỗi không phải 409 (xem `retryTimer`).

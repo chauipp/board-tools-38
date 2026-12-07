@@ -3,6 +3,7 @@ import { createMoveSession } from "./move-session.js";
 import { edgeKey } from "./tree-layout.js";
 import { rafThrottle } from "./raf-throttle.js";
 import { startDrag } from "./drag-session.js";
+import { startResizeDrag } from "./resize-drag.js";
 import { toggleId } from "./selection.js";
 import { MIN_GROUP_W, EMPTY_ARRAY, EMPTY_SET, MIN_GROUP_H } from "./board-constants.js";
 import { edgesWithoutEndpoints } from "./board-items.js";
@@ -171,37 +172,14 @@ export function useGroupInteractions({
     const group = board.groups.find((g) => g.id === groupId);
     if (!group || group.locked) return;
     e.preventDefault();
-    const startX = e.clientX, startY = e.clientY;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
-    const startW = group.w, startH = group.h;
-    const MIN_W = MIN_GROUP_W, MIN_H = MIN_GROUP_H;
-    let latest = board;
-    let moved = false;
-
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      const dy = (ev.clientY - startY) / scale;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-      const w = Math.max(MIN_W, Math.round(startW + dx));
-      const h = Math.max(MIN_H, Math.round(startH + dy));
-      setBoard((prev) => {
-        const next = {
-          ...prev,
-          groups: prev.groups.map((g) => (g.id === group.id ? { ...g, w, h } : g))
-        };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ groups: [{ id: group.id, x: group.x, y: group.y, w, h }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({ groups: latest.groups.filter((g) => g.id === group.id) });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "groups", item: group,
+      resize: (dx, dy) => ({
+        w: Math.max(MIN_GROUP_W, Math.round(group.w + dx)),
+        h: Math.max(MIN_GROUP_H, Math.round(group.h + dy))
+      }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   function saveGroupTitle(groupId, title) {

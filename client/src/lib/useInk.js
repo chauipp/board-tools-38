@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { rafThrottle } from "./raf-throttle.js";
+import { startDrag } from "./drag-session.js";
 import { resetInk, startInkSession, toCanvas } from "./ink-session.js";
 
 // Cử chỉ vẽ: bút, hình khối, cục gôm, và các cử chỉ giữ tay. Hook này giữ state
@@ -124,13 +125,7 @@ export function useInk({
     }
 
     function cleanup() {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerCancel);
-      if (captured) {
-        try { if (captured.hasPointerCapture?.(pointerId)) captured.releasePointerCapture(pointerId); } catch { /* đã nhả */ }
-        captured = null;
-      }
+      stopDrag();
       if (session.onShiftKey) {
         window.removeEventListener("keydown", session.onShiftKey);
         window.removeEventListener("keyup", session.onShiftKey);
@@ -151,34 +146,27 @@ export function useInk({
       session.finish();
     }
 
-    // Chỉ theo ĐÚNG con trỏ đã bấm: ngón tay thứ hai chạm xuống giữa nét không
-    // bơm điểm vào nét, cũng không kết thúc nó. Sự kiện chuột không có
-    // pointerId (lối cũ) thì không lọc. Bút/ngón tay được bắt con trỏ vào lớp
-    // .ink-capture; chuột thì không cần — xem ghi chú đầu lib/drag-session.js.
-    const pointerId = e.pointerId ?? null;
-    const ours = (ev) => pointerId == null || ev.pointerId == null || ev.pointerId === pointerId;
-    function onPointerMove(ev) { if (ours(ev)) onMove(ev); }
-    function onPointerUp(ev) { if (ours(ev)) finish(); }
     // Hệ điều hành lấy mất con trỏ (cử chỉ hệ thống, bút rời vùng cảm ứng…):
     // giống hệt mất focus giữa nét — bỏ nét, không lưu nửa vời.
-    function onPointerCancel(ev) {
-      if (!ours(ev)) return;
+    function onPointerCancel() {
       abortRef.current?.();
       // Lưới an toàn: abort chỉ dọn khi còn lượt đang chạy (activeRef).
       if (cleanupRef.current === cleanup) cleanup();
     }
-    let captured = null;
-    if (pointerId != null && e.pointerType && e.pointerType !== "mouse") {
-      const el = e.currentTarget || e.target;
-      try {
-        if (el?.setPointerCapture) { el.setPointerCapture(pointerId); captured = el; }
-      } catch { /* con trỏ đã nhả trước khi kịp bắt */ }
-    }
 
     cleanupRef.current = cleanup;
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
+    // Gắn/gỡ listener trên window, chỉ theo ĐÚNG con trỏ đã bấm (ngón tay thứ
+    // hai chạm xuống giữa nét không bơm điểm, cũng không kết thúc nét), bắt
+    // con trỏ cho bút/ngón tay vào lớp .ink-capture: lib/drag-session.js
+    // (CQ-38, trước đây chép lại ở đây). Không gộp theo khung hình: nét cần đủ
+    // mọi điểm. Không khai onCancel, nên pointercancel tới onEnd với
+    // ev.type === "pointercancel". Gọi stopDrag() khi lượt đã xong thì không
+    // làm gì.
+    const stopDrag = startDrag(e, {
+      onMove,
+      throttle: false,
+      onEnd: (ev) => { if (ev?.type === "pointercancel") onPointerCancel(); else finish(); }
+    });
     // Chỉ hình khối mới nghe Shift: bút và cục gôm không có ràng buộc nào để ép.
     if (session.onShiftKey) {
       window.addEventListener("keydown", session.onShiftKey);
