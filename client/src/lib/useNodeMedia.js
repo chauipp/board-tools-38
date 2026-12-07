@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { startDrag } from "./drag-session.js";
+import { startResizeDrag } from "./resize-drag.js";
 import { CARD_W } from "./board-constants.js";
 import { screenToCanvas } from "./board-geometry.js";
 import { newNode } from "./board-items.js";
@@ -177,42 +177,23 @@ export function useNodeMedia({
   }
 
   // Kéo góc ảnh đổi bề rộng thẻ (node.w); chiều cao ảnh theo tỉ lệ. Cùng
-  // pattern với handleGroupResizeMouseDown: live update, 1 history entry lúc thả.
+  // khung kéo với khung và PDF (startResizeDrag): live update, 1 history entry lúc thả.
   function handleImageResizeMouseDown(e, nodeId) {
     const node = board.nodes.find((n) => n.id === nodeId);
     if (e.button !== 0 || !node || node.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    const startX = e.clientX;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
     const startW = node.w || CARD_W;
     // Không có trần: kéo to tới đâu cũng được. Trần 560px cũ vô nghĩa từ khi ảnh
     // giữ nguyên độ phân giải gốc — ảnh 3000px vẫn nét ở 2000px, chặn ở 560 chỉ
     // là vứt đi phần dữ liệu đã lưu. MIN_W giữ lại để thẻ không co về 0 rồi mất
     // luôn chỗ để bấm vào.
     const MIN_W = 140;
-    let latest = board;
-    let moved = false;
-
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      if (Math.abs(dx) > 0.5) moved = true;
-      const w = Math.max(MIN_W, Math.round(startW + dx));
-      setBoard((prev) => {
-        const next = { ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, w } : n)) };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ nodes: [{ id: node.id, x: node.x, y: node.y, w }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({ nodes: latest.nodes.filter((n) => n.id === node.id) });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "nodes", item: node, axes: "x",
+      resize: (dx) => ({ w: Math.max(MIN_W, Math.round(startW + dx)) }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   // Khung PDF cần kéo cả hai chiều: chiều rộng quyết định cỡ trang, chiều cao
@@ -223,36 +204,17 @@ export function useNodeMedia({
     if (e.button !== 0 || !node?.pdf || node.locked) return;
     e.preventDefault();
     e.stopPropagation();
-    const startX = e.clientX, startY = e.clientY;
-    const scale = view.scale;
-    const boardBeforeDrag = board;
     const startW = node.w || 420, startH = node.pdfH || 500;
-    let latest = board;
-    let moved = false;
-    const onMove = (ev) => {
-      const dx = (ev.clientX - startX) / scale;
-      const dy = (ev.clientY - startY) / scale;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
-      const w = Math.max(260, Math.round(startW + dx));
-      const pdfH = Math.max(220, Math.round(startH + dy));
-      setBoard((prev) => {
-        const next = { ...prev, nodes: prev.nodes.map((n) => (n.id === nodeId ? { ...n, w, pdfH } : n)) };
-        latest = next;
-        return next;
-      });
-      if (moved) publishGeom({ nodes: [{ id: node.id, x: node.x, y: node.y, w, h: pdfH }] });
-    };
-    function onUp() {
-      if (!moved) return;
-      recordHistory(boardBeforeDrag);
-      finishGeom({
-        nodes: latest.nodes
-          .filter((n) => n.id === node.id)
-          .map((n) => ({ ...n, h: n.pdfH }))
-      });
-      saveNow(latest);
-    }
-    startDrag(e, { onMove, onEnd: onUp });
+    startResizeDrag(e, {
+      board, scale: view.scale, collection: "nodes", item: node,
+      resize: (dx, dy) => ({
+        w: Math.max(260, Math.round(startW + dx)),
+        pdfH: Math.max(220, Math.round(startH + dy))
+      }),
+      // Kênh geom đọc chiều cao ở `h`; thẻ PDF lưu nó ở `pdfH`.
+      toGeom: ({ w, pdfH }) => ({ w, h: pdfH }),
+      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    });
   }
 
   function removeNodeImage(id) {

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { normalizeGameDesignFlow } from "../../lib/game-design.js";
-import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
-import { mergeEditedKeys } from "../../lib/game-design-form.js";
+import { useDraftPanel } from "../../lib/useDraftPanel.js";
 import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_FLOW_LIMITS } from "../../../../shared/game-design-limits.js";
 import { newId } from "../../lib/new-id.js";
@@ -55,33 +54,14 @@ function FlowSection({ title, kind, items, fields, nodes, canEdit, collapsed, on
 
 export default function GameDesignFlowPanel({ flow, nodes = [], canEdit, onSave, onClose, outsideRef }) {
   const { t } = useLingui();
-  const [localFlow, setLocalFlow] = useState(() => normalizeGameDesignFlow(flow, nodes));
-  const [dirty, setDirty] = useState(false);
   const [collapsed, setCollapsed] = useState({ loop: false, progression: false });
-  const panelRef = useRef(null);
   const normalizedNodes = Array.isArray(nodes) ? nodes : [];
-
-  // Đang sửa dở thì không nạp lại: `flow`/`nodes` đổi sau mỗi lần board đổi,
-  // kể cả gói board:update của người khác, nạp lại là mất phần đang sửa (R21-5).
-  // Lưu chỉ ghi phần mình đã sửa so với bản nạp (loadedRef), phần còn lại lấy
-  // từ bản hiện hành — lib/game-design-form.js.
-  const dirtyRef = useRef(false);
-  dirtyRef.current = dirty;
-  const loadedRef = useRef(flow);
-  useEffect(() => {
-    if (dirtyRef.current) return;
-    loadedRef.current = flow;
-    setLocalFlow(normalizeGameDesignFlow(flow, Array.isArray(nodes) ? nodes : []));
-    setDirty(false);
-  }, [flow, nodes]);
-  const change = (patch) => { setLocalFlow((current) => ({ ...current, ...patch })); setDirty(true); };
-  const save = () => {
-    const norm = (value) => normalizeGameDesignFlow(value, normalizedNodes);
-    onSave(mergeEditedKeys({ mine: norm(localFlow), loaded: norm(loadedRef.current), current: norm(flow) }));
-    setDirty(false);
-  };
-  const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };
-  useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
+  // Nạp lại khi `flow`/`nodes` đổi (trừ lúc đang sửa dở, R21-5), lưu ghép
+  // khoá và bấm-ra-ngoài-thì-lưu: lib/useDraftPanel.js.
+  const { draft: localFlow, patch: change, save, panelRef } = useDraftPanel({
+    value: flow, nodes, normalize: (value) => normalizeGameDesignFlow(value, normalizedNodes),
+    canEdit, onSave, onClose, outsideRef
+  });
 
   return <div className="gd-flow-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head"><div><span className="gd-kicker"><Trans>Game structure</Trans></span><h2><Trans>Game flow</Trans></h2></div><button className="btn ghost icon" type="button" onClick={onClose} aria-label={t`Đóng Game flow`}>×</button></div>

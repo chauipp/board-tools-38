@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { normalizeGameDesignBrief } from "../../lib/game-design.js";
-import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
-import { mergeEditedKeys } from "../../lib/game-design-form.js";
+import { useDraftPanel } from "../../lib/useDraftPanel.js";
 import { DropWarning } from "./sections/ListEditor.jsx";
 import { GAME_DESIGN_BRIEF_LIMITS } from "../../../../shared/game-design-limits.js";
 import { newId } from "../../lib/new-id.js";
@@ -13,32 +11,12 @@ function newStage() {
 
 export default function GameDesignBriefPanel({ brief, canEdit, onSave, onClose, outsideRef }) {
   const { t } = useLingui();
-  const [localBrief, setLocalBrief] = useState(() => normalizeGameDesignBrief(brief));
-  const [dirty, setDirty] = useState(false);
-  const panelRef = useRef(null);
-
-  // Đang sửa dở thì không nạp lại (U-4, cùng mẫu R21-5): `brief` là object mới
-  // sau mỗi lần board đổi, kể cả gói board:update của người khác. Lưu chỉ ghi
-  // khoá mình đã sửa so với bản nạp, khoá còn lại lấy từ bản hiện hành.
-  const dirtyRef = useRef(false);
-  dirtyRef.current = dirty;
-  const loadedRef = useRef(brief);
-  useEffect(() => {
-    if (dirtyRef.current) return;
-    loadedRef.current = brief;
-    setLocalBrief(normalizeGameDesignBrief(brief));
-    setDirty(false);
-  }, [brief]);
-  const change = (patch) => { setLocalBrief((current) => ({ ...current, ...patch })); setDirty(true); };
-  const save = () => {
-    const norm = normalizeGameDesignBrief;
-    onSave(mergeEditedKeys({ mine: norm(localBrief), loaded: norm(loadedRef.current), current: norm(brief) }));
-    setDirty(false);
-  };
+  // Nạp lại, lưu ghép khoá và bấm-ra-ngoài-thì-lưu: lib/useDraftPanel.js.
+  const { draft: localBrief, patch: change, save, panelRef } = useDraftPanel({
+    value: brief, normalize: normalizeGameDesignBrief, canEdit, onSave, onClose, outsideRef
+  });
   // Trần của server (U-1): vượt là cả board không lưu được.
   const { text: textMax, stageText: stageMax, stages: stagesMax } = GAME_DESIGN_BRIEF_LIMITS;
-  const closeFromOutside = () => { if (dirty && canEdit) save(); onClose(); };
-  useCloseOnOutside(outsideRef || panelRef, closeFromOutside);
 
   return <div className="gd-brief-panel" ref={panelRef} onPointerDown={(event) => event.stopPropagation()}>
     <div className="gd-panel-head">

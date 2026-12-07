@@ -4,12 +4,13 @@ import {
   checkQuotas,
   levelFor,
   shouldNotify,
-  collectPdfFileIds,
+  collectBoardFileIds,
   planRefSync,
   pickSweepable,
   planReconcile,
   formatBytes
 } from "./pdf-quota.js";
+import { BoardFile } from "./models.js";
 
 const GB = 1_000_000_000;
 const HOUR = 3_600_000;
@@ -84,7 +85,7 @@ test("chưa có sổ mức thì coi như đang ok", () => {
 });
 
 test("gom fileId từ nodes, bỏ qua thẻ không phải PDF", () => {
-  const ids = collectPdfFileIds([
+  const ids = collectBoardFileIds([
     { id: 1, title: "thẻ chữ" },
     { id: 2, pdf: { fileId: "a.pdf", size: 10 } },
     { id: 3, img: "data:image/png;base64,xxx" },
@@ -96,11 +97,11 @@ test("gom fileId từ nodes, bỏ qua thẻ không phải PDF", () => {
 // nodes[] tới từ body request, nên hình dạng nào cũng có thể tới. Đoán sai theo
 // hướng "còn dùng" chỉ tốn dung lượng; đoán sai hướng kia là xoá PDF của người ta.
 test("nodes[] méo mó không làm sập việc gom fileId", () => {
-  assert.equal(collectPdfFileIds(undefined).size, 0);
-  assert.equal(collectPdfFileIds(null).size, 0);
-  assert.equal(collectPdfFileIds("không phải mảng").size, 0);
-  assert.equal(collectPdfFileIds([null, undefined, {}, { pdf: null }]).size, 0);
-  assert.equal(collectPdfFileIds([{ pdf: { fileId: "" } }, { pdf: { fileId: 42 } }]).size, 0);
+  assert.equal(collectBoardFileIds(undefined).size, 0);
+  assert.equal(collectBoardFileIds(null).size, 0);
+  assert.equal(collectBoardFileIds("không phải mảng").size, 0);
+  assert.equal(collectBoardFileIds([null, undefined, {}, { pdf: null }]).size, 0);
+  assert.equal(collectBoardFileIds([{ pdf: { fileId: "" } }, { pdf: { fileId: 42 } }]).size, 0);
 });
 
 test("thẻ bị xoá thì file thành mồ côi, thẻ quay lại thì file hồi sinh", () => {
@@ -199,4 +200,11 @@ test("đổi đơn vị dung lượng theo cỡ, GB thập phân như cách Clou
   assert.equal(formatBytes(2_500_000), "2.5 MB");
   assert.equal(formatBytes(8 * GB), "8.00 GB");
   assert.equal(formatBytes(7.53 * GB), "7.53 GB");
+});
+
+// CQ-41 đổi tên biến PdfFile → BoardFile. Tên model Mongoose phải giữ nguyên:
+// collection suy ra từ nó, đổi là sổ hạn mức và dọn rác đọc sang collection rỗng.
+test("sổ file vẫn ở collection pdffiles sau khi đổi tên", () => {
+  assert.equal(BoardFile.modelName, "PdfFile");
+  assert.equal(BoardFile.collection.collectionName, "pdffiles");
 });

@@ -278,12 +278,7 @@ export function useDrawingSelection({
       // hai loại vật thể, hai kênh, cùng một cú kéo. Trước đây cú kéo này không
       // phát gì cả, kể cả thẻ.
       inkLive.pushMove(movingPayload(latest, ids));
-      if (startNodes.size || startGroups.size) {
-        publishGeom({
-          nodes: latest.nodes.filter((n) => startNodes.has(n.id)),
-          groups: latest.groups.filter((g) => startGroups.has(g.id))
-        });
-      }
+      sendGeom(publishGeom, latest, startNodes, startGroups);
     };
 
     function onUp(ev) {
@@ -294,12 +289,7 @@ export function useDrawingSelection({
       // và bỏ mất vùng chọn của họ ở đó là vô cớ.
       if (!moved) { inkLive.cancelMove(); if (ev?.type === "pointerup") onClickNoDrag?.(); return; }
       inkLive.endMove(movingPayload(latest, ids));
-      if (startNodes.size || startGroups.size) {
-        finishGeom({
-          nodes: latest.nodes.filter((n) => startNodes.has(n.id)),
-          groups: latest.groups.filter((g) => startGroups.has(g.id))
-        });
-      }
+      sendGeom(finishGeom, latest, startNodes, startGroups);
       recordHistory(base);
       saveNow(latest);
     }
@@ -430,23 +420,13 @@ export function useDrawingSelection({
       // Co giãn đổi cả pts lẫn cỡ chữ, và thẻ/khung trong cụm cũng co theo —
       // nên cú này phải phát trên CẢ HAI kênh.
       inkLive.pushMove(movingPayload(latest, sel.drawingIds));
-      if (sel.nodeIds.size || sel.groupIds.size) {
-        publishGeom({
-          nodes: latest.nodes.filter((n) => sel.nodeIds.has(n.id)),
-          groups: latest.groups.filter((g) => sel.groupIds.has(g.id))
-        });
-      }
+      sendGeom(publishGeom, latest, sel.nodeIds, sel.groupIds);
     };
 
     function onUp() {
       if (!moved) { inkLive.cancelMove(); return; }
       inkLive.endMove(movingPayload(latest, sel.drawingIds));
-      if (sel.nodeIds.size || sel.groupIds.size) {
-        finishGeom({
-          nodes: latest.nodes.filter((n) => sel.nodeIds.has(n.id)),
-          groups: latest.groups.filter((g) => sel.groupIds.has(g.id))
-        });
-      }
+      sendGeom(finishGeom, latest, sel.nodeIds, sel.groupIds);
       recordHistory(base);
       saveNow(latest);
     }
@@ -509,4 +489,14 @@ export function useDrawingSelection({
     ink, canGrabShapeHandles, commitStroke, commitErase, swapPenEraser, pickDrawingWhileDrawing, setDrawingsDashed, toggleDrawingDash, dashTargetAt, handleDrawingMouseDown, startDrawingDrag, startSelectionDrag, handleShapeHandleMouseDown, handleSelectionResizeMouseDown, shapeHandleAt, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown,
     bind: (d) => { depsRef.current = d; }
   };
+}
+
+// Thẻ/khung bị kéo theo cụm nét đi qua kênh geom (CQ-37: trước đây bốn bản
+// chép). Cụm chỉ có nét thì không phát gì.
+function sendGeom(send, board, nodeIds, groupIds) {
+  if (!nodeIds.size && !groupIds.size) return;
+  send({
+    nodes: board.nodes.filter((n) => nodeIds.has(n.id)),
+    groups: board.groups.filter((g) => groupIds.has(g.id))
+  });
 }

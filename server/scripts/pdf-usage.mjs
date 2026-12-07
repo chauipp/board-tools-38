@@ -8,7 +8,7 @@
 // nếu muốn xem kho thật thay vì thư mục uploads/pdf local).
 import "../config.js";
 import mongoose from "mongoose";
-import { PdfFile } from "../models.js";
+import { BoardFile } from "../models.js";
 import {
   QUOTA,
   usageReport,
@@ -53,7 +53,7 @@ try {
     );
     // Danh sách file đang chờ dọn — xem trước để biết mình sắp mất gì, nhất là
     // lần đầu chạy trên dữ liệu cũ.
-    const waiting = await PdfFile.find({ orphanedAt: { $ne: null } })
+    const waiting = await BoardFile.find({ orphanedAt: { $ne: null } })
       .select("fileId name size boardId orphanedAt")
       .sort({ orphanedAt: 1 })
       .limit(50)

@@ -68,13 +68,13 @@ export class InlineImageError extends Error {
 
 // Nạp lười: test của hàm thuần không phải dựng Mongo/R2.
 async function defaultDeps() {
-  const [{ PdfFile }, storage, quota] = await Promise.all([
+  const [{ BoardFile }, storage, quota] = await Promise.all([
     import("./models.js"),
-    import("./pdf-storage.js"),
+    import("./file-storage.js"),
     import("./pdf-quota.js")
   ]);
   return {
-    findLedger: (fileId) => PdfFile.findOne({ fileId }).select("fileId orphanedAt").lean(),
+    findLedger: (fileId) => BoardFile.findOne({ fileId }).select("fileId orphanedAt").lean(),
     recordUpload: quota.recordUpload,
     forgetUpload: quota.forgetUpload,
     storeBuffer: storage.storeBuffer,

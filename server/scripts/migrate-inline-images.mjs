@@ -17,7 +17,7 @@ import mongoose from "mongoose";
 import { Board } from "../models.js";
 import { migrateBoardInlineImages } from "../inline-images.js";
 import { formatBytes } from "../pdf-quota.js";
-import { isR2Enabled } from "../pdf-storage.js";
+import { isR2Enabled } from "../file-storage.js";
 
 const go = process.argv.includes("--go");
 

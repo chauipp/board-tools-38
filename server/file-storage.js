@@ -34,10 +34,10 @@ const r2 = present.length === r2Vars.length
   : null;
 
 export const isR2Enabled = Boolean(r2);
-export const PDF_DIR = localDir;
+export const FILE_DIR = localDir;
 
 // Ảnh thẻ dùng chung kho này với PDF (cùng prefix `pdf/`, cùng thư mục local,
-// cùng sổ PdfFile) để hạn mức, dọn rác và script đối chiếu không phải nhân đôi.
+// cùng sổ BoardFile) để hạn mức, dọn rác và script đối chiếu không phải nhân đôi.
 // Tên prefix giữ nguyên vì đổi là phải chuyển mọi key đang có trên R2.
 function keyFor(fileId) {
   return `pdf/${fileId}`;
@@ -48,7 +48,7 @@ export function contentTypeFor(fileId) {
   return FILE_EXT_MIME[ext] || PDF_MIME;
 }
 
-export async function storePdf(fileId, temporaryPath) {
+export async function storeFile(fileId, temporaryPath) {
   if (!r2) return;
   const body = await fs.promises.readFile(temporaryPath);
   await r2.send(new PutObjectCommand({
@@ -79,7 +79,7 @@ export async function storeBuffer(fileId, buffer) {
 
 // Xoá bytes đi hẳn. Không tìm thấy file cũng coi là thành công: nơi gọi là bộ
 // dọn rác, và "đã không còn" đúng là kết quả nó muốn.
-export async function deletePdf(fileId) {
+export async function deleteStoredFile(fileId) {
   if (!r2) {
     await fs.promises.unlink(path.join(localDir, fileId)).catch((e) => {
       if (e.code !== "ENOENT") throw e;
@@ -92,7 +92,7 @@ export async function deletePdf(fileId) {
 // Đọc thẳng từ kho: file nào đang thật sự chiếm dung lượng, mỗi file bao nhiêu
 // bytes. Dùng để đối chiếu với sổ sách trong Mongo — sổ có thể lệch nếu một cú
 // upload chết giữa đường, và con số Cloudflare tính tiền là con số ở đây.
-export async function listStoredPdfs() {
+export async function listStoredFiles() {
   if (!r2) {
     const names = await fs.promises.readdir(localDir).catch(() => []);
     const out = [];
@@ -138,7 +138,7 @@ function setFileHeaders(fileId, res) {
   }
 }
 
-export async function sendPdf(fileId, res) {
+export async function sendStoredFile(fileId, res) {
   if (!r2) {
     const file = path.join(localDir, fileId);
     if (!fs.existsSync(file)) return false;

@@ -12,7 +12,7 @@ import { Board, BoardSnapshot, WorkspaceState } from "./models.js";
 //
 // Cứu một board xoá nhầm trong thời gian chờ (làm tay trên DB): chèn lại
 // document Board, rồi đặt `orphanedAt: null` cho snapshot của nó (BoardSnapshot)
-// và file của nó (PdfFile).
+// và file của nó (BoardFile).
 const MODELS = { Board, BoardSnapshot, WorkspaceState };
 
 // Gọi ngay sau khi xoá document Board.

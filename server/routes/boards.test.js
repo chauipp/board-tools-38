@@ -2,7 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
-import { Board, BoardSnapshot, PdfFile, WorkspaceState } from "../models.js";
+import { Board, BoardSnapshot, BoardFile, WorkspaceState } from "../models.js";
 import boardFilesRouter from "./board-files.js";
 import boardsRouter from "./boards.js";
 import boardSnapshotsRouter from "./board-snapshots.js";
@@ -19,7 +19,7 @@ const originals = {
 const otherOriginals = [
   [BoardSnapshot, { updateMany: BoardSnapshot.updateMany }],
   [WorkspaceState, { deleteMany: WorkspaceState.deleteMany }],
-  [PdfFile, { updateMany: PdfFile.updateMany }]
+  [BoardFile, { updateMany: BoardFile.updateMany }]
 ];
 after(() => {
   Object.assign(Board, originals);
@@ -133,12 +133,12 @@ test("CQ-13: DELETE board xoá workspace, đánh dấu snapshot và file", async
     calls.push(["BoardSnapshot.updateMany", filter, Object.keys(set)]);
     return { modifiedCount: 3 };
   };
-  PdfFile.updateMany = async (filter) => { calls.push(["PdfFile.updateMany", filter]); return { modifiedCount: 0 }; };
+  BoardFile.updateMany = async (filter) => { calls.push(["BoardFile.updateMany", filter]); return { modifiedCount: 0 }; };
   const res = await request("DELETE", `/api/boards/${ID}`);
   assert.deepEqual(res, { status: 200, body: { ok: true } });
   assert.deepEqual(calls, [
     ["Board.delete", ID],
-    ["PdfFile.updateMany", { boardId: ID, orphanedAt: null }],
+    ["BoardFile.updateMany", { boardId: ID, orphanedAt: null }],
     ["WorkspaceState.deleteMany", { boardId: ID }],
     ["BoardSnapshot.updateMany", { boardId: ID, orphanedAt: null }, ["orphanedAt"]]
   ]);
@@ -151,7 +151,7 @@ test("CQ-13: dọn snapshot/workspace lỗi thì board vẫn xoá xong (cron b�
     return q;
   };
   Board.findByIdAndDelete = async () => {};
-  PdfFile.updateMany = async () => ({ modifiedCount: 0 });
+  BoardFile.updateMany = async () => ({ modifiedCount: 0 });
   WorkspaceState.deleteMany = async () => { throw new Error("down"); };
   BoardSnapshot.updateMany = async () => ({ modifiedCount: 0 });
   const warn = t.mock.method(console, "warn", () => {});
