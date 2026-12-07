@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { makeReviewBoard, makeRoutingCorpus } from './edge-routing-fixtures.test-support.js';
 
 const api = await import('./edge-routing.js').catch(e => {
   if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e;
@@ -108,4 +109,29 @@ test('marquee follows curve rather than endpoint chord and includes boundary con
   assert.equal(api.routeIntersectsRect(r,{x:p.x-2,y:p.y-2,w:4,h:4}),true);
   assert.equal(api.routeIntersectsRect(r,{x:50,y:0,w:0,h:0}),true);
   assert.equal(api.routeIntersectsRect(r,{x:-1000,y:-1000,w:1,h:1}),false);
+});
+
+test('builds the REVIEW fanout with separate ports and a smooth outside connection', { todo: "dây nối cong mềm chưa triển khai (docs/superpowers/summaries/2026-12-06-soft-edge-routing-summary.md); bỏ cờ khi task xong" }, () => {
+  const { edges, nodes, groups } = makeReviewBoard();
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const routes = api.buildEdgeRoutes(edges, byId, groups, id => byId.get(id));
+  assert.deepEqual([...routes.keys()], edges.map(edge => edge.id));
+  assert.equal(new Set([3, 4, 5].map(id => routes.get(id).start.y)).size, 3);
+  const outside = routes.get(6);
+  assert.ok(outside.bounds.maxX > 684);
+  assert.equal(outside.start.x, 684);
+  assert.equal(outside.end.x, 684);
+  assert.match(outside.d, / C /);
+  assert.doesNotMatch(outside.d, / Q /);
+  avoids(outside, nodes.map(node => rect(node.x + node.w / 2, node.y + node.h / 2, node.w, node.h)));
+});
+
+test('accepts node arrays and preserves the ellipse boundary for an offset port', { todo: "dây nối cong mềm chưa triển khai (docs/superpowers/summaries/2026-12-06-soft-edge-routing-summary.md); bỏ cờ khi task xong" }, () => {
+  const { edges, nodes, groups } = makeRoutingCorpus().ellipse;
+  const routes = api.buildEdgeRoutes(edges, nodes, groups, id => nodes.find(node => node.id === id));
+  for (const [id, side] of [[1, 'start'], [2, 'end']]) {
+    const { x, y } = routes.get(id)[side];
+    assert.ok(Math.abs(((x - 50) / 50) ** 2 + ((y - 30) / 30) ** 2 - 1) < 1e-6);
+  }
+  assert.notDeepEqual(routes.get(1).start, routes.get(2).end);
 });

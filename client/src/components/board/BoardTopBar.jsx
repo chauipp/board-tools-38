@@ -5,18 +5,16 @@ import { boardExport } from "../../lib/board-export.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import LocaleToggle from "../LocaleToggle.jsx";
 import PdfUsage from "../PdfUsage.jsx";
-import { EMPTY_SET } from "../../lib/board-constants.js";
 import { IconSketch, IconMenu, IconSearch, IconBoardStyle } from "./icons.jsx";
 import TopMenu from "./TopMenu.jsx";
 import { useBoard } from "../../lib/board-context.js";
 
-// Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện, các nút
-// panel, hàng công cụ game-design và số bộ lọc đang bật. Trước là một khối JSX
+// Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện và số bộ
+// lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen, clearFilters, decisionTimelineOpen, exportVersionedJson, flowOpen, goToMatch, handoffOpen, impactOpen, insightsOpen, matchCount, matchIdx, matches, openSnapshots, outlineOpen, playtestsOpen, reportsOpen, search, searchInputRef, searchOpen, setBalanceOpen, setBoardBg, setBoardGrid, setBoardPack, setBriefOpen, setDecisionTimelineOpen, setFlowOpen, setHandoffOpen, setImpactCardId, setInsightsOpen, setIoMode, setIoOpen, setIoText, setOutlineOpen, setPlaytestsOpen, setReportsOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, toolsOpen, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
-  const { store, selection, camera } = useBoard();
+export default function BoardTopBar({ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
+  const { store, camera } = useBoard();
   const { board, boardName, role } = store;
-  const { setSelectedEdgeIds } = selection;
   const { setView, view } = camera;
   const { t } = useLingui();
   // Tên preset nằm ở đây chứ không ở lib/board-theme.js: module đó là dữ liệu
@@ -33,22 +31,6 @@ export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen,
     pastel: t`Pastel`, vivid: t`Rực`, mono: t`Đơn sắc`,
     earth: t`Đất`, neon: t`Neon`
   };
-  // Các nút panel game-design. Inspector chỉ giữ MỘT giá trị (useWorkspaceInspectors),
-  // nên mở panel này là tự thay panel đang mở: không cần đóng từng cái kia.
-  // Bỏ chọn dây vì inspector của dây là thứ riêng, nằm cạnh panel nếu còn chọn.
-  // Impact mở ở chế độ toàn board (không neo vào thẻ nào).
-  const openDesignPanel = (show) => { setSelectedEdgeIds(EMPTY_SET); show(); };
-  const designPanels = [
-    { label: "Game brief", open: briefOpen, title: t`Mở Game brief`, show: () => setBriefOpen(true) },
-    { label: "Game flow", open: flowOpen, title: t`Mở Game flow`, show: () => setFlowOpen(true) },
-    { label: "Balance", open: balanceOpen, title: t`Mở Balance sheet`, show: () => setBalanceOpen(true) },
-    { label: "Handoff", open: handoffOpen, title: t`Mở Team handoff`, show: () => setHandoffOpen(true) },
-    { label: "Decisions", open: decisionTimelineOpen, title: t`Mở Decision timeline`, show: () => setDecisionTimelineOpen(true) },
-    { label: "Insights", open: insightsOpen, title: t`Mở Game Design insights`, show: () => setInsightsOpen(true) },
-    { label: "Impact", open: impactOpen, title: t`Mở dependency impact map`, show: () => setImpactCardId(null) },
-    { label: "Playtests", open: playtestsOpen, title: t`Mở Playtests`, show: () => setPlaytestsOpen(true) },
-    { label: "Reports", open: reportsOpen, title: t`Mở Report Center`, show: () => setReportsOpen(true) }
-  ];
   return (
     <>
       {/* ĐẢO TO — góc trên trái. Vừa là bảng điều khiển (☰, tên board, tìm kiếm,
@@ -277,29 +259,6 @@ export default function BoardTopBar({ activeFilterCount, balanceOpen, briefOpen,
             </div>
           </TopMenu>
         </div>
-
-        {board.kind === "game-design" && <div className="island-row gd-tools-row">
-          {board.kind === "game-design" && <button
-            type="button"
-            className="btn ghost gd-tools-toggle"
-            aria-expanded={toolsOpen}
-            aria-controls="game-design-toolbar"
-            title={toolsOpen ? t`Thu gọn công cụ thiết kế` : t`Mở công cụ thiết kế`}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={() => workspace.update({ toolsOpen: !toolsOpen })}
-          ><Trans>Thiết kế</Trans> <span aria-hidden="true">{toolsOpen ? "▾" : "▸"}</span></button>}
-
-          {board.kind === "game-design" && <div id="game-design-toolbar" className="gd-toolbar-actions" hidden={!toolsOpen}>
-
-          {designPanels.map((panel) => <button
-            key={panel.label}
-            type="button"
-            className={"btn ghost gd-brief-trigger" + (panel.open ? " active" : "")}
-            title={panel.title}
-            onClick={() => openDesignPanel(panel.show)}
-          >{panel.label}</button>)}
-          </div>}
-        </div>}
 
         {activeFilterCount > 0 && (
           <div className="fb-tail">

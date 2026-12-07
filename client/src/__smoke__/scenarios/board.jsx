@@ -4237,4 +4237,85 @@ export async function run(log) {
   log(`con trỏ người khác ở zoom ${scaleNow}: transform="${peerCursor.style.transform}"`);
   if (!inv || Math.abs(Number(inv) * scaleNow - 1) > 0.01) throw new Error("con trỏ người khác không bù zoom (scale(1/zoom)) — to nhỏ theo mức phóng");
   await act(async () => { globalThis.__deliver("presence:leave", { socketId: "peer-zoom" }); await new Promise((r) => setTimeout(r, 20)); });
+
+  // Review và Blocked cùng dẫn đến Shared. Thu gọn Review chỉ ẩn hai thẻ riêng.
+  const branchNodes = [
+    { id: 101, title: "Root", x: 0, y: 200 },
+    { id: 102, title: "Review", x: 300, y: 100 },
+    { id: 103, title: "Blocked", x: 300, y: 400 },
+    { id: 104, title: "Ready", x: 600, y: 0 },
+    { id: 105, title: "Mid", x: 600, y: 120 },
+    { id: 106, title: "Approved", x: 600, y: 240 },
+    { id: 107, title: "Shared", x: 900, y: 300 },
+  ];
+  const branchEdges = [
+    { id: 101, from: 101, to: 102 },
+    { id: 102, from: 101, to: 103 },
+    { id: 103, from: 102, to: 104 },
+    { id: 104, from: 102, to: 105 },
+    { id: 105, from: 102, to: 106 },
+    { id: 106, from: 104, to: 107 },
+    { id: 107, from: 103, to: 107 },
+  ];
+  await act(async () => {
+    globalThis.__deliver("board:update", {
+      ...globalThis.__board,
+      nodes: branchNodes,
+      edges: branchEdges,
+      groups: [],
+      drawings: [],
+      nextNodeId: 108,
+      nextEdgeId: 108,
+      updatedAt: new Date(Date.now() + 120000).toISOString(),
+    });
+    await new Promise((r) => setTimeout(r, 30));
+  });
+
+  const branchCard = (id) => document.querySelector(`.idea-card[data-id="${id}"]`);
+  const branchEdge = (id) => document.querySelector(`[data-edge-id="${id}"]`);
+  const branchButton = () => branchCard(102)?.querySelector("[data-branch-collapse]");
+  const assertBranch = (condition, message) => {
+    if (!condition) throw new Error(`không đạt: ${message}`);
+    log(message);
+  };
+  const assertBranchItems = (ids, lookup, visible, label) => {
+    for (const id of ids) assertBranch(Boolean(lookup(id)) === visible, `${label} ${id} ${visible ? "hiện" : "ẩn"}`);
+  };
+  assertBranch(Boolean(branchCard(102)), "fixture nhánh: đã hiện thẻ Review");
+  assertBranch(branchButton()?.getAttribute("aria-expanded") === "true", "nhánh Review có nút và mở ban đầu");
+  assertBranchItems([105, 106], branchCard, true, "thẻ riêng ban đầu");
+  assertBranchItems([104, 105], branchEdge, true, "dây đến thẻ riêng ban đầu");
+
+  const putsBeforeBranchToggle = globalThis.__puts.length;
+  const emittedBeforeBranchToggle = globalThis.__emitted.length;
+  await act(async () => { branchButton().click(); });
+  assertBranch(branchButton()?.getAttribute("aria-expanded") === "false", "nhánh Review đã đóng");
+  assertBranch(branchButton().textContent.trim() === "2", "nút Review đếm 2 thẻ ẩn");
+  assertBranchItems([105, 106], branchCard, false, "thẻ riêng");
+  assertBranchItems([104, 105], branchEdge, false, "dây đến thẻ riêng");
+  assertBranchItems([104, 107], branchCard, true, "thẻ trên đường dùng chung");
+  assertBranchItems([103, 106, 107], branchEdge, true, "dây trên đường dùng chung");
+
+  await act(async () => { branchButton().click(); });
+  assertBranch(branchButton()?.getAttribute("aria-expanded") === "true", "nhánh Review đã mở lại");
+  assertBranchItems([105, 106], branchCard, true, "thẻ riêng");
+  assertBranchItems([104, 105], branchEdge, true, "dây đến thẻ riêng");
+  assertBranch(globalThis.__puts.length === putsBeforeBranchToggle, "đóng và mở nhánh không lưu board");
+  assertBranch(globalThis.__emitted.length === emittedBeforeBranchToggle, "đóng và mở nhánh không phát gói socket");
+
+  await act(async () => { branchButton().click(); });
+  assertBranch(branchButton()?.getAttribute("aria-expanded") === "false", "nhánh Review đã đóng trước khi tạo thẻ");
+  const branchPlus = branchCard(102)?.querySelector(".connector-zone.right .connector-dot");
+  assertBranch(Boolean(branchPlus), "nhánh Review đang đóng vẫn có dấu +");
+  const plusRect = branchPlus.getBoundingClientRect();
+  await act(async () => {
+    mouse("mousedown", plusRect.left + plusRect.width / 2, plusRect.top + plusRect.height / 2, branchPlus);
+    mouse("mouseup", plusRect.left + plusRect.width / 2, plusRect.top + plusRect.height / 2);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const branchChild = branchCard(108);
+  assertBranch(Boolean(branchChild?.querySelector(".edit-form input")), "bấm dấu + trên nhánh đóng mở ô sửa thẻ nối tiếp");
+  assertBranchItems([105, 106], branchCard, true, "thẻ riêng sau khi mở nhánh để tạo");
+  await act(async () => { branchChild.querySelector(".cancel-btn").click(); });
+  assertBranch(branchButton()?.getAttribute("aria-expanded") === "true", "nhánh Review vẫn mở sau khi đóng ô sửa");
 }

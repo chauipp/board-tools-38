@@ -1,3 +1,5 @@
+import { boardExport, exportFileName } from "./board-export.js";
+import { outlineToMarkdown } from "./outline.js";
 import { gridLayout } from "./layout.js";
 import { drawBoardToCanvas } from "./png-export.js";
 import { CARD_W } from "./board-constants.js";
@@ -13,9 +15,29 @@ import { BOARD_SNAPSHOT_LIMITS } from "../../../shared/board-snapshots.js";
 // nhanh mỗi dòng một thẻ, mở bảng và tạo snapshot, bật/tắt panel lọc. Trước nằm
 // trong IdeaMap.jsx.
 export function useBoardImportExport({
-  store, board, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
+  store, board, boardName, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
 }) {
   const { t } = useLingui();
+
+  function downloadText(text, type, filename) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportMarkdown() {
+    const markdown = outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Liên kết` });
+    downloadText(markdown, "text/markdown;charset=utf-8", exportFileName(board, store.lastUpdatedAtRef.current, "md"));
+  }
+
+  function exportVersionedJson() {
+    const updatedAt = store.lastUpdatedAtRef.current;
+    const payload = boardExport(board, view, boardName, updatedAt);
+    downloadText(JSON.stringify(payload, null, 2), "application/json;charset=utf-8", exportFileName(board, updatedAt, "json"));
+  }
 
   function openSnapshots() {
     setSnapshotsOpen(true);
@@ -83,6 +105,6 @@ export function useBoardImportExport({
   }
 
   return {
-    openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel
+    exportMarkdown, exportVersionedJson, openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel
   };
 }

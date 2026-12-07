@@ -458,41 +458,26 @@ export async function run(log) {
   await act(async () => { localeRoot.unmount(); });
   localeHost.remove();
 
-  // CQ-9: chín nút panel game-design dựng từ một danh sách. Mỗi nút có title,
-  // và nút nào cũng bỏ chọn dây trước khi mở panel. Trước đây nút Playtests
-  // thiếu cả hai, nên inspector của dây vẫn nằm cạnh panel vừa mở.
-  const tbCalls = [];
-  const tbSpy = (name) => (value) => tbCalls.push([name, value]);
+  // Hàng nút Thiết kế đã gỡ khỏi thanh trên cùng (spec hide-design-tools của
+  // Codex, 2026-12-06): board game-design cũ mở như canvas thường. Kiểm CQ-9
+  // cũ (9 nút dựng từ một danh sách) không còn đối tượng; giữ lại một chốt
+  // ngược để hàng nút không quay lại qua một lần gộp nhánh.
   const tbHost = document.createElement("div");
   document.body.append(tbHost);
   const tbRoot = createRoot(tbHost);
   const tbContext = {
     store: { board: { kind: "game-design", nodes: [], edges: [], groups: [] }, boardName: "B", role: "owner", lastUpdatedAtRef: { current: null } },
-    selection: { setSelectedEdgeIds: tbSpy("edges") },
+    selection: { setSelectedEdgeIds: () => {} },
     camera: { setView: () => {}, view: { panX: 0, panY: 0, scale: 1 } }
   };
-  const tbSetters = Object.fromEntries(["setBriefOpen", "setFlowOpen", "setBalanceOpen", "setHandoffOpen", "setDecisionTimelineOpen", "setInsightsOpen", "setImpactCardId", "setPlaytestsOpen", "setReportsOpen"].map((name) => [name, tbSpy(name)]));
   await act(async () => {
     tbRoot.render(withI18n(<MemoryRouter><BoardContext.Provider value={tbContext}>
-      <BoardTopBar activeFilterCount={0} matches={[]} search="" toolsOpen workspace={{ update: () => {} }} {...tbSetters} />
+      <BoardTopBar activeFilterCount={0} matches={[]} search="" toolsOpen workspace={{ update: () => {} }} />
     </BoardContext.Provider></MemoryRouter>));
   });
-  const tbButtons = [...tbHost.querySelectorAll("#game-design-toolbar .gd-brief-trigger")];
-  const tbUntitled = tbButtons.filter((b) => !b.title).map((b) => b.textContent);
-  if (tbButtons.length !== 9) throw new Error(`CQ-9: cần 9 nút panel game-design, có ${tbButtons.length}`);
-  if (tbUntitled.length) throw new Error(`CQ-9: nút panel thiếu title: ${tbUntitled.join(", ")}`);
-  for (const button of tbButtons) {
-    tbCalls.length = 0;
-    await act(async () => { button.click(); });
-    const [first, second] = tbCalls;
-    if (first?.[0] !== "edges" || first[1].size !== 0) throw new Error(`CQ-9: nút ${button.textContent} không bỏ chọn dây trước khi mở panel`);
-    if (!second || tbCalls.length !== 2) throw new Error(`CQ-9: nút ${button.textContent} không mở đúng một panel (${JSON.stringify(tbCalls.map((c) => c[0]))})`);
-  }
-  const tbPlaytests = tbButtons.find((b) => b.textContent === "Playtests");
-  tbCalls.length = 0;
-  await act(async () => { tbPlaytests.click(); });
-  if (tbCalls[1]?.[0] !== "setPlaytestsOpen" || tbCalls[1][1] !== true) throw new Error("CQ-9: nút Playtests không mở panel Playtests");
-  log(`CQ-9: ${tbButtons.length} nút panel game-design đều có title, bỏ chọn dây rồi mở đúng một panel (kể cả Playtests)`);
+  const tbLeft = tbHost.querySelectorAll(".gd-tools-row, #game-design-toolbar, .gd-brief-trigger").length;
+  if (tbLeft) throw new Error(`Thanh trên cùng của board game-design vẫn còn ${tbLeft} phần tử của hàng Thiết kế`);
+  log("Board game-design: thanh trên cùng không còn hàng Thiết kế (đã gỡ theo spec)");
   await act(async () => { tbRoot.unmount(); });
   tbHost.remove();
 

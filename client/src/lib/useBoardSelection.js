@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { selectionBounds } from "./selection-box.js";
-import { selectionDragSet as selectionDragSetFor, unionIdSet } from "./selection.js";
+import { replaceIdSet, selectionDragSet as selectionDragSetFor, unionIdSet } from "./selection.js";
 import { rectsOverlap, screenToCanvas } from "./board-geometry.js";
 import { routeIntersectsRect } from "./edge-routing.js";
 import { drawingsInRect } from "./shape.js";
 import { EMPTY_SET } from "./board-constants.js";
 import { startDrag } from "./drag-session.js";
+
+function visibleSelection(prev, update, hiddenIds) {
+  const next = typeof update === "function" ? update(prev) : update;
+  if (!hiddenIds?.size || !next.size) return next;
+  const visible = Array.from(next).filter((id) => !hiddenIds.has(String(id)));
+  return visible.length === next.size ? next : replaceIdSet(prev, visible);
+}
 
 // Lựa chọn trên bảng: bốn tập id (thẻ, dây, khung, nét vẽ), khung quét chọn,
 // hộp bao vùng chọn và việc ghi ?card= lên URL. Trước nằm trong IdeaMap.jsx.
@@ -13,10 +20,21 @@ import { startDrag } from "./drag-session.js";
 // viewportRef, viewRef, boardRef, edgeRoutesRef được gắn qua bind() mỗi lượt
 // render (edgeRoutesRef khai báo sau hook này trong IdeaMap); chỉ đọc trong
 // handler.
-export function useBoardSelection({ board, frameCardSize }) {
+export function useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenEdgeIds }) {
   const depsRef = useRef({});
-  const [selectedIds, setSelectedIds] = useState(new Set());
-  const [selectedEdgeIds, setSelectedEdgeIds] = useState(new Set());
+  const [nodeSelection, setNodeSelection] = useState(new Set());
+  const [edgeSelection, setEdgeSelection] = useState(new Set());
+  const selectedIds = visibleSelection(nodeSelection, nodeSelection, hiddenNodeIds);
+  const selectedEdgeIds = visibleSelection(edgeSelection, edgeSelection, hiddenEdgeIds);
+  // Bỏ lựa chọn ẩn trước khi render canvas, để mở nhánh không phục hồi lựa chọn cũ.
+  if (selectedIds !== nodeSelection) setNodeSelection(selectedIds);
+  if (selectedEdgeIds !== edgeSelection) setEdgeSelection(selectedEdgeIds);
+  const setSelectedIds = useCallback((update) => {
+    setNodeSelection((prev) => visibleSelection(prev, update, depsRef.current.hiddenNodeIds));
+  }, []);
+  const setSelectedEdgeIds = useCallback((update) => {
+    setEdgeSelection((prev) => visibleSelection(prev, update, depsRef.current.hiddenEdgeIds));
+  }, []);
   // Khung (nhóm) cũng là một thứ chọn được, quét trúng là vào đây. Kéo một khung
   // luôn kéo theo thẻ nằm trong nó, nên tập này KHÔNG chứa sẵn các thẻ thành
   // viên — chúng được tính lại tại chỗ (selectionDragSet), vì thẻ có thể ra vào
@@ -93,8 +111,10 @@ export function useBoardSelection({ board, frameCardSize }) {
     }
 
     function hitIdsFor(m) {
+      const { hiddenNodeIds } = depsRef.current;
       return boardRef.current.nodes
         .filter((n) => {
+          if (hiddenNodeIds.has(String(n.id))) return false;
           const { w, h } = frameCardSize(n.id);
           return rectsOverlap(m.x, m.y, m.w, m.h, n.x, n.y, w, h);
         })
@@ -111,8 +131,9 @@ export function useBoardSelection({ board, frameCardSize }) {
     }
 
     function edgeHitIdsFor(m) {
+      const { hiddenEdgeIds } = depsRef.current;
       return boardRef.current.edges
-        .filter((edge) => routeIntersectsRect(edgeRoutesRef.current.get(edge.id), m))
+        .filter((edge) => !hiddenEdgeIds.has(String(edge.id)) && routeIntersectsRect(edgeRoutesRef.current.get(edge.id), m))
         .map((edge) => edge.id);
     }
 

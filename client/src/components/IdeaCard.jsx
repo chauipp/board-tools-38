@@ -6,7 +6,7 @@ import { parseDesc } from "../lib/mdlite.js";
 import { editedCardFields } from "../lib/card-edit.js";
 import { hasNodeImage, nodeImageSrc } from "../lib/node-image.js";
 import { useCardEditForm } from "../lib/useCardEditForm.js";
-import { abTestProgress, acceptanceProgress, balanceMetricsForCard, followUpProgress, gameDesignPreview, hasLiveOps, hasPostLaunchReview, normalizeAnalyticsEvents, normalizeDelivery, normalizeLiveOps, normalizePostLaunchReview } from "../lib/game-design.js";
+import BranchCollapseButton from "./BranchCollapseButton.jsx";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
 // để kéo/zoom/di chuột không bắt nó chạy lại cho từng thẻ ở mỗi khung hình.
@@ -41,7 +41,8 @@ const MdLite = memo(function MdLite({ text }) {
 function IdeaCard({
   node, boardId, statusDef, tagDef, statuses, tags, currentUser,
   editing, dimmed, linkPending, dropTarget, selected, flash,
-  observeCard, gameDesign, balance, blocked, dependencyCycle, onDesign, layoutLocked, layoutSwappable, treeSwapState, h
+  branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
+  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, h
 }) {
   const { t } = useLingui();
   // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
@@ -74,15 +75,6 @@ function IdeaCard({
   // thắng được `.idea-card.lv-5 { border-style: dashed }`.
   else if (node.dashed === false) classNames.push("border-solid");
   const level = cardLevel(node);
-  const designPreview = gameDesign ? gameDesignPreview(node) : [];
-  const criteriaProgress = gameDesign ? acceptanceProgress(node) : { done: 0, total: 0 };
-  const delivery = gameDesign ? normalizeDelivery(node.design?.delivery) : null;
-  const analyticsCount = gameDesign ? normalizeAnalyticsEvents(node.design?.analyticsEvents).length : 0;
-  const abTests = gameDesign ? abTestProgress(node) : { total: 0, running: 0 };
-  const liveOps = gameDesign ? normalizeLiveOps(node.design?.liveOps) : null;
-  const postLaunchReview = gameDesign ? normalizePostLaunchReview(node.design?.postLaunchReview) : null;
-  const followUps = gameDesign ? followUpProgress(node) : { done: 0, total: 0 };
-  const balanceCount = gameDesign ? balanceMetricsForCard(balance, node.id).length : 0;
   classNames.push(`lv-${level}`);
 
   const edited = () => editedCardFields(origin, { title, desc, tagId, statusId }, t`Ý tưởng mới`);
@@ -163,11 +155,11 @@ function IdeaCard({
         ...(node.w ? { width: node.w } : {}),
         ...tintStyle
       }}
-      onPointerDown={(e) => h.mouseDown(e, node.id)}
-      onClick={(e) => { h.click(node.id); if (gameDesign && h.isClick(e)) onDesign(node.id); }}
-      onContextMenu={(e) => h.contextMenu(e, node.id)}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => h.dropImage(e, node.id)}
+      onPointerDown={canEdit ? (e) => h.mouseDown(e, node.id) : undefined}
+      onClick={canEdit ? () => h.click(node.id) : undefined}
+      onContextMenu={canEdit ? (e) => h.contextMenu(e, node.id) : undefined}
+      onDragOver={canEdit ? (e) => e.preventDefault() : undefined}
+      onDrop={canEdit ? (e) => h.dropImage(e, node.id) : undefined}
     >
       {/* Nút nằm cùng hàng với tiêu đề, không absolute: absolute thì tiêu đề dài
           chạy xuống dưới ngôi sao và bị đè. Tiêu đề co lại, nút giữ nguyên. */}
@@ -176,54 +168,25 @@ function IdeaCard({
         {node.locked && <span className="lock-badge">🔒</span>}
         {node.treeLayoutLock && layoutLocked && <span className="layout-lock-badge" title={t`Cây đang tự xếp và khóa vị trí`}><Trans>Tự xếp</Trans></span>}
         <div className="title">{node.title}</div>
-        <div className="card-actions">
-          {gameDesign && (
-            <button className="icon-btn gd-card-btn" title={t`Mở chi tiết Game Design`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDesign(node.id); }}>
-              GD
+        {canEdit && (
+          <div className="card-actions">
+            <button
+              className={"icon-btn fav-btn" + ((node.favorites ?? []).includes(currentUser) ? " on" : "")}
+              title={t`Yêu thích`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); h.toggleFavorite(node.id); }}
+            >
+              ★{(node.favorites?.length ?? 0) > 0 ? node.favorites.length : ""}
             </button>
-          )}
-          <button
-            className={"icon-btn fav-btn" + ((node.favorites ?? []).includes(currentUser) ? " on" : "")}
-            title={t`Yêu thích`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); h.toggleFavorite(node.id); }}
-          >
-            ★{(node.favorites?.length ?? 0) > 0 ? node.favorites.length : ""}
-          </button>
-          <button className="icon-btn" title={t`Sửa`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
-          <button className="icon-btn" title={t`Xoá`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
-        </div>
+            <button className="icon-btn" title={t`Sửa`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
+            <button className="icon-btn" title={t`Xoá`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
+          </div>
+        )}
       </div>
-      {gameDesign && <div className="gd-card-type">{node.type || "freeform"}</div>}
-      {gameDesign && (blocked || dependencyCycle) && (
-        <div className="gd-card-dependency" aria-label={t`Trạng thái phụ thuộc`}>
-          {blocked && <span className="gd-dependency-badge blocked">{t`Blocked`}</span>}
-          {dependencyCycle && <span className="gd-dependency-badge cycle"><Trans>Vòng lặp</Trans></span>}
-        </div>
-      )}
-      {gameDesign && delivery && (delivery.milestone || delivery.assignee || delivery.deadline || delivery.blocker || delivery.blockerLevel !== "none") && (
-        <div className="gd-card-delivery">
-          {delivery.milestone && <span>{delivery.milestone}</span>}
-          {delivery.deadline && <time dateTime={delivery.deadline}>⌛ {delivery.deadline}</time>}
-          {delivery.assignee && <span>◎ {delivery.assignee}</span>}
-          {delivery.blockerLevel !== "none" && <span className={`gd-delivery-blocker ${delivery.blockerLevel}`}>{delivery.blockerLevel === "blocked" ? t`Bị chặn` : t`Rủi ro`}</span>}
-        </div>
-      )}
-      {gameDesign && analyticsCount > 0 && <div className="gd-card-analytics">◌ Analytics {analyticsCount}</div>}
-      {gameDesign && abTests.total > 0 && <div className="gd-card-ab-tests">⇄ A/B {abTests.total}{abTests.running ? " · Running" : ""}</div>}
-      {gameDesign && hasLiveOps(liveOps) && <div className={`gd-card-live-ops ${liveOps.status}`}>◉ Live · {liveOps.status === "paused" ? "Paused" : liveOps.status === "rolled-back" ? "Rolled back" : liveOps.status === "full" ? "Full" : liveOps.rolloutPercent ? `${liveOps.rolloutPercent}%` : liveOps.status === "running" ? "Running" : "Planned"}</div>}
-      {gameDesign && hasPostLaunchReview(postLaunchReview) && <div className={`gd-card-post-launch ${postLaunchReview.status}`}>◒ Post-launch · {postLaunchReview.status === "healthy" ? "Healthy" : postLaunchReview.status === "needs-iteration" ? "Iterate" : postLaunchReview.status === "sunset" ? "Sunset" : "Pending"}</div>}
-      {gameDesign && followUps.total > 0 && <div className="gd-card-follow-ups">✓ Follow-up {followUps.done}/{followUps.total}</div>}
-      {gameDesign && balanceCount > 0 && <div className="gd-card-balance">◈ Balance {balanceCount}</div>}
-      {criteriaProgress.total > 0 && (
-        <div className="gd-card-progress" aria-label={t`Tiến độ tiêu chí ${criteriaProgress.done}/${criteriaProgress.total}`}>
-          <Trans>Tiêu chí {criteriaProgress.done}/{criteriaProgress.total}</Trans>
-        </div>
-      )}
       {hasNodeImage(node) && (
         <div className="card-img-wrap">
           <img className="card-img" src={nodeImageSrc(node, boardId)} alt="" draggable={false} />
-          {!node.locked && (
+          {canEdit && !node.locked && (
             <span className="img-resize" title={t`Kéo để đổi cỡ ảnh`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
         </div>
@@ -239,18 +202,13 @@ function IdeaCard({
             title={node.pdf.name || node.title}
             src={`/api/boards/${encodeURIComponent(boardId)}/files/${encodeURIComponent(node.pdf.fileId)}#toolbar=0&navpanes=0`}
           />
-          {!node.locked && (
+          {canEdit && !node.locked && (
             <span className="pdf-resize" title={t`Kéo để đổi cỡ khung PDF`}
               onPointerDown={(e) => h.pdfResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
           )}
         </div>
       )}
       <div className="desc">{node.desc ? <MdLite text={node.desc} /> : null}</div>
-      {designPreview.length > 0 && (
-        <div className="gd-card-preview">
-          {designPreview.map((item) => <div key={item.field}><span>{item.label}</span>{item.value}</div>)}
-        </div>
-      )}
       <div className="meta-row">
         {statusDef && (
           <span className="status-pill" data-badge-kind="status" data-badge-id={statusDef.id} style={{ background: colorVar(statusDef.color), color: contrastInk(statusDef.color) }}>{statusDef.name}</span>
@@ -271,10 +229,17 @@ function IdeaCard({
           </button>
         )}
       </div>
-      <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
-      <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+      {canEdit && (
+        <>
+          <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+        </>
+      )}
+      {onBranchToggle && (branchCanCollapse || branchCollapsed) && (
+        <BranchCollapseButton nodeId={node.id} collapsed={branchCollapsed} count={branchHiddenCount} selected={selected} onToggle={onBranchToggle} />
+      )}
     </div>
   );
 }

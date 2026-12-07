@@ -154,7 +154,9 @@ export function useViewportInput({
   }
 
   function handleViewportMouseDown(e) {
-    if (e.target !== viewportRef.current && e.target !== canvasRef.current) return;
+    const isBackground = e.target === viewportRef.current || e.target === canvasRef.current;
+    // Thẻ có nút thu gọn nhận hover ở chế độ chỉ xem, nhưng phần thân thẻ vẫn cho lia và quét vùng.
+    if (!isBackground && !(role === "viewer" && e.target.closest(".idea-card:has(> [data-branch-collapse])"))) return;
     // Lia bảng (chuột phải, Space+trái) xét TRƯỚC chế độ Nối ý tưởng: đang nối
     // dây vẫn phải lia được để tìm thẻ đích (P3 canvas).
     if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useWorkspaceState } from "../lib/useWorkspaceState.js";
 import { useParams } from "react-router-dom";
 import { Trans } from "@lingui/react/macro";
@@ -25,6 +25,7 @@ import { remapId, remapIdSet } from "../lib/rebase.js";
 import { remapCardKeys } from "../lib/card-keys.js";
 import { useCardSizes } from "../lib/card-sizes.js";
 import { useBoardSelection } from "../lib/useBoardSelection.js";
+import { useBranchCollapse } from "../lib/useBranchCollapse.js";
 import { useBoardFilters } from "../lib/useBoardFilters.js";
 import { useBadgesAndPalette } from "../lib/useBadgesAndPalette.js";
 import { useEdgeInteractions } from "../lib/useEdgeInteractions.js";
@@ -35,7 +36,6 @@ import { useDrawingSelection } from "../lib/useDrawingSelection.js";
 import { useTextTool } from "../lib/useTextTool.js";
 import { useTreeLayout } from "../lib/useTreeLayout.js";
 import { usePresentation } from "../lib/usePresentation.js";
-import { useGameDesignBoard } from "../lib/useGameDesignBoard.js";
 import { useBoardKeyboard } from "../lib/useBoardKeyboard.js";
 import { bindAll } from "../lib/bind-all.js";
 import { eraseCursorFor } from "../lib/erase-cursor.js";
@@ -45,7 +45,7 @@ import { useViewportInput } from "../lib/useViewportInput.js";
 import { useCameraControls } from "../lib/useCameraControls.js";
 import { useInkLive } from "../lib/useInkLive.js";
 import { useLaser } from "../lib/useLaser.js";
-import { PANEL_KEYS } from "../lib/board-constants.js";
+import { EMPTY_ARRAY, PANEL_KEYS } from "../lib/board-constants.js";
 import { useCamera } from "../lib/useCamera.js";
 import BoardTopBar from "../components/board/BoardTopBar.jsx";
 import BoardHudBottom from "../components/board/BoardHudBottom.jsx";
@@ -73,7 +73,7 @@ export default function IdeaMap() {
   // Panel/inspector đang mở, lưu theo trạng thái làm việc riêng từng người — lib/useWorkspaceInspectors.js.
   const inspectors = useWorkspaceInspectors({ workspace, workspaceState });
   const {
-    balanceOpen, briefOpen, decisionTimelineOpen, designEditId, flowOpen, handoffOpen, impactCardId, impactOpen, insightsOpen, inspector, miniOpen, outlineOpen, panels, playtestsOpen, reportsOpen, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setMiniOpen, setOutlineOpen, setPanels, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, setTreeUI, snapshotsOpen, toolsOpen, treeUI
+    inspector, miniOpen, outlineOpen, panels, setMiniOpen, setOutlineOpen, setPanels, setSnapshotsOpen, setTreeUI, snapshotsOpen, treeUI
   } = inspectors;
   // State giao diện của board (mode, tool, menu, popover, tuỳ chọn bút/laser/cuộn) — lib/useBoardUiState.js.
   const ui = useBoardUiState();
@@ -89,6 +89,8 @@ export default function IdeaMap() {
     saveNow, saveDebounced, recordHistory, flushNudgeBurst, undo, redo,
     applyRemoteBoard, lastUpdatedAtRef
   } = store;
+  const branchCollapse = useBranchCollapse(boardId, board?.nodes ?? EMPTY_ARRAY, board?.edges ?? EMPTY_ARRAY, editingId);
+  const { hiddenNodeIds, hiddenEdgeIds } = branchCollapse;
   // Camera (pan + zoom): state riêng, KHÔNG nằm trong board — lib/useCamera.js.
   const camera = useCamera();
   const { view, viewRef, setView } = camera;
@@ -109,7 +111,7 @@ export default function IdeaMap() {
   const { cardSize: frameCardSize, observeCard } = useCardSizes();
   // Lựa chọn trên bảng (thẻ, dây, khung, nét vẽ), quét chọn, ?card= trên URL:
   // lib/useBoardSelection.js.
-  const selection = useBoardSelection({ board, frameCardSize });
+  const selection = useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenEdgeIds });
   const {
     selectedIds, setSelectedIds, selectedEdgeIds, setSelectedEdgeIds,
     selectedGroupIds, setSelectedGroupIds, selectedDrawingIds, setSelectedDrawingIds,
@@ -143,6 +145,15 @@ export default function IdeaMap() {
   const {
     linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, edgeMenu, setEdgeMenu, edgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
   } = edgeUI;
+  const branchButtonEnabled = editingId == null && edgeDrag == null && linkDraft == null;
+  useEffect(() => {
+    setHoveredEdgeId((id) => hiddenEdgeIds.has(String(id)) ? null : id);
+    setEdgeMenu((menu) => menu && hiddenEdgeIds.has(String(menu.id)) ? null : menu);
+  }, [hiddenEdgeIds, setHoveredEdgeId, setEdgeMenu]);
+  useEffect(() => {
+    setColorMenu((menu) => menu?.kind === "card" && hiddenNodeIds.has(String(menu.id)) ? null : menu);
+    setCommentsFor((target) => target && hiddenNodeIds.has(String(target.id)) ? null : target);
+  }, [hiddenNodeIds, setColorMenu, setCommentsFor]);
   // Khung (nhóm): tạo, kéo, co giãn, tiêu đề, màu, khoá — lib/useGroupInteractions.js.
   const groupUI = useGroupInteractions({
     store, board, boardRef, view, frameCardSize, layoutOwners, selectedIds, selectedGroupIds, selectionDragSet, setBoard, recordHistory, saveNow, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, setColorMenu, spacePanRef
@@ -215,13 +226,6 @@ export default function IdeaMap() {
     liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
   } = derived;
 
-  // Board game-design: thẻ GD, brief/flow/balance, dependency, xuất Markdown/JSON — lib/useGameDesignBoard.js.
-  const gameDesign = useGameDesignBoard({
-    store, board, boardRef, role, view, boardName, frameCardSize, viewportRef, setDesignEditId
-  });
-  const {
-    dependency, addGameDesignCard, saveDesignNode, createRelatedDesignNode, duplicateDesignNode, saveGameDesignBrief, saveGameDesignFlow, saveGameDesignBalance, exportMarkdown, exportVersionedJson
-  } = gameDesign;
 
   // Nét vẽ / hình / chữ: chốt nét, tẩy, chọn, kéo, tay cầm hình, co giãn vùng chọn, nét đứt — lib/useDrawingSelection.js.
   const drawUI = useDrawingSelection({
@@ -254,7 +258,7 @@ export default function IdeaMap() {
 
   // Handler định danh ổn định cho lớp dây (hover, bấm chọn, chuột phải mở menu) — lib/useEdgeLayerHandlers.js.
   const edgeLayer = useEdgeLayerHandlers({
-    board, setHoveredEdgeId, setColorMenu, setCommentsFor, setEdgeMenu, setDesignEditId, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds
+    role, setHoveredEdgeId, setColorMenu, setCommentsFor, setEdgeMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds
   });
   const {
     onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
@@ -282,10 +286,10 @@ export default function IdeaMap() {
   });
   // Xuất PNG, nhập JSON, nhập nhanh nhiều ý tưởng, tạo snapshot — lib/useBoardImportExport.js.
   const io = useBoardImportExport({
-    store, board, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
+    store, board, boardName, view, setView, viewportRef, frameCardSize, ioText, setIoOpen, captureText, setCaptureText, setCaptureOpen, setFocusId, setPanels, setSnapshots, setSnapshotsOpen
   });
   const {
-    openSnapshots, createSnapshot, exportPng, handleImportConfirm, confirmCapture, togglePanel
+    openSnapshots, createSnapshot, exportPng, exportMarkdown, exportVersionedJson, handleImportConfirm, confirmCapture, togglePanel
   } = io;
 
   // Phím tắt toàn cục và nhích bằng phím mũi tên — lib/useBoardKeyboard.js.
@@ -293,10 +297,10 @@ export default function IdeaMap() {
     store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
   });
   // Hàm/ref mà các hook theo miền cần nhưng chỉ có sau khi gọi chúng (lib/bind-all.js).
-  bindAll([filters, badges, edgeUI, groupUI, nodeUI, media, presentation, textUI, selection, gameDesign, drawUI, keyboard], {
+  bindAll([filters, badges, edgeUI, groupUI, nodeUI, media, presentation, textUI, selection, drawUI, keyboard], {
     jumpToCard, dropIdsFor, clientToCanvas, applyColorToSelection, createLinkedNode, enterMode, entityAtPoint, commitStroke,
     finishGeom, publishGeom, handleNodeMouseDown, startLockedTreeSwap, startPan, setCamera, eventToCanvas,
-    movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
+    movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, hiddenNodeIds, hiddenEdgeIds, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
     armPlace, deleteSelection, zoomToSelection
   });
 
@@ -335,7 +339,7 @@ export default function IdeaMap() {
       {/* Khai báo màu tự tạo trong cây React: sửa hex là mọi card/dây/badge dùng
           var(--pal-N) repaint ngay, không cần đi ghi lại từng chỗ tham chiếu. */}
       <style>{paletteStyle}</style>
-      <BoardTopBar {...{ activeFilterCount, balanceOpen, briefOpen, clearFilters, decisionTimelineOpen, exportVersionedJson, flowOpen, goToMatch, handoffOpen, impactOpen, insightsOpen, matchCount, matchIdx, matches, openSnapshots, outlineOpen, playtestsOpen, reportsOpen, search, searchInputRef, searchOpen, setBalanceOpen, setBoardBg, setBoardGrid, setBoardPack, setBriefOpen, setDecisionTimelineOpen, setFlowOpen, setHandoffOpen, setImpactCardId, setInsightsOpen, setIoMode, setIoOpen, setIoText, setOutlineOpen, setPlaytestsOpen, setReportsOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, toolsOpen, viewportSize, wheelMode, workspace, workspaceCameraRef }} />
+      <BoardTopBar {...{ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }} />
 
       <BoardHudBottom {...{ anyPanelOn, filterFav, filterStatus, filterTags, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFilterFav, setFilterStatus, setFilterTags, togglePanel }} />
 
@@ -353,8 +357,8 @@ export default function IdeaMap() {
         onDrop={handleViewportImageDrop}
         onPointerMove={handlePresenceMouseMove}
       >
-        <ViewportOverlays {...{ addGameDesignCard, armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
-        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dependency, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setDesignEditId, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
+        <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
+        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
 
         <BoardHints {...{ board, focusSet, setFocusId }} />
 
@@ -366,7 +370,7 @@ export default function IdeaMap() {
 
         <TreeDock {...{ board, closeTreePanel, commitTree, outlineOpen, previewTree, role, toggleTreeLock, treeOpts, treeUI }} />
 
-        <EditDock {...{ applyColorToSelection, applyToSelection, balanceOpen, briefOpen, createRelatedDesignNode, createSnapshot, decisionTimelineOpen, deleteEdge, deleteSelection, dependency, designEditId, duplicateDesignNode, duplicateSelection, editDockRef, flowOpen, groupSelectedCards, handoffOpen, hasDashableSelected, impactCardId, impactOpen, insightsOpen, playtestsOpen, reportsOpen, saveDesignNode, saveGameDesignBalance, saveGameDesignBrief, saveGameDesignFlow, setBalanceOpen, setBriefOpen, setDecisionTimelineOpen, setDesignEditId, setDrawingsDashed, setFlowOpen, setHandoffOpen, setImpactCardId, setImpactOpen, setInsightsOpen, setPlaytestsOpen, setReportsOpen, setSnapshotsOpen, snapshots, snapshotsLoading, snapshotsOpen, tidySelection, treeUI, updateEdge }} />
+        <EditDock {...{ applyColorToSelection, applyToSelection, createSnapshot, deleteSelection, duplicateSelection, editDockRef, groupSelectedCards, hasDashableSelected, setDrawingsDashed, setSnapshotsOpen, snapshots, snapshotsLoading, snapshotsOpen, tidySelection, treeUI }} />
 
         <IoDrawer {...{ handleImportConfirm, ioMode, ioOpen, ioText, setIoOpen, setIoText }} />
 

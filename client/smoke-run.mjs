@@ -70,6 +70,14 @@ const board = {
 };
 
 if (["tree-panel", "workspace"].includes(SCENARIO)) board.kind = "game-design";
+if (SCENARIO === "workspace") {
+  board.nodes[0].type = "mechanic";
+  board.nodes[0].design = { goal: "Mở sơ hở để phản công", summary: "Cú đỡ tạo nhịp phản công" };
+  board.edges[0].relation = "depends-on";
+  board.gameDesignBrief = { genre: "Action", targetAudience: "Người chơi mới", playerFantasy: "Đỡ đòn phản công", playerJourney: [{ id: "journey-1", title: "Đối đầu", experience: "Đọc đòn", emotion: "Tập trung" }] };
+  board.gameDesignFlow = { playerLoop: [{ id: "loop-1", title: "Phản công", action: "Đỡ đòn", outcome: "Mở sơ hở", note: "Thời gian ngắn", cardIds: ["1"] }], progressionMap: [] };
+  board.gameDesignBalance = { metrics: [{ id: "metric-1", key: "cooldown", name: "Thời gian hồi", value: "2.5", min: "1", max: "4", unit: "giây", cardIds: ["1"] }], curves: [] };
+}
 // Kịch bản `viewer`: cùng board, người mở chỉ có quyền xem.
 if (SCENARIO === "viewer") board.role = "viewer";
 
@@ -140,11 +148,14 @@ window.document.elementFromPoint = () => hitTarget;
 globalThis.__hitAt = (el) => { hitTarget = el; };
 
 globalThis.__board = board;
+let persistedBoard = structuredClone(board);
+globalThis.__persistedBoard = () => structuredClone(persistedBoard);
 globalThis.__puts = [];
 globalThis.__uploads = [];
 globalThis.__gets = [];
 globalThis.__workspaceWrites = [];
 let workspaceState = SCENARIO === "workspace" ? { miniOpen: false, outlineOpen: true, inspector: { type: "tree", kind: "node", id: 1 }, camera: { x: 300, y: 200, scale: 1.2 } } : {};
+globalThis.__setWorkspaceState = (next) => { workspaceState = structuredClone(next); };
 
 // Bản mà "server" đang giữ — chính là thân của lần PUT được nhận gần nhất. Cần
 // nó để dựng được một cú 409 THẬT: bản server trả về lúc va chạm phải là bản
@@ -170,7 +181,7 @@ globalThis.fetch = async (url, opts = {}) => {
   }
   // Đếm GET board: gói board:update dạng phần chênh lệch mốc làm client tải lại
   // cả board (lib/remote-mirror.js) — kịch bản đếm được số lần đó.
-  if (url.includes("/api/boards/b1") && method === "GET") { globalThis.__gets.push(url); return json(board); }
+  if (url.includes("/api/boards/b1") && method === "GET") { globalThis.__gets.push(url); return json(SCENARIO === "workspace" ? structuredClone(persistedBoard) : board); }
   if (url.includes("/api/boards/b1") && method === "PUT") {
     const body = JSON.parse(opts.body);
     globalThis.__puts.push(body);
@@ -184,9 +195,11 @@ globalThis.fetch = async (url, opts = {}) => {
       delete server.clientId; delete server.baseUpdatedAt;
       server.updatedAt = new Date().toISOString();
       lastAccepted = structuredClone(server);
+      if (SCENARIO === "workspace") persistedBoard = { ...persistedBoard, ...structuredClone(server) };
       return { ok: false, status: 409, json: async () => ({ error: "conflict", board: server }) };
     }
     lastAccepted = structuredClone(body);
+    if (SCENARIO === "workspace") persistedBoard = { ...persistedBoard, ...structuredClone(body) };
     return json({ ok: true, updatedAt: new Date().toISOString() });
   }
   return json({});
@@ -330,7 +343,7 @@ if (SCENARIO === "source-checks") {
     ["U-14", /\.shell:has\(\.gd-tools-row\) \.focus-banner \{ top: 104px; \}/, "banner Đang tập trung nằm dưới thanh công cụ GD"],
     ["U-16", /\.shell:has\(\.minimap\) \.edit-dock \{ bottom: var\(--minimap-clear\); \}/, "dock che hết minimap"],
     ["U-16", /\.shell:has\(\.edit-dock\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock che hết mục lục"],
-    ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.gd-card-btn, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận / chi tiết GD"],
+    ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận"],
     ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"]
   ];
   const cssFlat = css.replace(/\s+/g, " ");

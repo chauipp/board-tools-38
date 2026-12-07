@@ -1,4 +1,4 @@
-// Bảng Xếp cây và dock Chi tiết thiết kế không được mở chồng nhau.
+// Bảng Xếp cây và dock Snapshots không được mở chồng nhau.
 import { act } from "react-dom/test-utils";
 import { mountBoard, mouse } from "../harness.jsx";
 
@@ -16,9 +16,14 @@ export async function run(log) {
     if (!document.querySelector(".tree-panel")) throw new Error("Xếp cây không mở");
     if (document.querySelector(".edit-dock")) throw new Error("dock Chi tiết thiết kế vẫn che bảng Xếp cây");
   };
+  const openSnapshots = async () => {
+    await click(document.querySelector('button[title="Menu"]'));
+    const snapshotsButton = Array.from(document.querySelectorAll(".menubar-dropdown button")).find((button) => button.textContent.trim() === "Snapshots");
+    await click(snapshotsButton);
+    if (!document.querySelector(".snapshot-panel")) throw new Error("Snapshots không mở");
+  };
   await click(document.querySelector('.idea-card[data-id="1"]'));
-  if (!document.querySelector(".gd-panel")) throw new Error("chọn card không mở Chi tiết thiết kế");
-  await click(document.querySelector(".gd-panel-head .btn.icon"));
+  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("chọn card đã mở dock không liên quan");
   const draggedCard = document.querySelector('.idea-card[data-id="1"]');
   await act(async () => {
     mouse("mousedown", 100, 100, draggedCard);
@@ -26,22 +31,23 @@ export async function run(log) {
     mouse("mouseup", 180, 150);
     draggedCard.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 180, clientY: 150, button: 0 }));
   });
-  if (document.querySelector(".gd-panel")) throw new Error("kéo thẻ không được mở Chi tiết thiết kế");
+  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("kéo thẻ đã mở dock không liên quan");
   await click(document.querySelector('.idea-card[data-id="1"]'));
-  if (!document.querySelector(".gd-panel")) throw new Error("click thẻ sau khi kéo không mở lại Chi tiết thiết kế");
+  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("click thẻ sau khi kéo đã mở dock không liên quan");
   await openTree();
-  await click(document.querySelector('.idea-card[data-id="2"] .gd-card-btn'));
-  if (document.querySelector(".tree-panel") || !document.querySelector(".gd-panel")) throw new Error("chọn thiết kế phải thay bảng cây, không mở chồng");
+  await openSnapshots();
+  if (document.querySelector(".tree-panel")) throw new Error("Snapshots không thay bảng cây");
   await openTree();
+  if (document.querySelector(".snapshot-panel")) throw new Error("bảng cây không thay Snapshots");
   await click(document.querySelector(".tree-panel .op-close"));
   if (document.querySelector(".tree-panel")) throw new Error("không đóng được bảng cây");
-  await click(document.querySelector('.idea-card[data-id="2"]'));
-  if (!document.querySelector(".gd-panel")) throw new Error("không mở lại được Chi tiết thiết kế");
+  await openSnapshots();
+  await click(document.querySelector('.snapshot-panel button[aria-label="Đóng Snapshots"]'));
+  if (document.querySelector(".snapshot-panel")) throw new Error("không đóng được Snapshots");
   await openTree();
   await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   if (document.querySelector(".tree-panel")) throw new Error("Escape không đóng bảng cây");
-  await click(document.querySelector('.idea-card[data-id="1"]'));
-  if (!document.querySelector(".gd-panel")) throw new Error("không mở lại thiết kế sau Escape");
-  log("chọn card → Xếp cây không có dock chồng → đóng/Escape → chọn lại card: đạt");
+  if (document.querySelector(".edit-dock, .gd-panel, .snapshot-panel")) throw new Error("Escape để lại dock sau khi đóng bảng cây");
+  log("chọn card không mở dock → Snapshots và Xếp cây thay nhau → đóng/Escape: đạt");
   await act(async () => { root.unmount(); });
 }
