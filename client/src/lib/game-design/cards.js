@@ -6,6 +6,7 @@ import { normalizeAnalyticsEvents } from "./analytics.js";
 import { abTestProgress } from "./ab-tests.js";
 import { emptyLiveOps, hasLiveOps, normalizeLiveOps } from "./live-ops.js";
 import { emptyPostLaunchReview, hasPostLaunchReview, normalizePostLaunchReview } from "./post-launch.js";
+import { newNode } from "../board-items.js";
 
 export function emptyDesign(type = "mechanic") {
   return {
@@ -30,7 +31,7 @@ export function emptyDesign(type = "mechanic") {
 
 export function createGameDesignNode(id, x, y, type = "mechanic") {
   const preset = emptyDesign(type);
-  return { id, title: gameDesignType(type).label, desc: "", tagId: null, statusId: null, x: Math.round(x), y: Math.round(y), ...preset };
+  return newNode(id, gameDesignType(type).label, Math.round(x), Math.round(y), preset);
 }
 export function createRelatedGameDesignCard(board, sourceId, type = "mechanic", relation = "depends-on") {
   const source = board.nodes.find((node) => node.id === sourceId);

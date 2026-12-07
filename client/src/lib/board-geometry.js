@@ -53,3 +53,17 @@ export function clipToRect(cx, cy, w, h, tx, ty) {
 export function rectsOverlap(x1, y1, w1, h1, x2, y2, w2, h2) {
   return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
 }
+
+// Điểm trên màn hình (clientX/clientY) → toạ độ canvas, với `rect` là khung của
+// viewport và `view` là camera ({ panX, panY, scale }). Một chỗ duy nhất cho
+// công thức này (CQ-21): trước đó nó được chép tay ở khoảng 10 chỗ.
+//
+// Hai tham số tách riêng vì người gọi lấy chúng ở hai thời điểm khác nhau: cú
+// kéo dây chụp `rect` một lần lúc ấn chuột, nhưng đọc `view` từ ref ở mỗi lần
+// di chuột vì camera có thể đổi giữa chừng.
+export function screenToCanvas(clientX, clientY, rect, view) {
+  return {
+    x: (clientX - rect.left - view.panX) / view.scale,
+    y: (clientY - rect.top - view.panY) / view.scale
+  };
+}

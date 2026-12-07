@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { startDrag } from "./drag-session.js";
 import { CARD_W } from "./board-constants.js";
+import { screenToCanvas } from "./board-geometry.js";
+import { newNode } from "./board-items.js";
 import { uploadBoardFile } from "./api.js";
 import { withUploadedImage, withoutNodeImage } from "./node-image.js";
 import { isUploadableImageType } from "../../../shared/board-files.js";
@@ -105,7 +107,7 @@ export function useNodeMedia({
     const current = boardRef.current;
     if (!current) return;
     const id = current.nextNodeId;
-    const node = withUploadedImage({ id, title: t`Ảnh`, desc: "", tagId: null, statusId: null, x, y }, uploaded);
+    const node = withUploadedImage(newNode(id, t`Ảnh`, x, y), uploaded);
     const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
     store.commit(next, { from: current });
     setSelectedIds(new Set([id]));
@@ -125,9 +127,9 @@ export function useNodeMedia({
     const f = Array.from(e.dataTransfer?.files ?? []).find((x) => x.type.startsWith("image/") || x.type === "application/pdf");
     if (!f) return;
     e.preventDefault();
-    const rect = viewportRef.current.getBoundingClientRect();
-    const x = Math.round((e.clientX - rect.left - view.panX) / view.scale - CARD_W / 2);
-    const y = Math.round((e.clientY - rect.top - view.panY) / view.scale - 40);
+    const p = screenToCanvas(e.clientX, e.clientY, viewportRef.current.getBoundingClientRect(), view);
+    const x = Math.round(p.x - CARD_W / 2);
+    const y = Math.round(p.y - 40);
     if (f.type === "application/pdf") {
       uploadPdfFile(f, { x, y });
     } else {
@@ -162,11 +164,10 @@ export function useNodeMedia({
       const current = boardRef.current;
       if (!current) return;
       const id = current.nextNodeId;
-      const node = {
-        id, title: pdf.name, desc: "", tagId: null, statusId: null,
-        x: pos.x, y: pos.y, w: 420, pdfH: 500,
+      const node = newNode(id, pdf.name, pos.x, pos.y, {
+        w: 420, pdfH: 500,
         pdf: { fileId: pdf.fileId, name: pdf.name, size: pdf.size }
-      };
+      });
       const next = { ...current, nodes: [...current.nodes, node], nextNodeId: id + 1 };
       store.commit(next, { from: current });
       setSelectedIds(new Set([id]));

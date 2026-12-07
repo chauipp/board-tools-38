@@ -10,6 +10,7 @@
 // lồ là cả phòng nhận vài trăm KB mỗi giây.
 
 import { LIVE_COORD_MAX, LIVE_MOVE_LIMITS } from "../shared/live-limits.js";
+import { validPts } from "./realtime/sanitize-stroke.js";
 
 // 4000 ký tự rộng hơn hẳn mọi đoạn chú thích thật trên bảng, mà vẫn giữ gói
 // dưới vài KB. CẮT BỚT chứ không loại cả gói: người gõ vượt trần vẫn phải thấy
@@ -79,12 +80,9 @@ export function sanitizeLiveMoves(list, kindAllowed) {
   const out = [];
   let total = 0;
   for (const m of list) {
-    if (!m || !Number.isFinite(m.id) || !Array.isArray(m.pts)) return null;
-    // pts là [x0,y0,…]: lẻ một số là dữ liệu hỏng, không phải thiếu điểm cuối.
-    if (m.pts.length < 2 || m.pts.length % 2 !== 0) return null;
+    if (!m || !Number.isFinite(m.id) || !validPts(m.pts)) return null;
     total += m.pts.length;
     if (total > MAX_MOVE_NUMBERS) return null;
-    if (!m.pts.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_MOVE_COORD)) return null;
     const item = { id: m.id, pts: m.pts };
     // Kéo tay cầm một góc đổi CẢ kind (chữ nhật thành tứ giác, tam giác cân
     // thành tam giác thường), nên kind phải đi kèm — thiếu nó thì người nhận vẽ

@@ -3,6 +3,8 @@ import { drawingsHitBy } from "./shape.js";
 import { isDragGesture } from "./multi-click.js";
 import { pointInBounds } from "./selection-box.js";
 import { SEL_GRAB_PAD, PICK_RADIUS } from "./board-constants.js";
+import { screenToCanvas } from "./board-geometry.js";
+import { isEditableTarget, isPanGesture } from "./input-targets.js";
 
 // Đầu vào chuột trên khung nhìn: đổi mode và lên nòng khu 3 (Đặt), mousedown
 // trên nền (lia, chọn nét, kéo vùng chọn, quét chọn), cử chỉ bấm hai lần lên
@@ -13,14 +15,7 @@ export function useViewportInput({
 }) {
 
   function handlePresenceMouseMove(e) {
-    sendCursor(() => {
-      const rect = viewportRef.current.getBoundingClientRect();
-      const view = viewRef.current;
-      return {
-        x: (e.clientX - rect.left - view.panX) / view.scale,
-        y: (e.clientY - rect.top - view.panY) / view.scale
-      };
-    });
+    sendCursor(() => screenToCanvas(e.clientX, e.clientY, viewportRef.current.getBoundingClientRect(), viewRef.current));
   }
 
   function entityAtPoint(clientX, clientY) {
@@ -45,8 +40,7 @@ export function useViewportInput({
   // handleInkCaptureMouseDown dùng, nên chuột phải và Space+trái vẫn lia bảng
   // bình thường trong lúc đang lên nòng.
   function handlePlaceCaptureMouseDown(e) {
-    if (e.button === 2) { startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
     if (placeTool === "node") placeNodeAt(e.clientX, e.clientY);
     else if (placeTool === "group") startPlaceGroup(e);
@@ -155,8 +149,7 @@ export function useViewportInput({
   // right-click is free for our own gestures (chip → badge editor, drag to
   // pan). Text inputs keep the native menu so Copy/Paste still works there.
   function handlePageContextMenu(e) {
-    const tag = (e.target.tagName || "").toUpperCase();
-    if (tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
+    if (isEditableTarget(e.target)) return;
     e.preventDefault();
   }
 
@@ -164,8 +157,7 @@ export function useViewportInput({
     if (e.target !== viewportRef.current && e.target !== canvasRef.current) return;
     // Lia bảng (chuột phải, Space+trái) xét TRƯỚC chế độ Nối ý tưởng: đang nối
     // dây vẫn phải lia được để tìm thẻ đích (P3 canvas).
-    if (e.button === 2) { startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (linkMode) { setPendingSource(null); return; }
     if (e.button !== 0) return;
     // Nét vẽ phải xét TRƯỚC vùng quét: cú bấm nào cũng rơi xuống nền canvas
@@ -197,8 +189,7 @@ export function useViewportInput({
   function handleLaserMouseDown(e) {
     // Nhường đường cho lia bảng y như .ink-capture: chuột phải và Space+trái
     // vẫn lia được.
-    if (e.button === 2) { startPan(e); return; }
-    if (e.button === 0 && spacePanRef.current) { startPan(e); return; }
+    if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
     if (!viewportRef.current || !boardRef.current) return;
     const p = eventToCanvas(e);

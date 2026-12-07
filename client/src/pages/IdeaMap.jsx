@@ -190,7 +190,7 @@ export default function IdeaMap() {
   });
   const {
     followingId, pendingId, followError, watcherCount, follow, stopFollow,
-    setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, toCanvasPoint, eventToCanvas
+    setCamera, zoomButton, goToPoint, fitToView, zoomToNodes, zoomToSelection, jumpToCard, jumpToPeer, startPan, clientToCanvas, eventToCanvas
   } = cameraUI;
   // Đo khung nhìn, bánh xe/touchpad, giữ Space để lia, chặn bôi đen, thuộc tính nền/bộ màu trên <html> — lib/useViewportGestures.js.
   useViewportGestures({
@@ -295,7 +295,7 @@ export default function IdeaMap() {
   // Hàm/ref mà các hook theo miền cần nhưng chỉ có sau khi gọi chúng (lib/bind-all.js).
   bindAll([filters, badges, edgeUI, groupUI, nodeUI, media, presentation, textUI, selection, gameDesign, drawUI, keyboard], {
     jumpToCard, dropIdsFor, clientToCanvas, applyColorToSelection, createLinkedNode, enterMode, entityAtPoint, commitStroke,
-    finishGeom, publishGeom, handleNodeMouseDown, startLockedTreeSwap, startPan, toCanvasPoint, setCamera, eventToCanvas,
+    finishGeom, publishGeom, handleNodeMouseDown, startLockedTreeSwap, startPan, setCamera, eventToCanvas,
     movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
     armPlace, deleteSelection, zoomToSelection
   });

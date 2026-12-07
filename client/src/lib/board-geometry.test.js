@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pointInRect, nodesInFrame, edgeEndpoint, edgesMatch } from "./board-geometry.js";
-import { clipToRect, rectsOverlap } from "./board-geometry.js";
+import { clipToRect, rectsOverlap, screenToCanvas } from "./board-geometry.js";
 
 test("pointInRect: điểm trong và ngoài hình chữ nhật, biên tính là trong", () => {
   const rect = { x: 0, y: 0, w: 100, h: 50 };
@@ -75,4 +75,10 @@ test("rectsOverlap: chồng lên nhau thì chạm, chỉ chạm mép thì không
   assert.equal(rectsOverlap(0, 0, 10, 10, 5, 5, 10, 10), true);
   assert.equal(rectsOverlap(0, 0, 10, 10, 10, 0, 10, 10), false);
   assert.equal(rectsOverlap(0, 0, 10, 10, 20, 20, 5, 5), false);
+});
+
+test("CQ-21 screenToCanvas: trừ khung viewport và pan, rồi chia scale", () => {
+  const rect = { left: 100, top: 50 };
+  assert.deepEqual(screenToCanvas(100, 50, rect, { panX: 0, panY: 0, scale: 1 }), { x: 0, y: 0 });
+  assert.deepEqual(screenToCanvas(300, 250, rect, { panX: 20, panY: -40, scale: 2 }), { x: 90, y: 120 });
 });
