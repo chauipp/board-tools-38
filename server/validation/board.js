@@ -17,11 +17,9 @@
 // bỏ qua field undefined, nên thiếu field nghĩa là "không đổi phần này".
 
 import { isImageFileId } from "../../shared/board-files.js";
-import { RELATION_IDS } from "../../shared/game-design-limits.js";
+import { GAME_DESIGN_DETAIL_LIMITS, GAME_DESIGN_TECHNICAL_NOTES_LIMIT, RELATION_IDS } from "../../shared/game-design-limits.js";
 import { BOARD_LIST_FIELDS as LIST_FIELDS, BOARD_COUNTER_FIELDS as COUNTER_FIELDS } from "../board-fields.js";
 import {
-  GAME_DESIGN_DETAIL_LIMITS,
-  GAME_DESIGN_TECHNICAL_NOTES_LIMIT,
   validateGameDesignBrief,
   validateGameDesignFlow,
   validateGameDesignBalance,

@@ -123,7 +123,7 @@ export function isScribble(raw) {
 // hỏi là "cắt nhỏ được không" nên chữ và hình tô đặc bị trả null; ở đây câu hỏi
 // chỉ là "nét gạch có băng qua nó không", mà cái đó thì thứ gì cũng trả lời được
 // — chữ thì lấy đúng khung chữ của nó.
-export function targetOutline(d) {
+function targetOutline(d) {
   const kind = d?.kind || "pen";
   if (kind === "pen") return d.pts?.length >= 4 ? d.pts : null;
   if (kind === "text") {

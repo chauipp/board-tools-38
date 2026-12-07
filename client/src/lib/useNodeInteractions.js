@@ -1,6 +1,5 @@
 import { useRef } from "react";
-import { moveDrawing } from "./shape.js";
-import { computeSnap } from "./snap.js";
+import { createMoveSession } from "./move-session.js";
 import { placeLinkedNode, parentNodeId } from "./place-node.js";
 import { edgeKey } from "./tree-layout.js";
 import { treeLockOwners, arrangeLockedTrees } from "./locked-tree.js";
@@ -15,7 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 // màu/hình/nét đứt/bậc, khoá, yêu thích, bình luận. Trước nằm trong IdeaMap.jsx.
 // Những hàm IdeaMap khai báo sau hook gắn qua bind() mỗi lượt render.
 export function useNodeInteractions({
-  store, board, user, camera, view, setView, viewRef, viewportRef, cardDragClickGuardRef, cardLevelPref, editingId, setEditingId, frameCardSize, layoutOwners, linkMode, pendingSource, setPendingSource, toggleEdge, recordHistory, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, setBoard, setColorMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, spacePanRef
+  store, board, user, view, setView, viewRef, viewportRef, cardDragClickGuardRef, cardLevelPref, editingId, setEditingId, frameCardSize, layoutOwners, linkMode, pendingSource, setPendingSource, toggleEdge, recordHistory, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, setBoard, setColorMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, spacePanRef
 }) {
   const depsRef = useRef({});
   // Trước là `user.name` tính sau nhánh `if (!board) return`; ở đây hook chạy cả
@@ -310,113 +309,29 @@ export function useNodeInteractions({
 
     const startX = e.clientX, startY = e.clientY;
     const scale = view.scale;
-    const startPositions = new Map(
-      dragIds.map((id) => {
-        const n = baseBoard.nodes.find((nn) => nn.id === id);
-        return [id, { x: n.x, y: n.y }];
-      })
-    );
-    // Ba bảng tra dựng SẴN một lần cho cả cú kéo. Bản cũ dựng lại `otherRects`
-    // — một mảng chứa MỌI thẻ khác, mỗi phần tử kèm một phép đo DOM — ở mỗi
-    // nhịp chuột; với bảng 100 thẻ đó là 100 lần buộc trình duyệt tính lại
-    // layout cho một lần nhích chuột, và là nguyên nhân giật nặng nhất khi bảng
-    // to. Không có gì trong số đó đổi giữa chừng: thẻ khác đứng yên.
-    const dragSizes = new Map(dragIds.map((id) => [id, frameCardSize(id)]));
-    const dragWidths = new Map(dragIds.map((id) => [id, baseBoard.nodes.find((n) => n.id === id)?.w]));
-    const movingGroupIds = new Set(dragGroupIds);
-    const startGroupPositions = new Map(
-      dragGroupIds.map((id) => {
-        const g = baseBoard.groups.find((gg) => gg.id === id);
-        return [id, { x: g.x, y: g.y, w: g.w, h: g.h }];
-      })
-    );
     // Nét vẽ / hình / chữ quét trúng cùng vùng chọn thì phải đi theo cú kéo:
     // quét một cụm gồm thẻ và mấy hình vẽ chú thích quanh nó rồi kéo, mà chỉ
-    // thẻ chạy còn chú thích ở lại, là hỏng đúng cái cụm vừa gom. Chốt toạ độ
-    // gốc một lần ở đây, mỗi nhịp chuột tính lại TỪ MỐC ĐÓ (không cộng dồn) —
-    // cùng kỷ luật với startPositions của thẻ.
+    // thẻ chạy còn chú thích ở lại, là hỏng đúng cái cụm vừa gom.
     // Alt+kéo (nhân bản) không có nét nào trong carryDrawingIds: nhân bản là
     // việc của thẻ, không nhân nét vẽ.
-    const startDrawingPts = new Map(
-      (baseBoard.drawings || [])
-        .filter((d) => carryDrawingIds.has(d.id))
-        .map((d) => [d.id, d.pts])
-    );
-    const otherRects = [
-      ...baseBoard.nodes.filter((n) => !startPositions.has(n.id)).map((n) => {
-        const { w, h } = frameCardSize(n.id);
-        return { x: n.x, y: n.y, w, h };
-      }),
-      // Khung đang bị kéo theo không được tự làm mốc bắt dính cho chính nó.
-      ...baseBoard.groups.filter((g) => !movingGroupIds.has(g.id)).map((g) => ({ x: g.x, y: g.y, w: g.w, h: g.h }))
-    ];
+    const session = createMoveSession({
+      board: baseBoard, nodeIds: dragIds, groupIds: dragGroupIds, drawingIds: carryDrawingIds, cardSize: frameCardSize, scale
+    });
     let latest = baseBoard;
     let moved = false;
 
     const onMove = (ev) => {
-      let dx = (ev.clientX - startX) / scale;
-      let dy = (ev.clientY - startY) / scale;
+      const dx = (ev.clientX - startX) / scale;
+      const dy = (ev.clientY - startY) / scale;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
         moved = true;
         cardDragClickGuardRef.current.markDragged();
       }
-
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      dragIds.forEach((id) => {
-        const start = startPositions.get(id);
-        const { w, h } = dragSizes.get(id);
-        const nx = start.x + dx, ny = start.y + dy;
-        minX = Math.min(minX, nx); minY = Math.min(minY, ny);
-        maxX = Math.max(maxX, nx + w); maxY = Math.max(maxY, ny + h);
-      });
-      startGroupPositions.forEach((start) => {
-        const gx = start.x + dx, gy = start.y + dy;
-        minX = Math.min(minX, gx); minY = Math.min(minY, gy);
-        maxX = Math.max(maxX, gx + start.w); maxY = Math.max(maxY, gy + start.h);
-      });
-      const movingRect = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-
-      if (ev.altKey) {
-        setSnapGuides(EMPTY_ARRAY);
-      } else {
-        const snap = computeSnap(movingRect, otherRects, 6 / scale);
-        dx += snap.dx; dy += snap.dy;
-        setSnapGuides(snap.guides);
-      }
-
-      const moving = dragIds.map((id) => {
-        const start = startPositions.get(id);
-        return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: dragWidths.get(id) };
-      });
-      const movingById = new Map(moving.map((m) => [m.id, m]));
-      const movingGroups = dragGroupIds.map((id) => {
-        const start = startGroupPositions.get(id);
-        return { id, x: Math.round(start.x + dx), y: Math.round(start.y + dy), w: start.w, h: start.h };
-      });
-      const movingGroupById = new Map(movingGroups.map((g) => [g.id, g]));
-      setBoard((prev) => {
-        const next = {
-          ...prev,
-          nodes: prev.nodes.map((n) => {
-            const m = movingById.get(n.id);
-            return m ? { ...n, x: m.x, y: m.y } : n;
-          }),
-          groups: movingGroups.length === 0 ? prev.groups : prev.groups.map((g) => {
-            const m = movingGroupById.get(g.id);
-            return m ? { ...g, x: m.x, y: m.y } : g;
-          }),
-          drawings: startDrawingPts.size === 0 ? prev.drawings : prev.drawings.map((d) => {
-            const from = startDrawingPts.get(d.id);
-            // Dời từ toạ độ GỐC: `moveDrawing` cộng vào pts được truyền vào, nên
-            // đưa nó bản có pts lúc bắt đầu kéo thay vì bản đang hiển thị.
-            return from ? moveDrawing({ ...d, pts: from }, dx, dy) : d;
-          })
-        };
-        latest = next;
-        return next;
-      });
+      const step = session.step(dx, dy, ev.altKey);
+      setSnapGuides(step.guides);
+      setBoard((prev) => (latest = session.apply(prev, step)));
       // Chỉ phát ĐÚNG những thứ đang bị kéo, không phát cả bảng.
-      if (moved) publishGeom(movingGroups.length ? { nodes: moving, groups: movingGroups } : { nodes: moving });
+      if (moved) publishGeom(session.payload(step.items));
     };
     function onUp() {
       setSnapGuides(EMPTY_ARRAY);
@@ -425,9 +340,7 @@ export function useNodeInteractions({
         // Gói geom cuối được gửi TRƯỚC khi PUT trả về, và nó giữ vị trí mới bên
         // máy người khác cho tới khi board:update chính thức tới nơi — không còn
         // khoảng hở nào để thẻ nhảy về chỗ cũ rồi nhảy lại.
-        finishGeom(movingGroupIds.size
-          ? { nodes: latest.nodes.filter((n) => startPositions.has(n.id)), groups: latest.groups.filter((g) => movingGroupIds.has(g.id)) }
-          : { nodes: latest.nodes.filter((n) => startPositions.has(n.id)) });
+        finishGeom(session.finalItems(latest));
         saveNow(latest);
       } else if (isAlt) {
         // Alt-click without drag: roll back the clone so nothing is silently duplicated.

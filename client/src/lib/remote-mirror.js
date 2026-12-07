@@ -23,7 +23,7 @@ import {
 
 // Field server ghi từ thân PUT (routes/boards.js: pickBoardContent +
 // resolveGameDesignFields).
-export const MIRROR_FIELDS = [
+const MIRROR_FIELDS = [
   "kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS
 ];
 const NON_CONTENT = new Set(["id", "name", "role", "view", "recentSaveIds", "recentSaveFrom", "updatedAt"]);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { followCamera, isUsableView, stepFollow } from "./follow.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 // Hằng số thời gian của phép bám. Mỗi khung hình đi được `1 - e^(-dt/TAU)` phần
 // quãng đường còn lại, nên tốc độ tính theo GIÂY chứ không theo số khung hình —
@@ -166,15 +167,15 @@ export function useFollow({ socket, sendFollow, viewportSize, applyCamera, minSc
       setWatcherCount(Number.isFinite(count) ? count : 0);
     }
 
-    socket.on("view:update", onView);
-    socket.on("follow:update", onFollow);
-    socket.on("follow:denied", onDenied);
-    socket.on("follow:watched", onWatched);
+    socket.on(SOCKET_EVENTS.VIEW_UPDATE, onView);
+    socket.on(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
+    socket.on(SOCKET_EVENTS.FOLLOW_DENIED, onDenied);
+    socket.on(SOCKET_EVENTS.FOLLOW_WATCHED, onWatched);
     return () => {
-      socket.off("view:update", onView);
-      socket.off("follow:update", onFollow);
-      socket.off("follow:denied", onDenied);
-      socket.off("follow:watched", onWatched);
+      socket.off(SOCKET_EVENTS.VIEW_UPDATE, onView);
+      socket.off(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
+      socket.off(SOCKET_EVENTS.FOLLOW_DENIED, onDenied);
+      socket.off(SOCKET_EVENTS.FOLLOW_WATCHED, onWatched);
     };
   }, [socket, kick, clearAck]);
 

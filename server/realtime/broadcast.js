@@ -1,5 +1,6 @@
 import { boardDiffPacket } from "../../shared/board-diff.js";
 import { cachedBoardState, rememberBoardState } from "./board-state-cache.js";
+import { SOCKET_EVENTS } from "../../shared/live-events.js";
 
 // Phát board:update cho cả phòng sau khi lưu REST thành công. io lấy qua
 // req.app (index.js gắn bằng app.set("io", io)), không import vòng.
@@ -12,8 +13,8 @@ import { cachedBoardState, rememberBoardState } from "./board-state-cache.js";
 export async function broadcastBoardUpdate(req, boardId, payload, clientId) {
   const io = req.app.get("io");
   const room = "board:" + String(boardId);
-  if (clientId) io.in(room).except(clientId).emit("board:update", payload);
-  else io.in(room).emit("board:update", payload);
+  if (clientId) io.in(room).except(clientId).emit(SOCKET_EVENTS.BOARD_UPDATE, payload);
+  else io.in(room).emit(SOCKET_EVENTS.BOARD_UPDATE, payload);
 }
 
 function definedOnly(obj) {

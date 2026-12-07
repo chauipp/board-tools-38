@@ -5,11 +5,12 @@ import { rateLimit } from "../rate-limit.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
 import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, gameDesignTemplate, nextStatusIdFor } from "../board-templates.js";
-import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
+import { resolveGameDesignFields, validateBoardPayload, withNormalizedFlow } from "../board-payload.js";
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
 import { broadcastBoardUpdate, boardUpdatePayload } from "../realtime/broadcast.js";
 import { boardStateEpoch, forgetBoardState } from "../realtime/board-state-cache.js";
 import { syncBoardRefs, orphanBoardFiles } from "../pdf-quota.js";
+import { forgetDeletedBoard } from "../deleted-boards.js";
 import { convertInlineImages, hasInlineImages, inlineImageErrorResponse, isInlineImage } from "../inline-images.js";
 
 // CRUD của chính board: danh sách, tạo, đọc, lưu, xoá.
@@ -103,109 +104,88 @@ router.get("/:id", asyncRoute(async (req, res) => {
   });
 }, "Không đọc được dữ liệu board."));
 
-router.put("/:id", asyncRoute(async (req, res) => {
-  const found = await loadBoardWithRole(req, res, "editor", `${AUTH_FIELDS_VERSIONED} recentSaveIds recentSaveAt`);
-  if (!found) return;
+// 409 kèm nội dung mới nhất để client ghép thay đổi của mình lên đó rồi lưu lại
+// (client/src/lib/rebase.js) — đỡ một vòng mạng nữa đúng vào lúc hai người
+// đang thao tác nhanh. Board bị xoá trong lúc đó thì 404.
+async function sendConflict(res, boardId) {
+  const fresh = await Board.findById(boardId);
+  if (!fresh) return res.status(404).json({ error: "not_found" });
+  return res.status(409).json({ error: "conflict", board: boardPayload(fresh.toObject()) });
+}
 
-  // Cú này đã được ghi rồi (R5-1, Codex vòng 5): client gửi lại đúng cú PUT
-  // mà nó không nhận được phản hồi. Trả 200 với mốc hiện tại, không ghi lại,
-  // không phát lại — ghi lần nữa là ghi đè mọi thứ đã lưu sau nó.
-  const saveId = saveIdOf(req.body);
-  const known = recentSaveIdsOf(found.board);
-  if (saveId && known.includes(saveId)) {
-    return res.json({ ok: true, updatedAt: new Date(found.board.updatedAt).toISOString(), duplicate: true });
+// Client khai "bản tôi đang dựa trên có mốc này"; nếu mốc trên server đã khác
+// thì trong lúc client dựng payload đã có người khác lưu xong, và cú PUT này
+// mang một board KHÔNG chứa thay đổi của họ — ghi thẳng là xoá sổ nó, âm thầm,
+// cả trên server lẫn trên màn hình họ khi gói board:update phát lại về.
+//
+// Không khai `baseUpdatedAt` thì bỏ qua chốt này: client cũ, và luồng "Nhập
+// JSON" (cố ý thay cả bảng) vẫn ghi đè được như trước.
+function isStaleBase(baseUpdatedAt, stored) {
+  return !!(baseUpdatedAt && stored && new Date(baseUpdatedAt).getTime() !== new Date(stored).getTime());
+}
+
+// Ảnh base64 không được vào lại document board (AGENTS.md): client cũ chưa tải
+// lại trang, hay JSON nhập từ bản xuất cũ, vẫn gửi data URL. Đổi chúng thành
+// file trong kho trước khi ghi; fileId tất định nên cú lưu sau gửi lại đúng
+// data URL đó cũng chỉ trỏ về cùng file.
+//
+// Hai loại base64, xử lý khác nhau (R29-2):
+// - MỚI (chưa có trong board đang lưu): phải đổi được, không thì chặn (400
+//   định dạng lạ / 413 / 507 hạn mức) — để lọt là base64 quay lại DB.
+// - CŨ (đúng chuỗi đã nằm sẵn trong board): cố đổi, nhưng đổi không được thì
+//   giữ nguyên và vẫn lưu. Nó vốn đã ở trong DB, giữ lại không thêm byte nào;
+//   chặn thì người đã hết hạn mức, hay board có ảnh định dạng lạ, không lưu
+//   nổi kể cả một chữ.
+//
+// Sửa `content.nodes` tại chỗ. Trả null nếu lưu tiếp được, hoặc { status, body }
+// để trả lời ngay.
+async function moveInlineImagesToStorage(content, boardId, email) {
+  if (!hasInlineImages(content.nodes)) return null;
+  const legacy = await storedInlineImages(boardId);
+  const ctx = { boardId, email, quota: "user" };
+  let result;
+  try {
+    result = await convertInlineImages(content.nodes, { ...ctx, select: (url) => !legacy.has(url) });
+  } catch (e) {
+    const reply = inlineImageErrorResponse(e);
+    if (!reply) throw e;
+    return reply;
   }
-
-  // Kiểm TRƯỚC khi ghi. Client đã kiểm khá nhiều, nhưng client là thứ ai cũng
-  // thay được — còn cái ghi vào Mongo thì cả phòng phải đọc lên và vẽ lại.
-  const body = Object.prototype.hasOwnProperty.call(req.body, "gameDesignFlow")
-    ? { ...req.body, gameDesignFlow: normalizeGameDesignFlow(req.body.gameDesignFlow) }
-    : req.body;
-  const invalid = validateBoardPayload(body);
-  if (invalid) return res.status(400).json({ error: "invalid_board", detail: invalid });
-
-  const { view, clientId, baseUpdatedAt } = body;
-  const content = pickBoardContent(body);
-  const gameDesign = resolveGameDesignFields(body, found.board);
-
-  // Kiểm phiên bản. Client khai "bản tôi đang dựa trên có mốc này"; nếu mốc
-  // trên server đã khác thì trong lúc client dựng payload đã có người khác lưu
-  // xong, và cú PUT này mang một board KHÔNG chứa thay đổi của họ — ghi thẳng
-  // là xoá sổ nó, âm thầm, cả trên server lẫn trên màn hình họ khi gói
-  // board:update phát lại về.
-  //
-  // Trả kèm luôn nội dung mới nhất để client ghép thay đổi của mình lên đó rồi
-  // lưu lại (client/src/lib/rebase.js) — đỡ một vòng mạng nữa đúng vào lúc hai
-  // người đang thao tác nhanh. Đây là chỗ DUY NHẤT ở PUT đọc nội dung board,
-  // và nó chỉ chạy khi thật sự va chạm.
-  //
-  // Không khai `baseUpdatedAt` thì bỏ qua chốt này: client cũ, và luồng "Nhập
-  // JSON" (cố ý thay cả bảng) vẫn ghi đè được như trước.
-  if (baseUpdatedAt) {
-    const stored = found.board.updatedAt;
-    if (stored && new Date(baseUpdatedAt).getTime() !== new Date(stored).getTime()) {
-      const fresh = await Board.findById(req.params.id);
-      if (!fresh) return res.status(404).json({ error: "not_found" });
-      return res.status(409).json({ error: "conflict", board: boardPayload(fresh.toObject()) });
-    }
-  }
-
-  // Ảnh base64 không được vào lại document board (AGENTS.md): client cũ chưa tải
-  // lại trang, hay JSON nhập từ bản xuất cũ, vẫn gửi data URL. Đổi chúng thành
-  // file trong kho trước khi ghi; fileId tất định nên cú lưu sau gửi lại đúng
-  // data URL đó cũng chỉ trỏ về cùng file.
-  //
-  // Hai loại base64, xử lý khác nhau (R29-2):
-  // - MỚI (chưa có trong board đang lưu): phải đổi được, không thì chặn (400
-  //   định dạng lạ / 413 / 507 hạn mức) — để lọt là base64 quay lại DB.
-  // - CŨ (đúng chuỗi đã nằm sẵn trong board): cố đổi, nhưng đổi không được thì
-  //   giữ nguyên và vẫn lưu. Nó vốn đã ở trong DB, giữ lại không thêm byte nào;
-  //   chặn thì người đã hết hạn mức, hay board có ảnh định dạng lạ, không lưu
-  //   nổi kể cả một chữ.
+  if (result.skipped) return { status: 400, body: { error: "invalid_board", detail: "ảnh base64 không đổi sang file được" } };
+  content.nodes = result.nodes;
   if (hasInlineImages(content.nodes)) {
-    const legacy = await storedInlineImages(found.board._id);
-    const ctx = { boardId: found.board._id, email: req.user.email, quota: "user" };
-    let result;
     try {
-      result = await convertInlineImages(content.nodes, { ...ctx, select: (url) => !legacy.has(url) });
+      content.nodes = (await convertInlineImages(content.nodes, ctx)).nodes;
     } catch (e) {
-      const reply = inlineImageErrorResponse(e);
-      if (!reply) throw e;
-      return res.status(reply.status).json(reply.body);
-    }
-    if (result.skipped) return res.status(400).json({ error: "invalid_board", detail: "ảnh base64 không đổi sang file được" });
-    content.nodes = result.nodes;
-    if (hasInlineImages(content.nodes)) {
-      try {
-        content.nodes = (await convertInlineImages(content.nodes, ctx)).nodes;
-      } catch (e) {
-        console.warn(`Board ${found.board._id}: giữ ảnh base64 cũ, chưa đổi ra file được (${e?.code || e?.message || e})`);
-      }
+      console.warn(`Board ${boardId}: giữ ảnh base64 cũ, chưa đổi ra file được (${e?.code || e?.message || e})`);
     }
   }
+  return null;
+}
 
-  // Ghi CÓ ĐIỀU KIỆN ngay trong lệnh cập nhật. Chốt phía trên chỉ đọc mốc rồi so
-  // — hai cú PUT cùng mốc có thể cùng đọc thấy "chưa ai lưu" trước khi cú nào
-  // kịp ghi, rồi cả hai cùng ghi và cú sau xoá cú trước (review PR #5, vòng 2).
-  // Đặt điều kiện mốc vào chính bộ lọc thì MongoDB chỉ cho đúng một cú thắng;
-  // cú còn lại không khớp bản ghi nào và nhận 409 kèm bản mới để ghép.
-  const current = found.board.updatedAt;
-  const conditional = !!(baseUpdatedAt && current);
+// Ghi CÓ ĐIỀU KIỆN ngay trong lệnh cập nhật. Chốt isStaleBase chỉ đọc mốc rồi so
+// — hai cú PUT cùng mốc có thể cùng đọc thấy "chưa ai lưu" trước khi cú nào
+// kịp ghi, rồi cả hai cùng ghi và cú sau xoá cú trước (review PR #5, vòng 2).
+// Đặt điều kiện mốc vào chính bộ lọc thì MongoDB chỉ cho đúng một cú thắng;
+// cú còn lại không khớp bản ghi nào (written = null) và nhận 409 kèm bản mới.
+async function writeSave(board, { changes, view, saveId, conditional }) {
+  const current = board.updatedAt;
   // Mốc mới phải KHÁC mốc cũ: hai lần lưu trong cùng một mili-giây mà trùng mốc
   // thì người đang cầm mốc đó ghi đè được lần lưu thứ hai mà không ai hay.
   const updatedAt = nextUpdatedAt(current);
+  const known = recentSaveIdsOf(board);
   const recentSaveIds = saveId ? [...known, saveId].slice(-MAX_RECENT_SAVE_IDS) : known;
   // Mốc ngay trước lần lưu này, đi cặp với mã của nó (R5-7 a).
   const savedAfter = current ? new Date(current) : new Date(0);
-  const knownAt = Array.isArray(found.board.recentSaveAt) ? found.board.recentSaveAt : [];
+  const knownAt = Array.isArray(board.recentSaveAt) ? board.recentSaveAt : [];
   const recentSaveAt = saveId ? [...knownAt, savedAfter].slice(-MAX_RECENT_SAVE_IDS) : knownAt;
   // Đọc TRƯỚC khi ghi (realtime/board-state-cache.js): restore chen vào giữa
   // lúc ghi và lúc nhớ bản mới thì bản đó bị bỏ.
-  const epoch = boardStateEpoch(found.board._id);
+  const epoch = boardStateEpoch(board._id);
   const written = await Board.findOneAndUpdate(
-    conditional ? { _id: found.board._id, updatedAt: current } : { _id: found.board._id },
+    conditional ? { _id: board._id, updatedAt: current } : { _id: board._id },
     {
-      ...gameDesign, ...content, view, updatedAt,
+      ...changes, view, updatedAt,
       // Ghi mã trong CÙNG lệnh với nội dung: board có nội dung của cú này thì
       // cũng có mã của nó, không có khe nào ở giữa.
       ...(saveId ? {
@@ -219,11 +199,45 @@ router.put("/:id", asyncRoute(async (req, res) => {
     // cả mã của cú PUT không mốc nào chen vào giữa lúc đọc và lúc ghi.
     { new: true, projection: { _id: 1, recentSaveIds: 1, recentSaveAt: 1 } }
   );
-  if (!written && conditional) {
-    const fresh = await Board.findById(req.params.id);
-    if (!fresh) return res.status(404).json({ error: "not_found" });
-    return res.status(409).json({ error: "conflict", board: boardPayload(fresh.toObject()) });
+  return { written, updatedAt, recentSaveIds, recentSaveAt, epoch };
+}
+
+router.put("/:id", asyncRoute(async (req, res) => {
+  const found = await loadBoardWithRole(req, res, "editor", `${AUTH_FIELDS_VERSIONED} recentSaveIds recentSaveAt`);
+  if (!found) return;
+  const boardId = found.board._id;
+
+  // Cú này đã được ghi rồi (R5-1, Codex vòng 5): client gửi lại đúng cú PUT
+  // mà nó không nhận được phản hồi. Trả 200 với mốc hiện tại, không ghi lại,
+  // không phát lại — ghi lần nữa là ghi đè mọi thứ đã lưu sau nó.
+  const saveId = saveIdOf(req.body);
+  if (saveId && recentSaveIdsOf(found.board).includes(saveId)) {
+    return res.json({ ok: true, updatedAt: new Date(found.board.updatedAt).toISOString(), duplicate: true });
   }
+
+  // Kiểm TRƯỚC khi ghi. Client đã kiểm khá nhiều, nhưng client là thứ ai cũng
+  // thay được — còn cái ghi vào Mongo thì cả phòng phải đọc lên và vẽ lại.
+  const body = withNormalizedFlow(req.body);
+  const invalid = validateBoardPayload(body);
+  if (invalid) return res.status(400).json({ error: "invalid_board", detail: invalid });
+
+  const { view, clientId, baseUpdatedAt } = body;
+  const content = pickBoardContent(body);
+  const gameDesign = resolveGameDesignFields(body, found.board);
+
+  // Đây là chỗ DUY NHẤT ở PUT đọc nội dung board, và nó chỉ chạy khi thật sự va chạm.
+  if (isStaleBase(baseUpdatedAt, found.board.updatedAt)) return sendConflict(res, req.params.id);
+
+  const imageReply = await moveInlineImagesToStorage(content, boardId, req.user.email);
+  if (imageReply) return res.status(imageReply.status).json(imageReply.body);
+
+  const current = found.board.updatedAt;
+  const conditional = !!(baseUpdatedAt && current);
+  const { written, updatedAt, recentSaveIds, recentSaveAt, epoch } = await writeSave(found.board, {
+    changes: { ...gameDesign, ...content }, view, saveId, conditional
+  });
+  if (!written && conditional) return sendConflict(res, req.params.id);
+
   // Phát cho người khác trong board ngay sau khi lưu thành công — không
   // gồm `view`: camera là riêng từng người, không đồng bộ qua kênh này.
   // clientId là socket.id của chính người lưu (nếu socket presence đã
@@ -235,7 +249,7 @@ router.put("/:id", asyncRoute(async (req, res) => {
   // ở mốc `current` (cú ghi có điều kiện), không thì cả board như trước —
   // realtime/broadcast.js: boardUpdatePayload.
   const payload = boardUpdatePayload({
-    boardId: found.board._id,
+    boardId,
     // Chỉ cú ghi có điều kiện mới chắc chắn nằm ngay sau bản ở mốc `current`.
     baseAt: conditional ? current : null,
     changes: { ...gameDesign, ...content },
@@ -248,15 +262,15 @@ router.put("/:id", asyncRoute(async (req, res) => {
     bytes: Number(req.headers["content-length"]) || 0,
     epoch
   });
-  await broadcastBoardUpdate(req, found.board._id, payload, clientId);
+  await broadcastBoardUpdate(req, boardId, payload, clientId);
   res.json({ ok: true, updatedAt: updatedAt.toISOString() });
 
   // Thẻ PDF nào vừa mất khỏi nodes[] thì ghi nhận là mồ côi, để bộ dọn rác trả
   // lại dung lượng sau thời gian chờ. Chạy SAU khi đã trả lời và không await:
   // đây là sổ sách nội bộ, không bao giờ được làm chậm hay làm chết một cú lưu
   // của người dùng — hỏng thì vòng reconcile của cron sửa lại.
-  syncBoardRefs(found.board._id, content.nodes).catch((e) => {
-    console.warn(`[pdf-quota] không đồng bộ được sổ PDF của board ${found.board._id}: ${e.message}`);
+  syncBoardRefs(boardId, content.nodes).catch((e) => {
+    console.warn(`[pdf-quota] không đồng bộ được sổ PDF của board ${boardId}: ${e.message}`);
   });
 }, "Không lưu được dữ liệu board."));
 
@@ -270,6 +284,11 @@ router.delete("/:id", asyncRoute(async (req, res) => {
   // xảy ra được, và trong thời gian chờ thì bytes vẫn còn để cứu.
   await orphanBoardFiles(found.board._id).catch((e) => {
     console.warn(`[pdf-quota] không đánh dấu được PDF của board vừa xoá: ${e.message}`);
+  });
+  // Snapshot cùng thời gian chờ như file; WorkspaceState xoá luôn. Lỗi ở đây
+  // không làm hỏng cú xoá: cron (sweepDeletedBoards) bắt lại phần sót.
+  await forgetDeletedBoard(found.board._id).catch((e) => {
+    console.warn(`[deleted-boards] không dọn được snapshot/workspace của board vừa xoá: ${e.message}`);
   });
   res.json({ ok: true });
 }, "Không xoá được board."));

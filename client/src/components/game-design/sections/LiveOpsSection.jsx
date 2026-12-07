@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CollapsibleSection } from "./ListEditor.jsx";
+import { GAME_DESIGN_LIVE_OPS_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange }) {
   const { t } = useLingui();
@@ -10,7 +11,7 @@ export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange
         <Trans>Tuning notes</Trans>
         <textarea
           rows={3}
-          maxLength={4000}
+          maxLength={GAME_DESIGN_LIVE_OPS_LIMITS.text}
           value={liveOps.tuningNotes}
           disabled={!canEdit}
           placeholder={t`Thay đổi cân bằng hoặc vận hành sẽ lên live…`}
@@ -19,12 +20,12 @@ export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange
       </label>
       <label>
         <Trans>Version / build</Trans>
-        <input maxLength={4000} value={liveOps.version} disabled={!canEdit} placeholder={t`Ví dụ: 1.4.0`} onChange={(event) => change({ version: event.target.value })} />
+        <input maxLength={GAME_DESIGN_LIVE_OPS_LIMITS.text} value={liveOps.version} disabled={!canEdit} placeholder={t`Ví dụ: 1.4.0`} onChange={(event) => change({ version: event.target.value })} />
       </label>
       <label>
         <Trans>Feature flag</Trans>
         <input
-          maxLength={4000}
+          maxLength={GAME_DESIGN_LIVE_OPS_LIMITS.text}
           value={liveOps.featureFlag}
           disabled={!canEdit}
           placeholder={t`Ví dụ: dash_cooldown_v2`}
@@ -45,7 +46,7 @@ export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange
       <label>
         <Trans>Audience / segment</Trans>
         <input
-          maxLength={4000}
+          maxLength={GAME_DESIGN_LIVE_OPS_LIMITS.text}
           value={liveOps.audience}
           disabled={!canEdit}
           placeholder={t`Ví dụ: Người chơi mới`}
@@ -66,7 +67,7 @@ export function LiveOpsSection({ liveOps, canEdit, collapsed, onToggle, onChange
         <Trans>Rollback plan</Trans>
         <textarea
           rows={2}
-          maxLength={4000}
+          maxLength={GAME_DESIGN_LIVE_OPS_LIMITS.text}
           value={liveOps.rollbackPlan}
           disabled={!canEdit}
           placeholder={t`Điều kiện dừng và cách quay lại an toàn…`}

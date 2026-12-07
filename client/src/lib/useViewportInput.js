@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { drawingsHitBy } from "./shape.js";
 import { isDragGesture } from "./multi-click.js";
-import { useInk } from "./useInk.js";
 import { pointInBounds } from "./selection-box.js";
 import { SEL_GRAB_PAD, PICK_RADIUS } from "./board-constants.js";
 
@@ -10,9 +9,8 @@ import { SEL_GRAB_PAD, PICK_RADIUS } from "./board-constants.js";
 // nét, laser, phát vị trí con trỏ, tìm thẻ/khung dưới con trỏ, chặn menu chuột
 // phải của trình duyệt. Trước nằm trong IdeaMap.jsx.
 export function useViewportInput({
-  board, boardRef, role, mode, setMode, placeTool, setPlaceTool, linkMode, setLinkMode, setPendingSource, view, viewRef, viewportRef, canvasRef, clickAnchorRef, multiClickRef, laserDownRef, spacePanRef, treeSwapClickUntilRef, ink, laser, laserPrefs, selBounds, clearSelection, sendCursor, dashTargetAt, eventToCanvas, handleDrawingMouseDown, handleInkCaptureMouseDown, handleMarqueeMouseDown, placeNodeAt, startPan, startPlaceGroup, startSelectionDrag, toggleDrawingDash
+  board, boardRef, role, mode, setMode, placeTool, setPlaceTool, linkMode, setLinkMode, setPendingSource, view, viewRef, viewportRef, canvasRef, clickAnchorRef, multiClickRef, laserDownRef, spacePanRef, treeSwapClickUntilRef, laser, laserPrefs, selBounds, clearSelection, sendCursor, dashTargetAt, eventToCanvas, handleDrawingMouseDown, handleMarqueeMouseDown, placeNodeAt, startPan, startPlaceGroup, startSelectionDrag, toggleDrawingDash
 }) {
-  const depsRef = useRef({});
 
   function handlePresenceMouseMove(e) {
     sendCursor(() => {
@@ -229,7 +227,6 @@ export function useViewportInput({
   }
 
   return {
-    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleSecondaryPointerDownCapture, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp,
-    bind: (d) => { depsRef.current = d; }
+    handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, isBoardBackground, handleSecondaryPointerDownCapture, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp
   };
 }

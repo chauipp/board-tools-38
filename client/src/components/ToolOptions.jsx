@@ -44,7 +44,7 @@ function IconScratch() {
 // Số giây, một chữ số thập phân, bỏ phần thập phân cho số tròn: "0,9s" / "2s"
 // chứ không phải "0,90s" / "2,0s". Dấu thập phân theo ngôn ngữ đang chọn: vi
 // "0,9s", en "0.9s" — trước đây luôn là dấu phẩy, cả khi chọn tiếng Anh (PR E).
-export function secondsLabel(ms, locale) {
+function secondsLabel(ms, locale) {
   const s = Math.round(ms / 100) / 10;
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(s) + "s";
 }
@@ -185,7 +185,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   //
   // Ba nút cỡ chỉ hiện ở kiểu "theo độ rộng", không phải hiện rồi làm mờ: ở kiểu
   // "cả nét" thì bề rộng KHÔNG có tác dụng gì cả (cục tẩy ở đó là một cái que
-  // chỉ, xem ERASE_RADIUS trong useInk.js), nên để chúng nằm đó là mời người
+  // chỉ, xem ERASE_RADIUS trong ink-session.js), nên để chúng nằm đó là mời người
   // dùng chỉnh một thứ không đổi được gì.
   if (tool === "eraser") {
     const partMode = prefs.erase === ERASE_PART;

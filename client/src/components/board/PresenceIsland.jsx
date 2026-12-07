@@ -4,7 +4,7 @@ import FollowBanner from "../FollowBanner.jsx";
 // Đảo người ở góc trên phải (ai đang mở board, nút mời) và băng báo đang ghim
 // màn hình người khác. Trước là một khối JSX trong IdeaMap.jsx; cây DOM và class
 // giữ nguyên.
-export default function PresenceIsland({ board, follow, followError, followingId, jumpToPeer, logout, pendingId, role, setInviteOpen, socket, stopFollow, user, watcherCount }) {
+export default function PresenceIsland({ follow, followError, followingId, jumpToPeer, logout, pendingId, role, setInviteOpen, socket, stopFollow, user, watcherCount }) {
   return (
     <>
       {/* ĐẢO NGƯỜI — góc trên phải. Ai đang mở board + nút mời. */}

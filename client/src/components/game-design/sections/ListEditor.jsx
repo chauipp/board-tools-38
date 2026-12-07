@@ -26,7 +26,9 @@ export function DropWarning({ item, identity, identityLabel, blank }) {
 }
 
 // fields: [key, nhãn (msg descriptor của Lingui), "input" | "textarea"]
-export function ItemFields({ fields, item, canEdit, maxLength = 4000, onPatch }) {
+// `maxLength`: trần chữ của đúng section này trong shared/game-design-limits.js
+// (bắt buộc truyền, CQ-8: mặc định viết tay 4000 trước đây không theo section).
+export function ItemFields({ fields, item, canEdit, maxLength, onPatch }) {
   const { i18n } = useLingui();
   return fields.map(([field, label, control]) => (
     <label key={field}>

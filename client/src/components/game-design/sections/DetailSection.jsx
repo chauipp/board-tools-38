@@ -2,14 +2,15 @@ import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { ItemFields, ListEditor } from "./ListEditor.jsx";
 import { newId } from "../../../lib/new-id.js";
+import { GAME_DESIGN_DETAIL_LIMITS } from "../../../../../shared/game-design-limits.js";
 
 export const DETAIL_SECTIONS = [
   {
-    key: "examples", title: msg`Examples`, addLabel: msg`Thêm ví dụ`, itemLabel: msg`Ví dụ`, emptyText: msg`Chưa có ví dụ.`, identity: "title", limit: 20,
+    key: "examples", title: msg`Examples`, addLabel: msg`Thêm ví dụ`, itemLabel: msg`Ví dụ`, emptyText: msg`Chưa có ví dụ.`, identity: "title", limit: GAME_DESIGN_DETAIL_LIMITS.examples,
     fields: [["title", msg`Tên ví dụ`, "input"], ["scenario", msg`Tình huống`, "textarea"], ["expectedResult", msg`Kết quả mong đợi`, "textarea"]]
   },
   {
-    key: "failureStates", title: msg`Failure States`, addLabel: msg`Thêm failure state`, itemLabel: msg`Failure state`, emptyText: msg`Chưa có failure state.`, identity: "condition", limit: 20,
+    key: "failureStates", title: msg`Failure States`, addLabel: msg`Thêm failure state`, itemLabel: msg`Failure state`, emptyText: msg`Chưa có failure state.`, identity: "condition", limit: GAME_DESIGN_DETAIL_LIMITS.failureStates,
     fields: [
       ["condition", msg`Điều kiện thất bại`, "input"],
       ["playerFeedback", msg`Phản hồi cho người chơi`, "textarea"],
@@ -17,7 +18,7 @@ export const DETAIL_SECTIONS = [
     ]
   },
   {
-    key: "tuningParameters", title: msg`Tuning Parameters`, addLabel: msg`Thêm parameter`, itemLabel: msg`Parameter`, emptyText: msg`Chưa có parameter.`, identity: "name", limit: 30,
+    key: "tuningParameters", title: msg`Tuning Parameters`, addLabel: msg`Thêm parameter`, itemLabel: msg`Parameter`, emptyText: msg`Chưa có parameter.`, identity: "name", limit: GAME_DESIGN_DETAIL_LIMITS.tuningParameters,
     fields: [
       ["name", msg`Tên parameter`, "input"],
       ["defaultValue", msg`Giá trị mặc định`, "input"],
@@ -52,7 +53,7 @@ export function DetailSection({ section, items, canEdit, collapsed, onToggle, on
       onToggle={onToggle}
       onAdd={onAdd}
       onChange={onChange}
-      renderItem={(item, patch) => <ItemFields fields={section.fields} item={item} canEdit={canEdit} maxLength={1000} onPatch={patch} />}
+      renderItem={(item, patch) => <ItemFields fields={section.fields} item={item} canEdit={canEdit} maxLength={GAME_DESIGN_DETAIL_LIMITS.text} onPatch={patch} />}
     />
   );
 }

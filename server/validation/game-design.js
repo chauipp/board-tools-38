@@ -18,6 +18,8 @@ import {
   GAME_DESIGN_AB_TEST_LIMITS,
   GAME_DESIGN_LIVE_OPS_LIMITS,
   GAME_DESIGN_POST_LAUNCH_LIMITS,
+  GAME_DESIGN_FOLLOW_UP_LIMITS,
+  ISO_DATE_RE,
   REVIEW_OUTCOMES,
   POST_LAUNCH_STATUSES,
   AB_TEST_STATUSES,
@@ -25,24 +27,6 @@ import {
   TEAM_HANDOFF_STATUSES
 } from "../../shared/game-design-limits.js";
 
-// Các trần *_LIMITS nằm ở shared/game-design-limits.js; re-export để mọi
-// import cũ (board-payload.js, test) không phải đổi.
-export {
-  GAME_DESIGN_BRIEF_LIMITS,
-  GAME_DESIGN_FLOW_LIMITS,
-  GAME_DESIGN_DETAIL_LIMITS,
-  GAME_DESIGN_TECHNICAL_NOTES_LIMIT,
-  GAME_DESIGN_PLAYTEST_LIMITS,
-  GAME_DESIGN_DECISION_LIMITS,
-  GAME_DESIGN_BALANCE_LIMITS,
-  GAME_DESIGN_HANDOFF_LIMITS,
-  GAME_DESIGN_REVIEW_LIMITS,
-  GAME_DESIGN_DELIVERY_LIMITS,
-  GAME_DESIGN_ANALYTICS_LIMITS,
-  GAME_DESIGN_AB_TEST_LIMITS,
-  GAME_DESIGN_LIVE_OPS_LIMITS,
-  GAME_DESIGN_POST_LAUNCH_LIMITS
-};
 
 export function validateGameDesignBrief(brief) {
   if (brief === undefined || brief === null) return null;
@@ -250,7 +234,7 @@ export function validateDelivery(value) {
   for (const field of ["milestone", "assignee", "deadline", "blocker"]) {
     if (typeof value[field] !== "string" || value[field].length > GAME_DESIGN_DELIVERY_LIMITS.text) return `delivery.${field} không hợp lệ`;
   }
-  if (value.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(value.deadline)) return "delivery.deadline không hợp lệ";
+  if (value.deadline && !ISO_DATE_RE.test(value.deadline)) return "delivery.deadline không hợp lệ";
   if (!["none", "risk", "blocked"].includes(value.blockerLevel)) return "delivery.blockerLevel không hợp lệ";
   return null;
 }
@@ -304,23 +288,23 @@ export function validatePostLaunchReview(value, nodeIds) {
   for (const field of ["outcome", "actualMetrics", "learnings", "nextDecision", "owner", "reviewDate"]) {
     if (typeof value[field] !== "string" || value[field].length > GAME_DESIGN_POST_LAUNCH_LIMITS.text) return `postLaunchReview.${field} không hợp lệ`;
   }
-  if (value.reviewDate && !/^\d{4}-\d{2}-\d{2}$/.test(value.reviewDate)) return "postLaunchReview.reviewDate không hợp lệ";
+  if (value.reviewDate && !ISO_DATE_RE.test(value.reviewDate)) return "postLaunchReview.reviewDate không hợp lệ";
   if (!POST_LAUNCH_STATUSES.includes(value.status)) return "postLaunchReview.status không hợp lệ";
   return validateCardReferences(value.cardIds, "postLaunchReview", nodeIds, GAME_DESIGN_POST_LAUNCH_LIMITS.references);
 }
 export function validateFollowUpTasks(value, nodeIds) {
   if (value === undefined) return null;
-  if (!Array.isArray(value) || value.length > 20) return "followUpTasks không hợp lệ";
+  if (!Array.isArray(value) || value.length > GAME_DESIGN_FOLLOW_UP_LIMITS.tasks) return "followUpTasks không hợp lệ";
   const ids = new Set();
   for (const task of value) {
     if (!task || typeof task !== "object" || Array.isArray(task) || typeof task.id !== "string" || !task.id.trim() || ids.has(task.id)) return "followUpTasks.id không hợp lệ";
     ids.add(task.id);
     for (const field of ["text", "owner", "deadline"]) {
-      if (typeof task[field] !== "string" || task[field].length > 4000 || (field === "text" && !task[field].trim())) return `followUpTasks.${field} không hợp lệ`;
+      if (typeof task[field] !== "string" || task[field].length > GAME_DESIGN_FOLLOW_UP_LIMITS.text || (field === "text" && !task[field].trim())) return `followUpTasks.${field} không hợp lệ`;
     }
-    if (task.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(task.deadline)) return "followUpTasks.deadline không hợp lệ";
+    if (task.deadline && !ISO_DATE_RE.test(task.deadline)) return "followUpTasks.deadline không hợp lệ";
     if (typeof task.done !== "boolean") return "followUpTasks.done không hợp lệ";
-    const invalidRefs = validateCardReferences(task.cardIds, "followUpTasks", nodeIds, 100); if (invalidRefs) return invalidRefs;
+    const invalidRefs = validateCardReferences(task.cardIds, "followUpTasks", nodeIds, GAME_DESIGN_FOLLOW_UP_LIMITS.references); if (invalidRefs) return invalidRefs;
   }
   return null;
 }
@@ -345,6 +329,14 @@ export function normalizeGameDesignFlow(flow) {
     playerLoop: normalizeItems(flow.playerLoop, loopFields),
     progressionMap: normalizeItems(flow.progressionMap, progressionFields)
   };
+}
+
+// Bản sao của payload với gameDesignFlow đã chuẩn hoá, nếu payload có field
+// này; không có thì trả nguyên (thiếu field nghĩa là "không đổi phần này").
+export function withNormalizedFlow(source) {
+  return Object.prototype.hasOwnProperty.call(source, "gameDesignFlow")
+    ? { ...source, gameDesignFlow: normalizeGameDesignFlow(source.gameDesignFlow) }
+    : source;
 }
 
 // Client cũ không biết các field GD mới. Thiếu field vì vậy nghĩa là giữ lại,

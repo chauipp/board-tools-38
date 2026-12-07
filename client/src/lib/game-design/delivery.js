@@ -1,3 +1,4 @@
+import { ISO_DATE_RE } from "../../../../shared/game-design-limits.js";
 export function emptyDelivery() { return { milestone: "", assignee: "", deadline: "", blocker: "", blockerLevel: "none" }; }
 
 export function normalizeDelivery(value) {
@@ -6,7 +7,7 @@ export function normalizeDelivery(value) {
   const deadline = text("deadline");
   return {
     milestone: text("milestone"), assignee: text("assignee"),
-    deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : "",
+    deadline: ISO_DATE_RE.test(deadline) ? deadline : "",
     blocker: text("blocker"),
     blockerLevel: ["risk", "blocked"].includes(source.blockerLevel) ? source.blockerLevel : "none"
   };

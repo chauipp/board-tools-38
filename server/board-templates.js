@@ -18,7 +18,7 @@ export const GAME_DESIGN_STATUSES = [
   , { id: 7, name: "Approved", color: "st-done" }, { id: 8, name: "Rejected", color: "st-rejected" }, { id: 9, name: "Archived", color: "st-parked" }
 ];
 
-export const GAME_DESIGN_TEMPLATES = {
+const GAME_DESIGN_TEMPLATES = {
   combat: {
     gameDesignBrief: { genre: "Action", targetAudience: "", playerFantasy: "Làm chủ combat", playerJourney: [] },
     gameDesignFlow: { playerLoop: [{ id: "loop-1", title: "Engage", action: "Đọc tình huống", outcome: "Chọn hành động", note: "", cardIds: ["1"] }, { id: "loop-2", title: "Execute", action: "Dùng skill", outcome: "Tạo lợi thế", note: "", cardIds: ["2"] }], progressionMap: [] },

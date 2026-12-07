@@ -2,15 +2,16 @@ import { Router } from "express";
 import { Board, BoardSnapshot } from "../models.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
-import { normalizeGameDesignFlow, resolveGameDesignFields, validateBoardPayload } from "../board-payload.js";
+import { resolveGameDesignFields, validateBoardPayload, withNormalizedFlow } from "../board-payload.js";
 import { BOARD_COUNTER_FIELDS, boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, safeNextStatusId } from "../board-fields.js";
 import { broadcastBoardUpdate } from "../realtime/broadcast.js";
 import { forgetBoardState } from "../realtime/board-state-cache.js";
 import { syncBoardRefs } from "../pdf-quota.js";
 import { convertInlineImages, hasInlineImages, inlineImageErrorResponse } from "../inline-images.js";
+import { BOARD_SNAPSHOT_LIMITS } from "../../shared/board-snapshots.js";
 
 const router = Router();
-const MAX_SNAPSHOTS_PER_BOARD = 30;
+const MAX_SNAPSHOTS_PER_BOARD = BOARD_SNAPSHOT_LIMITS.perBoard;
 
 // Bản chụp NỘI DUNG: bỏ mốc và danh sách mã lưu (R5-6) — mã lưu là sổ sách của
 // riêng các lần PUT (R5-1), khôi phục một bản chụp không được mang nó theo.
@@ -41,7 +42,7 @@ router.get("/:id/snapshots", asyncRoute(async (req, res) => {
 router.post("/:id/snapshots", asyncRoute(async (req, res) => {
   const found = await loadBoardWithRole(req, res, "editor", AUTH_FIELDS);
   if (!found) return;
-  const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, 160) : "";
+  const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, BOARD_SNAPSHOT_LIMITS.label) : "";
   const current = await Board.findById(found.board._id);
   if (!current) return res.status(404).json({ error: "not_found" });
   const snapshot = await BoardSnapshot.create({
@@ -82,10 +83,7 @@ router.post("/:id/snapshots/:snapshotId/restore", asyncRoute(async (req, res) =>
   const snapshot = await BoardSnapshot.findOne({ _id: req.params.snapshotId, boardId: found.board._id }).lean();
   if (!snapshot) return res.status(404).json({ error: "snapshot_not_found" });
 
-  const source = snapshot.board;
-  const normalized = Object.prototype.hasOwnProperty.call(source, "gameDesignFlow")
-    ? { ...source, gameDesignFlow: normalizeGameDesignFlow(source.gameDesignFlow) }
-    : source;
+  const normalized = withNormalizedFlow(snapshot.board);
   const invalid = validateBoardPayload(normalized);
   if (invalid) return res.status(409).json({ error: "invalid_snapshot", detail: invalid });
   const gameDesign = resolveGameDesignFields(normalized, found.board);

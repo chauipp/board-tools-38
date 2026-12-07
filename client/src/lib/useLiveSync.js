@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { trailingThrottle } from "./raf-throttle.js";
+import { SOCKET_EVENTS } from "../../../shared/live-events.js";
 
 // ~16 gói/giây lúc kéo. Mắt không phân biệt được với 60 gói/giây, còn số lần
 // render bên người xem và tải đường truyền giảm gần 4 lần.
@@ -200,13 +201,13 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
   const sendGeomRef = useRef(null);
   if (!sendGeomRef.current) {
     sendGeomRef.current = trailingThrottle((payload) => {
-      socketRef.current?.emit("live:geom", payload);
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_GEOM, payload);
     }, GEOM_SEND_MS);
   }
   const sendTextRef = useRef(null);
   if (!sendTextRef.current) {
     sendTextRef.current = trailingThrottle((payload) => {
-      socketRef.current?.emit("live:text", payload);
+      socketRef.current?.emit(SOCKET_EVENTS.LIVE_TEXT, payload);
     }, TEXT_SEND_MS);
   }
 
@@ -241,7 +242,7 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
     markLocal(payload, Date.now() + LOCAL_DRAG_GRACE_MS);
     lastSentRef.current = null;
     sendGeomRef.current.cancel();
-    socketRef.current?.emit("live:geom", payload);
+    socketRef.current?.emit(SOCKET_EVENTS.LIVE_GEOM, payload);
   }, []);
 
   const sendLiveText = useCallback((payload) => {
@@ -272,13 +273,13 @@ export function useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard
       else deliverBoard(incoming);
     }
     remoteMirror?.setDeliver(deliverBoard);
-    socket.on("live:geom", onLiveGeom);
-    socket.on("live:text", onLiveText);
-    socket.on("board:update", onBoardUpdate);
+    socket.on(SOCKET_EVENTS.LIVE_GEOM, onLiveGeom);
+    socket.on(SOCKET_EVENTS.LIVE_TEXT, onLiveText);
+    socket.on(SOCKET_EVENTS.BOARD_UPDATE, onBoardUpdate);
     return () => {
-      socket.off("live:geom", onLiveGeom);
-      socket.off("live:text", onLiveText);
-      socket.off("board:update", onBoardUpdate);
+      socket.off(SOCKET_EVENTS.LIVE_GEOM, onLiveGeom);
+      socket.off(SOCKET_EVENTS.LIVE_TEXT, onLiveText);
+      socket.off(SOCKET_EVENTS.BOARD_UPDATE, onBoardUpdate);
       remoteMirror?.setDeliver(null);
       // Mất kết nối thì mọi vị trí tạm của người khác thành vô nghĩa — xoá ngay
       // thay vì để chúng treo trên màn hình cho tới lúc hết hạn.
