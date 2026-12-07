@@ -11,13 +11,17 @@ import InkLayer from "../InkLayer.jsx";
 import LaserLayer from "../LaserLayer.jsx";
 import { cornerPoint, SELECTION_CORNERS } from "../../lib/selection-box.js";
 import { useBoard } from "../../lib/board-context.js";
+import { bridgePartnersOf, crossingsOf } from "../../lib/edge-crossings.js";
+
+const EMPTY_CROSSINGS = [];
+const EMPTY_SET = new Set();
 
 // Lớp .canvas: mọi thứ di chuyển theo camera — khung, dây, thẻ, nét vẽ, laser,
 // con trỏ người khác, tay cầm. Bọc memo; nhưng thứ thực sự chặn việc dựng lại
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
+function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
@@ -33,6 +37,16 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
     [liveNodes, hiddenNodeIds]
   );
   const canShowBranchButtons = branchButtonEnabled && mode === "select" && !linkMode;
+  // Giao điểm của dây đang rê chuột (chỉ tính cho một dây nên rẻ), và các dây
+  // đang có cầu với nó để tô khác chấm.
+  const hoveredCrossings = useMemo(
+    () => (role !== "viewer" && hoveredEdgeId != null && !edgeDrag ? crossingsOf(hoveredEdgeId, edgeRoutes) : EMPTY_CROSSINGS),
+    [role, hoveredEdgeId, edgeDrag, edgeRoutes]
+  );
+  const bridgedWith = useMemo(
+    () => (hoveredCrossings.length ? bridgePartnersOf(board.edges, hoveredEdgeId) : EMPTY_SET),
+    [board.edges, hoveredEdgeId, hoveredCrossings]
+  );
   return (
     <>
       <div
@@ -121,6 +135,8 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
         <EdgeLayer
           edges={visibleEdges}
           routes={edgeRoutes}
+          bridges={edgeBridges}
+          focusEdgeId={crossingPreviewId}
           nodeById={nodeById}
           groupById={groupById}
           cardSize={frameCardSize}
@@ -216,6 +232,26 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
                 onMouseEnter={() => setHoveredEdgeId(edge.id)}
                 onPointerDown={(e) => handleEdgeEndpointMouseDown(e, edge, "to")}
               />
+              {/* Giao điểm với dây khác: bấm để chọn dây nào vượt lên (cầu). */}
+              {hoveredCrossings.map(({ at, otherId }, i) => (
+                <circle
+                  key={`${otherId}-${i}`}
+                  className={"edge-crossing" + (bridgedWith.has(String(otherId)) ? " bridged" : "")}
+                  data-crossing={`${edge.id}-${otherId}`}
+                  cx={at.x} cy={at.y} r={3}
+                  onMouseEnter={() => setHoveredEdgeId(edge.id)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Bỏ trạng thái rê chuột của dây này: khi menu mở, chỉ dây
+                    // đang được xem trước trong menu mới sáng lên.
+                    setHoveredEdgeId(null);
+                    setCrossingMenu({ a: edge.id, b: otherId, x: e.clientX, y: e.clientY });
+                  }}
+                >
+                  <title>{t`Chọn dây vượt lên ở giao điểm này`}</title>
+                </circle>
+              ))}
             </svg>
           );
         })()}

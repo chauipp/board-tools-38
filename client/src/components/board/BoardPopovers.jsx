@@ -6,6 +6,8 @@ import { cardLevel, levelPatch } from "../../lib/card-levels.js";
 import DropCount from "./DropCount.jsx";
 import PaletteEditor from "./PaletteEditor.jsx";
 import EdgeMenu from "./EdgeMenu.jsx";
+import CrossingMenu from "./CrossingMenu.jsx";
+import { bridgeInfo } from "../../lib/edge-crossings.js";
 import CommentsPopover from "./CommentsPopover.jsx";
 import { useBoard } from "../../lib/board-context.js";
 import { copyText } from "../../lib/clipboard.js";
@@ -13,7 +15,7 @@ import { copyText } from "../../lib/clipboard.js";
 // Mọi popover nổi trên bảng: bóng chip/màu đang kéo, menu màu của thẻ và khung,
 // trình sửa badge, trình sửa màu, menu dây, bình luận. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-export default function BoardPopovers({ addComment, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
+export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, restyleBridge, setCrossingMenu, unbridgeEdges, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
   const { store, selection } = useBoard();
   const { board } = store;
   const { selectedGroupIds, selectedIds, setSelectedIds } = selection;
@@ -176,6 +178,32 @@ export default function BoardPopovers({ addComment, applyColorToSelection, apply
             onColorChange={(color) => updateEdge(edge.id, { color: color || undefined })}
             onDelete={() => deleteEdge(edge.id)}
             onClose={() => setEdgeMenu(null)}
+          />
+        );
+      })()}
+
+      {crossingMenu && (() => {
+        const pair = [crossingMenu.a, crossingMenu.b].map((id) => board.edges.find((e) => e.id === id));
+        if (pair.some((edge) => !edge)) return null;
+        // Tên dây theo hai đầu: "Thẻ A → Thẻ B" (dây vô hướng: "Thẻ A — Thẻ B").
+        const endTitle = (kind, id) => {
+          const item = kind === "group" ? board.groups.find((g) => g.id === id) : board.nodes.find((n) => n.id === id);
+          return item?.title?.trim() || t`(không tên)`;
+        };
+        const labelOf = (edge) => `${endTitle(edge.fromKind, edge.from)} ${edge.arrow === "none" ? "—" : "→"} ${endTitle(edge.toKind, edge.to)}`;
+        const [a, b] = pair;
+        return (
+          <CrossingMenu
+            key={`${a.id}-${b.id}`}
+            x={crossingMenu.x} y={crossingMenu.y}
+            edges={pair}
+            labelOf={labelOf}
+            bridge={bridgeInfo(board.edges, a.id, b.id)}
+            onStyle={(style) => restyleBridge(a.id, b.id, style)}
+            onBridge={(overId) => bridgeEdges(overId, overId === a.id ? b.id : a.id)}
+            onClear={() => unbridgeEdges(a.id, b.id)}
+            onClose={() => setCrossingMenu(null)}
+            onPreview={(id) => setCrossingMenu((menu) => (menu ? { ...menu, preview: id } : menu))}
           />
         );
       })()}

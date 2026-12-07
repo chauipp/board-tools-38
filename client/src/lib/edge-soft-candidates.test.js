@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { directSoftRoute } from './edge-soft-candidates.js';
-import { portAt } from './edge-soft-ports.js';
+import { directSoftRoute, proposeSoftRoutes } from './edge-soft-candidates.js';
+import { routeIntersectsRect } from './edge-routing.js';
+import { makeReviewJobs } from './edge-routing-fixtures.test-support.js';
+import { allocatePortBanks, portAt } from './edge-soft-ports.js';
 
 const rect = (cx, cy, w = 100, h = 60) => ({ cx, cy, w, h });
 
@@ -36,4 +38,64 @@ test('keeps near-touching straight connections finite and reverses the end angle
   assert.match(route.d, / L /);
   assert.equal(route.endAngle, Math.PI);
   assert.ok(route.length > 0 && route.length < 0.01);
+});
+
+const interior = (r, inset = 0.001) => ({ x: r.cx - r.w / 2 + inset, y: r.cy - r.h / 2 + inset, w: r.w - 2 * inset, h: r.h - 2 * inset });
+
+function reviewCandidates(edgeId) {
+  const jobs = makeReviewJobs();
+  const banks = allocatePortBanks(jobs);
+  const job = jobs.find(({ edge }) => edge.id === edgeId);
+  return { job, candidates: proposeSoftRoutes(job, banks, routeIntersectsRect) };
+}
+
+test('offers an outside lane on the right for READY FOR DEV to the shared card', () => {
+  const { job, candidates } = reviewCandidates(6);
+  assert.ok(candidates.length > 0 && candidates.length <= 6);
+  const outside = candidates.find(r => r.bounds.maxX > 684 && r.start.x === 684 && r.end.x === 684);
+  assert.ok(outside, 'right-side lane candidate');
+  assert.match(outside.d, / C /);
+  assert.doesNotMatch(outside.d, / Q /);
+  for (const r of candidates) {
+    for (const rect of [job.a, job.b]) assert.equal(routeIntersectsRect(r, interior(rect)), false);
+    for (const rect of job.obstacles) assert.equal(routeIntersectsRect(r, interior(rect)), false);
+  }
+});
+
+test('lane entry and exit keep the port normals', () => {
+  const { candidates } = reviewCandidates(6);
+  const outside = candidates.find(r => r.bounds.maxX > 684 && r.start.x === 684);
+  const [first] = outside.segments;
+  const last = outside.segments.at(-1);
+  assert.equal(first.c1.y, outside.start.y);
+  assert.ok(first.c1.x > outside.start.x);
+  assert.equal(last.c2.y, outside.end.y);
+  assert.ok(last.c2.x > outside.end.x);
+  assert.equal(outside.endAngle, Math.PI);
+});
+
+test('keeps the direct route when nothing blocks it', () => {
+  const { candidates } = reviewCandidates(1);
+  assert.equal(candidates[0].start.x, 194);
+  assert.equal(candidates[0].end.x, 238);
+});
+
+test('drops every candidate that crosses a wide blocker and keeps the rest finite', () => {
+  const a = rect(0, 0), b = rect(400, 0), blocker = rect(200, 0, 120, 2000);
+  const job = { edge: { id: 'x' }, a, b, obstacles: [blocker] };
+  const banks = allocatePortBanks([job]);
+  const candidates = proposeSoftRoutes(job, banks, routeIntersectsRect);
+  for (const r of candidates) {
+    assert.equal(routeIntersectsRect(r, interior(blocker)), false);
+    assert.ok(r.points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  }
+  assert.ok(candidates.some(r => r.bounds.minY < -1000 || r.bounds.maxY > 1000));
+});
+
+test('negative coordinates produce mirrored lanes', () => {
+  const a = rect(-500, -300), b = rect(-500, -100), blocker = rect(-500, -200, 100, 60);
+  const job = { edge: { id: 'n' }, a, b, obstacles: [blocker] };
+  const candidates = proposeSoftRoutes(job, allocatePortBanks([job]), routeIntersectsRect);
+  assert.ok(candidates.some(r => r.bounds.maxX > -450 && r.start.x === -450));
+  assert.ok(candidates.some(r => r.bounds.minX < -550 && r.start.x === -550));
 });

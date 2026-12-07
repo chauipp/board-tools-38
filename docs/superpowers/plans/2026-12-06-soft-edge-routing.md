@@ -239,7 +239,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
   - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 06: Tạo đường vòng ngoài, né thân và vùng nút
+- [x] Task 06: Tạo đường vòng ngoài, né thân và vùng nút
 
   **Phụ thuộc:** 05.
 
@@ -247,14 +247,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `proposeSoftRoutes(job: Job, banks, intersectsRect): Route[]` trả tối đa 6 đường không xuyên thân.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.ok(candidates.some(r=>r.bounds.maxX>684 && r.start.x===684 && r.end.x===684));
     assert.ok(candidates.every(r=>!routeIntersectsRect(r, blockerInterior)));
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Tạo direct từ cặp ưu tiên. Sau đó xét bốn cặp same-side left/right/top/bottom
@@ -276,8 +276,8 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     legacy routeEdge dùng khi mọi ứng viên xuyên thân hoặc không có.
     ```
 
-  - [ ] REVIEW dây 4→7 có lối bên phải, kiểm normal ở hai đầu và đoạn không chạm thân; case blocker rộng/âm và group. Chạy `node --test client/src/lib/edge-soft-candidates.test.js`.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] REVIEW dây 4→7 có lối bên phải, kiểm normal ở hai đầu và đoạn không chạm thân; case blocker rộng/âm và group. Chạy `node --test client/src/lib/edge-soft-candidates.test.js`.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
 - [x] Task 07: Đo giao, chồng và truy vấn láng giềng
@@ -313,7 +313,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
   - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 08: Chọn tuyến cả bảng và giảm giao cắt
+- [x] Task 08: Chọn tuyến cả bảng và giảm giao cắt
 
   **Phụ thuộc:** 04, 06, 07.
 
@@ -321,7 +321,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `routeSoftBatch(jobs: Job[], fallback: (job: Job, fast: boolean) => Route, intersectsRect): Map<edgeId,Route>`.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     const r=routeSoftBatch(makeReviewJobs(), legacy, routeIntersectsRect);
@@ -329,7 +329,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     assert.equal(routeConflicts(r.get(6),r.get(4)).crossings,0);
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Dựng bank một lần. Xử lý job theo khoảng cách tâm tăng dần rồi ID ổn định,
@@ -343,11 +343,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     Không cache toàn cục; gọi hai lần với cùng hình phải ra cùng lối.
     ```
 
-  - [ ] Kiểm 7 đường, hướng đầu đích, không chồng ca REVIEW, đổi thứ tự input không đổi d theo ID, tái lập hai chiều, vòng lặp, kéo nhẹ thẻ không liên quan giữ d của dây ở xa. Chạy `node --test client/src/lib/edge-soft-batch.test.js`.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Kiểm 7 đường, hướng đầu đích, không chồng ca REVIEW, đổi thứ tự input không đổi d theo ID, tái lập hai chiều, vòng lặp, kéo nhẹ thẻ không liên quan giữ d của dây ở xa. Chạy `node --test client/src/lib/edge-soft-batch.test.js`.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 09: Tạo nhịp cầu nhỏ tại giao cắt còn lại
+- [x] Task 09: Tạo nhịp cầu nhỏ tại giao cắt còn lại
 
   **Phụ thuộc:** 02, 07.
 
@@ -355,7 +355,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `addSoftBridges(routes: Map<edgeId,Route>, obstacles: Rect[], intersectsRect): Map<edgeId,Route>`. Route có `gaps?: {at:Point;r:number}[]` trên dây đi dưới.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.notEqual(after.get("A").d,before.get("A").d);
@@ -364,7 +364,7 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     assert.ok(after.get("B").gaps.length===1);
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Xét site crossing theo thứ tự ID ổn định. Ưu tiên đường ngang hơn; hòa lấy
@@ -380,11 +380,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     chỉ che phần nhìn thấy, hình học hit giữ liên tục. Nếu thiếu site mới, bỏ nhịp.
     ```
 
-  - [ ] Ca chữ thập do khoảng chật, cạnh thẻ, hai giao sát nhau, đường cong không đủ chỗ và giữ nguyên mũi tên. Lưu ý cầu là ký hiệu phân tầng, bản thân đường chiếu vẫn có một giao hình học với dây đi dưới. Chạy `node --test client/src/lib/edge-soft-bridges.test.js`.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Ca chữ thập do khoảng chật, cạnh thẻ, hai giao sát nhau, đường cong không đủ chỗ và giữ nguyên mũi tên. Lưu ý cầu là ký hiệu phân tầng, bản thân đường chiếu vẫn có một giao hình học với dây đi dưới. Chạy `node --test client/src/lib/edge-soft-bridges.test.js`.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 10: Nối router mới vào entry point công khai
+- [x] Task 10: Nối router mới vào entry point công khai
 
   **Phụ thuộc:** 01, 08, 09.
 
@@ -392,14 +392,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `buildEdgeRoutes(edges,nodeById,groupById,sizeOf,options={})`; xuất `buildLegacyEdgeRoutes` làm đối chứng benchmark trong thời gian tích hợp.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.equal(buildEdgeRoutes(edges,nodes,groups,sizeOf).size,7);
     assert.ok(buildEdgeRoutes(edges,nodes,groups,sizeOf).get(6).bounds.maxX>684);
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Giữ hàm low-level routeEdge và routeIntersectsRect. Tách phần lấy kích thước
@@ -413,11 +413,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     thứ tự edge đầu vào. Bản benchmark --engine legacy dùng buildLegacyEdgeRoutes.
     ```
 
-  - [ ] 12 test baseline vẫn qua. Cập nhật assert hình học thay vì khóa Q nếu test build bị ảnh hưởng có chủ đích. Test invalid nodes, group endpoints, ellipse và PNG caller 4 tham số. Chạy `node --test client/src/lib/edge-routing.test.js`.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] 12 test baseline vẫn qua. Cập nhật assert hình học thay vì khóa Q nếu test build bị ảnh hưởng có chủ đích. Test invalid nodes, group endpoints, ellipse và PNG caller 4 tham số. Chạy `node --test client/src/lib/edge-routing.test.js`.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 11: Tích hợp thu gọn và vị trí live
+- [x] Task 11: Tích hợp thu gọn và vị trí live
 
   **Phụ thuộc:** 10.
 
@@ -425,14 +425,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `projectRoutingInputs(edges,nodeById,hiddenNodeIds,hiddenEdgeIds): {edges,nodeById}` giữ tham chiếu khi không có gì ẩn.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.equal(projectRoutingInputs(edges,nodes,empty,empty).nodeById,nodes);
     assert.equal(projectRoutingInputs(edges,nodes,new Set(["5"]),new Set(["4"])).nodeById.has(5),false);
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Lọc String(id) với hidden sets. Sau applyGeomOverlay, router dùng node map
@@ -444,11 +444,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     edgeRoutesRef cập nhật cùng map render; pan/zoom không phụ thuộc route memo.
     ```
 
-  - [ ] Fixture REVIEW đóng mất 5/6 và cạnh 4/5; cạnh 6/7 còn, obstacle không còn 5/6. Quét chọn chỉ hit dây hiện. Chạy `node --test client/src/lib/edge-routing-visibility.test.js`.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Fixture REVIEW đóng mất 5/6 và cạnh 4/5; cạnh 6/7 còn, obstacle không còn 5/6. Quét chọn chỉ hit dây hiện. Chạy `node --test client/src/lib/edge-routing-visibility.test.js`.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 12: Vẽ SVG nét mảnh và che điểm giao của nhịp cầu
+- [x] Task 12: Vẽ SVG nét mảnh và che điểm giao của nhịp cầu
 
   **Phụ thuộc:** 10.
 
@@ -456,14 +456,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** Đọc `route.d`, `route.gaps`; event và `data-edge-id` hiện có giữ nguyên.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.equal(hit.getAttribute("d"),visible.getAttribute("d")); // skin thường
     assert.equal(svg.querySelectorAll(".hit[data-edge-id]").length, expectedEdgeCount);
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Để .hit dùng d đầy đủ và stroke 16. Path .visible dùng chung d, giữ màu và
@@ -476,11 +476,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     và gap vẫn cùng tọa độ. Không thay preview drag trong task này.
     ```
 
-  - [ ] Fixture crossing phải có 1 mask, dây mảnh thường và mũi tên đo ở 100%, mask không mất khi hover; kiểm bấm độc lập, chuột phải, nét đứt, arrow none và sketch ở Task 15. Chạy lint client trước khi handoff.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Fixture crossing phải có 1 mask, dây mảnh thường và mũi tên đo ở 100%, mask không mất khi hover; kiểm bấm độc lập, chuột phải, nét đứt, arrow none và sketch ở Task 15. Chạy lint client trước khi handoff.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 13: Giữ PNG đủ đường vòng và hiệu ứng cầu
+- [x] Task 13: Giữ PNG đủ đường vòng và hiệu ứng cầu
 
   **Phụ thuộc:** 12.
 
@@ -488,14 +488,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** `drawBoardToCanvas(board,sizeOf,theme)` giữ nguyên chữ ký, mọi route từ `buildEdgeRoutes`.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assert.ok(canvas.width >= Math.ceil((route.bounds.maxX-minX+120)*2));
     assert.ok(calls.some(entry=>entry[0]==="clip" && entry[1]==="evenodd"));
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Bounds lấy từng route.bounds như points hiện tại (đường vòng có thể ra ngoài
@@ -507,11 +507,11 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     nhánh trên canvas đang thu gọn. Không thay kiểu render card tại đây.
     ```
 
-  - [ ] Stub API Canvas để xác nhận clip/stroke/restore đúng thứ tự và path thông thường không clip; chạy `node --test client/src/lib/png-export.test.js`. Task 15 kiểm thêm PNG thật trong browser.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Stub API Canvas để xác nhận clip/stroke/restore đúng thứ tự và path thông thường không clip; chạy `node --test client/src/lib/png-export.test.js`. Task 15 kiểm thêm PNG thật trong browser.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
-- [ ] Task 14: Bổ sung kiểm tích hợp smoke cho resize, kéo đầu dây và nhánh
+- [x] Task 14: Bổ sung kiểm tích hợp smoke cho resize, kéo đầu dây và nhánh
 
   **Phụ thuộc:** 12.
 
@@ -519,14 +519,14 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
 
   **Giao diện hoặc đầu ra:** Dùng fixture branch hiện có gần `branchCard`, `branchEdge`, `assertBranch`; không đổi harness chung.
 
-  - [ ] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
+  - [x] Chuẩn bị phép kiểm sau và chạy với implementation hiện tại. Xác nhận phép kiểm mới bắt được đúng hành vi còn thiếu, trước khi sửa production.
 
     ```js
     assertBranch(branchEdge(sharedEdgeId) && !branchEdge(privateEdgeId), "ẩn đúng dây riêng");
     assertBranch(new Set(outgoingStartY).size===3, "ba đầu dây của REVIEW tách nhau");
     ```
 
-  - [ ] Thực hiện đúng trình tự và các giá trị sau.
+  - [x] Thực hiện đúng trình tự và các giá trị sau.
 
     ```text
     Thêm 3 assert vào fixture branch: khi mở, xuất phát ba dây khác y ở cạnh
@@ -538,8 +538,8 @@ Options chỉ là tham số thứ 5 tùy chọn của `buildEdgeRoutes`; không 
     sửa trước khi bỏ giả định kiểu L/C/Q.
     ```
 
-  - [ ] Từ client: `$env:SMOKE_ONLY='board'; npm.cmd run test:smoke` trên Windows hoặc `SMOKE_ONLY=board npm run test:smoke` trên bash. Báo tên các assert và số ca qua.
-  - [ ] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
+  - [x] Từ client: `$env:SMOKE_ONLY='board'; npm.cmd run test:smoke` trên Windows hoặc `SMOKE_ONLY=board npm run test:smoke` trên bash. Báo tên các assert và số ca qua.
+  - [x] Bàn giao diff, kết quả và giới hạn cho model chính. Model chính tự chạy lại và tick sau khi đạt.
 
 
 - [ ] Task 15: Kiểm trình duyệt và đo hồi quy

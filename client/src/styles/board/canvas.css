@@ -23,9 +23,11 @@
 }
 .edge-layer { position: absolute; left: 0; top: 0; width: 4200px; height: 3200px; overflow: visible; pointer-events: none; }
 .edge-layer .hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
-.edge-layer .visible { stroke: var(--ink-dim); stroke-width: var(--edge-w); stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+.edge-layer .visible { stroke: var(--ink-dim); stroke-width: calc(var(--edge-w) * .85); stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
 .edge-layer .visible.hot { stroke: var(--accent); stroke-width: var(--edge-w-hot); opacity: 1; }
-.edge-layer .visible.selected { stroke: var(--accent); stroke-width: var(--edge-w-hot); stroke-dasharray: 5 3; opacity: 1; }
+/* Dây đang chọn giữ đúng kiểu như lúc rê chuột (màu nhấn, nét dày), không
+   đổi sang nét đứt: nét đứt là một kiểu dây thật, dễ lẫn với "đang chọn". */
+.edge-layer .visible.selected { stroke: var(--accent); stroke-width: var(--edge-w-hot); opacity: 1; }
 .edge-layer .visible.relation-unlocks { stroke: var(--success, #2d8a5b); stroke-dasharray: 2 5; }
 .edge-layer .visible.relation-replaces { stroke: var(--warning, #ad741c); stroke-dasharray: 8 4; }
 .edge-layer .visible.relation-conflicts-with { stroke: var(--danger); stroke-dasharray: 8 3 2 3; }
@@ -35,6 +37,10 @@
 .edge-handle-layer .edge-handle { fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; cursor: grab; pointer-events: all; }
 .edge-handle-layer .edge-handle:hover { r: 8; }
 .edge-handle-layer .edge-handle:active { cursor: grabbing; }
+/* Giao điểm của dây đang rê chuột: chấm rỗng, bấm để chọn dây vượt lên. */
+.edge-handle-layer .edge-crossing { fill: var(--bg); stroke: var(--accent); stroke-width: 1; cursor: pointer; pointer-events: all; }
+.edge-handle-layer .edge-crossing:hover { fill: var(--accent); r: 4; }
+.edge-handle-layer .edge-crossing.bridged { fill: var(--accent); }
 .edge-layer .snap-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
 .edge-layer .edge-label { font-family: var(--canvas-font); font-size: 10px; fill: var(--ink-dim); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
 .edge-layer .edge-relation-label { font-size: 11px; font-weight: 700; fill: var(--ink); stroke: var(--surface); stroke-width: 5px; }

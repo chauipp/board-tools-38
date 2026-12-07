@@ -3,6 +3,8 @@ import { drawingBox, shapeHandles } from "./shape.js";
 import { paletteCss } from "./palette.js";
 import { rectsOf } from "./minimap.js";
 import { buildEdgeRoutes } from "./edge-routing.js";
+import { projectRoutingInputs, protectedRightIdsOf } from "./edge-routing-visibility.js";
+import { bridgesFor } from "./edge-crossings.js";
 import { applyGeomOverlay } from "./useLiveSync.js";
 import { applyInkMoves } from "./ink-live.js";
 import { CARD_W, EMPTY_ARRAY, EMPTY_MAP } from "./board-constants.js";
@@ -13,7 +15,8 @@ import { CARD_W, EMPTY_ARRAY, EMPTY_MAP } from "./board-constants.js";
 // sửa tay cầm, hình khối cho minimap, và gói live của các nét đang dời. Chỉ đọc,
 // không ghi gì. Trước nằm trong IdeaMap.jsx.
 export function useBoardDerived({
-  board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds
+  board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds,
+  hiddenNodeIds, hiddenEdgeIds, canCollapseIds, collapsedIds
 }) {
   // Toạ độ dùng để VẼ: board thật + vị trí tạm của người khác đang kéo. Mọi thứ
   // hiển thị (thẻ, khung, dây, tay cầm dây) phải đọc từ đây, còn handler tương
@@ -41,9 +44,25 @@ export function useBoardDerived({
 
   const groupById = useMemo(() => new Map(liveGroups.map((g) => [g.id, g])), [liveGroups]);
 
+  // Router chỉ thấy phần đang hiện: thẻ trong nhánh thu gọn không làm vật cản
+  // hay chiếm điểm nối. Cạnh phải của thẻ có nút thu gọn được chừa chỗ cho nút.
+  const routingInputs = useMemo(
+    () => projectRoutingInputs(edges || EMPTY_ARRAY, nodeById, hiddenNodeIds, hiddenEdgeIds),
+    [edges, nodeById, hiddenNodeIds, hiddenEdgeIds]
+  );
+  const protectedRightIds = useMemo(
+    () => protectedRightIdsOf(canCollapseIds, collapsedIds),
+    [canCollapseIds, collapsedIds]
+  );
   const edgeRoutes = useMemo(
-    () => buildEdgeRoutes(edges || EMPTY_ARRAY, nodeById, groupById, frameCardSize),
-    [edges, nodeById, groupById, frameCardSize]
+    () => buildEdgeRoutes(routingInputs.edges, routingInputs.nodeById, groupById, frameCardSize, { protectedRightIds }),
+    [routingInputs, groupById, frameCardSize, protectedRightIds]
+  );
+
+  // Cầu vượt do người dùng chọn (edge.bridgeOver), tính trên tuyến đang vẽ.
+  const edgeBridges = useMemo(
+    () => bridgesFor(routingInputs.edges, edgeRoutes),
+    [routingInputs.edges, edgeRoutes]
   );
 
   const edgeRoutesRef = useRef(edgeRoutes);
@@ -117,6 +136,6 @@ export function useBoardDerived({
   );
 
   return {
-    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
+    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, edgeBridges, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
   };
 }

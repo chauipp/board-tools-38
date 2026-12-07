@@ -430,3 +430,21 @@ test("CQ-19: validate 5000 thẻ chạy tuyến tính (không dựng lại tập
   assert.equal(validateBoardPayload(body), null);
   assert.ok(performance.now() - started < 150, "validate 5000 thẻ phải dưới 150ms");
 });
+
+test("cầu vượt (edge.bridgeOver): mảng id số đi qua, kể cả id dây đã xóa", () => {
+  const body = good();
+  body.edges[0].bridgeOver = [2, 99];
+  assert.equal(validateBoardPayload(body), null);
+  body.edges[0].bridgeOver = [{ id: 2, style: "cut" }, { id: 3, style: "arc" }, { id: 4 }];
+  assert.equal(validateBoardPayload(body), null);
+  body.edges[0].bridgeOver = [];
+  assert.equal(validateBoardPayload(body), null);
+});
+
+test("cầu vượt sai hình dạng hoặc quá dài bị chặn", () => {
+  for (const bad of ["2", [null], ["2"], [Infinity], { 0: 2 }, [{ id: "2" }], [{ id: 2, style: "zigzag" }], [{ id: 2, extra: 1 }], [[2]], Array.from({ length: BOARD_LIMITS.bridgeOverPerEdge + 1 }, (_, i) => i)]) {
+    const body = good();
+    body.edges[0].bridgeOver = bad;
+    assert.match(validateBoardPayload(body), /bridgeOver/, JSON.stringify(bad).slice(0, 40));
+  }
+});

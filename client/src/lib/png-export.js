@@ -1,9 +1,21 @@
 import { buildEdgeRoutes } from "./edge-routing.js";
+import { bridgeArc, bridgeHoles, bridgesFor, CUT_REACH, CUT_WIDTH } from "./edge-crossings.js";
 
 const PAD = 60, SCALE = 2;
+const EDGE_WIDTH = 1.2, EDGE_DASH = [6, 5];
+
+// Màu, bề rộng và nét đứt của một dây; trả màu để vẽ mũi tên cùng màu.
+function applyEdgeStroke(ctx, edge, theme) {
+  const color = edge.color ? theme.colorOf(edge.color) : theme.inkDim;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = EDGE_WIDTH;
+  if (edge.style === "dashed") ctx.setLineDash(EDGE_DASH);
+  return color;
+}
 
 export function drawBoardToCanvas(board, sizeOf, theme) {
   const routes = buildEdgeRoutes(board.edges, board.nodes, board.groups, sizeOf);
+  const bridges = bridgesFor(board.edges, routes);
   // theme: { bg, surface, line, ink, inkDim, accent, colorOf(token) -> css color }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   board.nodes.forEach((n) => {
@@ -15,11 +27,10 @@ export function drawBoardToCanvas(board, sizeOf, theme) {
     minX = Math.min(minX, g.x); minY = Math.min(minY, g.y);
     maxX = Math.max(maxX, g.x + g.w); maxY = Math.max(maxY, g.y + g.h);
   });
-  for (const route of routes.values()) {
-    for (const p of route.points) {
-      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-    }
+  // Đường vòng có thể đi ra ngoài mọi thẻ: lấy bounds của từng tuyến.
+  for (const { bounds } of routes.values()) {
+    minX = Math.min(minX, bounds.minX); minY = Math.min(minY, bounds.minY);
+    maxX = Math.max(maxX, bounds.maxX); maxY = Math.max(maxY, bounds.maxY);
   }
   if (minX === Infinity) { minX = 0; minY = 0; maxX = 100; maxY = 100; }
   const w = Math.ceil(maxX - minX + PAD * 2), h = Math.ceil(maxY - minY + PAD * 2);
@@ -46,13 +57,28 @@ export function drawBoardToCanvas(board, sizeOf, theme) {
     const route = routes.get(e.id);
     if (!route) return;
     const p2 = route.end;
-    const color = e.color ? theme.colorOf(e.color) : theme.inkDim;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.4;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    if (e.style === "dashed") ctx.setLineDash([6, 5]);
-    ctx.stroke(new Path2D(route.d));
+    const color = applyEdgeStroke(ctx, e, theme);
+    const edgeBridges = bridges.arcs.get(e.id);
+    if (edgeBridges?.length) {
+      // Dây vượt lên bằng vòm (cầu người dùng chọn): khoét nét quanh giao điểm
+      // (evenodd: rect bao canvas trừ các hình tròn) rồi vẽ vòm thay vào.
+      // Mũi tên và nhãn vẽ ngoài vùng clip.
+      ctx.save();
+      const clip = new Path2D();
+      clip.rect(minX - PAD, minY - PAD, w, h);
+      for (const hole of bridgeHoles(edgeBridges)) {
+        clip.moveTo(hole.at.x + hole.r, hole.at.y);
+        clip.arc(hole.at.x, hole.at.y, hole.r, 0, Math.PI * 2);
+      }
+      ctx.clip(clip, "evenodd");
+      ctx.stroke(new Path2D(route.d));
+      ctx.restore();
+      ctx.stroke(new Path2D(edgeBridges.map((bridge) => bridgeArc(bridge).d).join(" ")));
+    } else {
+      ctx.stroke(new Path2D(route.d));
+    }
     ctx.setLineDash([]);
     if (e.arrow !== "none") {
       const ang = route.endAngle;
@@ -69,6 +95,31 @@ export function drawBoardToCanvas(board, sizeOf, theme) {
       ctx.fillText(e.label, route.label.x - ctx.measureText(e.label).width / 2, route.label.y - 5);
     }
   });
+
+  // Cầu kiểu viền nền: tô một dải màu nền dọc theo dây trên quanh giao điểm
+  // (che dây dưới), rồi vẽ lại dây trên trong đúng vùng đó.
+  const edgeById = new Map(board.edges.map((e) => [e.id, e]));
+  const overPaths = new Map();
+  for (const list of bridges.cuts.values()) {
+    for (const { at, overId } of list) {
+      const over = routes.get(overId);
+      const edge = edgeById.get(overId);
+      if (!over || !edge) continue;
+      if (!overPaths.has(overId)) overPaths.set(overId, new Path2D(over.d));
+      const path = overPaths.get(overId);
+      ctx.save();
+      const area = new Path2D();
+      area.arc(at.x, at.y, CUT_REACH, 0, Math.PI * 2);
+      ctx.clip(area);
+      ctx.lineCap = "butt";
+      ctx.strokeStyle = theme.bg;
+      ctx.lineWidth = CUT_WIDTH;
+      ctx.stroke(path);
+      applyEdgeStroke(ctx, edge, theme);
+      ctx.stroke(path);
+      ctx.restore();
+    }
+  }
 
   board.nodes.forEach((n) => {
     const { w: cw, h: ch } = sizeOf(n.id);

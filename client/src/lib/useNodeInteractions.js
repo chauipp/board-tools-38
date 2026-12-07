@@ -97,7 +97,9 @@ export function useNodeInteractions({
     board.edges.forEach((e) => {
       if ((e.fromKind || "node") !== "node" || (e.toKind || "node") !== "node") return;
       if (idMap.has(e.from) && idMap.has(e.to)) {
-        clonedEdges.push({ ...e, id: nextEdgeId++, from: idMap.get(e.from), to: idMap.get(e.to) });
+        // Cầu vượt trỏ tới id dây gốc, không phải dây đã nhân bản: bỏ khi sao.
+        const { bridgeOver: _bridges, ...edge } = e;
+        clonedEdges.push({ ...edge, id: nextEdgeId++, from: idMap.get(e.from), to: idMap.get(e.to) });
       }
     });
     return {
