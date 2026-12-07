@@ -17,6 +17,7 @@
 // bỏ qua field undefined, nên thiếu field nghĩa là "không đổi phần này".
 
 import { isImageFileId } from "../../shared/board-files.js";
+import { BRIDGE_OVER_PER_EDGE, isBridgeEntry } from "../../shared/edge-bridges.js";
 import { GAME_DESIGN_DETAIL_LIMITS, GAME_DESIGN_TECHNICAL_NOTES_LIMIT, RELATION_IDS } from "../../shared/game-design-limits.js";
 import { BOARD_LIST_FIELDS as LIST_FIELDS, BOARD_COUNTER_FIELDS as COUNTER_FIELDS } from "../board-fields.js";
 import {
@@ -46,7 +47,8 @@ export const BOARD_LIMITS = {
   palette: 500,
   totalDrawingPoints: 300_000,
   titleLen: 1000,
-  descLen: 100_000
+  descLen: 100_000,
+  bridgeOverPerEdge: BRIDGE_OVER_PER_EDGE
 };
 
 const BOARD_KINDS = new Set(["idea", "game-design"]);
@@ -175,6 +177,15 @@ export function validateBoardPayload(body) {
       return "dây nối có id/from/to không phải số dùng được";
     }
     if (edge.relation !== undefined && !RELATION_IDS.has(edge.relation)) return "relation không hợp lệ";
+    // Cầu vượt người dùng chọn: id các dây mà dây này vượt lên. Id trỏ tới dây
+    // đã xóa vẫn hợp lệ (client bỏ qua), chỉ cần là số và không quá dài.
+    if (edge.bridgeOver !== undefined) {
+      if (!Array.isArray(edge.bridgeOver) || edge.bridgeOver.length > BOARD_LIMITS.bridgeOverPerEdge) {
+        return "bridgeOver phải là mảng id dây, tối đa " + BOARD_LIMITS.bridgeOverPerEdge;
+      }
+      // Mỗi mục: { id, style: "cut" | "arc" }, hoặc một id dạng số (bản thử đầu, đọc là vòm).
+      if (!edge.bridgeOver.every(isBridgeEntry)) return "bridgeOver có mục không hợp lệ (cần { id số, style cut|arc })";
+    }
   }
 
   for (const group of body.groups || []) {

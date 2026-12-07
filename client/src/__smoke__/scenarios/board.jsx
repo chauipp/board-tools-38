@@ -4286,6 +4286,25 @@ export async function run(log) {
   assertBranchItems([105, 106], branchCard, true, "thẻ riêng ban đầu");
   assertBranchItems([104, 105], branchEdge, true, "dây đến thẻ riêng ban đầu");
 
+  // Dây mềm: ba dây ra từ Review tách điểm nối ở cạnh phải, và tay kéo đầu
+  // dây nằm đúng ở đầu tuyến đã vẽ.
+  const routeStart = (id) => branchEdge(id)?.getAttribute("d").match(/^M\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/).slice(1).map(Number);
+  const outgoingStartY = [103, 104, 105].map((id) => routeStart(id)[1]);
+  assertBranch(new Set(outgoingStartY).size === 3, `ba đầu dây của Review tách nhau (y ${outgoingStartY.join(", ")})`);
+  assertBranch(outgoingStartY[0] < outgoingStartY[1] && outgoingStartY[1] < outgoingStartY[2], "đầu dây Review xếp theo thứ tự thẻ đích");
+  await act(async () => {
+    branchEdge(103).dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const handle = document.querySelector(".edge-handle-layer .edge-handle");
+  const [hx, hy] = routeStart(103);
+  assertBranch(Boolean(handle) && Number(handle.getAttribute("cx")) === hx && Number(handle.getAttribute("cy")) === hy,
+    "tay kéo đầu dây nằm đúng đầu tuyến");
+  await act(async () => {
+    branchEdge(103).dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+
   const putsBeforeBranchToggle = globalThis.__puts.length;
   const emittedBeforeBranchToggle = globalThis.__emitted.length;
   await act(async () => { branchButton().click(); });
@@ -4295,6 +4314,8 @@ export async function run(log) {
   assertBranchItems([104, 105], branchEdge, false, "dây đến thẻ riêng");
   assertBranchItems([104, 107], branchCard, true, "thẻ trên đường dùng chung");
   assertBranchItems([103, 106, 107], branchEdge, true, "dây trên đường dùng chung");
+  assertBranch(document.querySelectorAll(".edge-layer .hit[data-edge-id]").length === branchEdges.length - 2,
+    "không vẽ vùng bấm cho dây ẩn");
 
   await act(async () => { branchButton().click(); });
   assertBranch(branchButton()?.getAttribute("aria-expanded") === "true", "nhánh Review đã mở lại");
@@ -4318,4 +4339,86 @@ export async function run(log) {
   assertBranchItems([105, 106], branchCard, true, "thẻ riêng sau khi mở nhánh để tạo");
   await act(async () => { branchChild.querySelector(".cancel-btn").click(); });
   assertBranch(branchButton()?.getAttribute("aria-expanded") === "true", "nhánh Review vẫn mở sau khi đóng ô sửa");
+
+  // Cầu vượt do người dùng chọn: không có cầu tự động; rê chuột vào dây thì
+  // giao điểm hiện chấm, bấm chấm mở menu, chọn dây vượt lên thì lưu
+  // edge.bridgeOver và vẽ vòm.
+  await act(async () => {
+    globalThis.__deliver("board:update", {
+      ...globalThis.__board,
+      nodes: [
+        { id: 201, title: "Trái", x: 0, y: 200 },
+        { id: 202, title: "Phải", x: 600, y: 200 },
+        { id: 203, title: "Trên", x: 300, y: 0 },
+        { id: 204, title: "Dưới", x: 300, y: 420 },
+      ],
+      edges: [{ id: 201, from: 201, to: 202 }, { id: 202, from: 203, to: 204 }],
+      groups: [],
+      drawings: [],
+      nextNodeId: 205,
+      nextEdgeId: 203,
+      updatedAt: new Date(Date.now() + 240000).toISOString(),
+    });
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const crossEdge = (id) => document.querySelector(`.edge-layer [data-edge-id="${id}"]`);
+  assertBranch(Boolean(crossEdge(201) && crossEdge(202)), "fixture giao điểm: có hai dây cắt nhau");
+  assertBranch(!document.querySelector(".edge-layer .bridge-arc") && !document.querySelector(".edge-layer mask"), "không có cầu tự động");
+  await act(async () => {
+    crossEdge(201).dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const crossingDot = document.querySelector('.edge-handle-layer .edge-crossing[data-crossing="201-202"]');
+  assertBranch(Boolean(crossingDot), "rê chuột vào dây thì giao điểm hiện chấm");
+  const putsBeforeBridge = globalThis.__puts.length;
+  await act(async () => {
+    crossingDot.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 300, clientY: 200 }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const crossingOptions = Array.from(document.querySelectorAll(".crossing-menu .cm-option"));
+  assertBranch(crossingOptions.length === 2, "menu giao điểm có hai lựa chọn dây");
+  assertBranch(crossingOptions[0].textContent.includes("Trái") && crossingOptions[0].textContent.includes("Phải"), "lựa chọn ghi tên hai đầu dây");
+  const isHot = (id) => Boolean(crossEdge(id)?.parentElement.querySelector("path.visible.hot"));
+  await act(async () => {
+    crossingOptions[1].dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  assertBranch(isHot(202) && !isHot(201), "rê chuột vào lựa chọn thì đúng dây đó sáng lên");
+  await act(async () => {
+    crossingOptions[1].dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  assertBranch(!isHot(202), "rời chuột khỏi lựa chọn thì dây hết sáng");
+  await act(async () => {
+    crossingOptions[1].dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  await act(async () => { crossingOptions[1].click(); await new Promise((r) => setTimeout(r, 10)); });
+  assertBranch(!document.querySelector(".crossing-menu"), "chọn xong thì menu đóng");
+  // Kiểu mặc định là viền nền: dây vượt lên (202) liền, dây dưới (201) bị khoét.
+  assertBranch(Boolean(crossEdge(201)?.parentElement.querySelector("path.visible[mask]")), "viền nền: dây dưới bị khoét dọc theo dây trên");
+  assertBranch(!crossEdge(202)?.parentElement.querySelector("path.visible[mask]") && !document.querySelector(".edge-layer .bridge-arc"), "viền nền: dây vượt lên liền, không có vòm");
+  for (let i = 0; i < 60 && globalThis.__puts.length === putsBeforeBridge; i++) {
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  }
+  const savedBridge = globalThis.__puts.at(-1)?.edges?.find((e) => e.id === 202)?.bridgeOver;
+  assertBranch(JSON.stringify(savedBridge) === '[{"id":201,"style":"cut"}]', `cầu được lưu vào board (bridgeOver ${JSON.stringify(savedBridge)})`);
+
+  // Mở lại menu ở giao điểm và đổi sang kiểu vòm.
+  await act(async () => {
+    crossEdge(201).dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const bridgedDot = document.querySelector('.edge-handle-layer .edge-crossing.bridged[data-crossing="201-202"]');
+  assertBranch(Boolean(bridgedDot), "giao điểm đã có cầu hiện chấm đặc");
+  await act(async () => {
+    bridgedDot.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 300, clientY: 200 }));
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const arcButton = document.querySelector('.crossing-menu [data-bridge-style="arc"]');
+  assertBranch(document.querySelector('.crossing-menu [data-bridge-style="cut"]')?.getAttribute("aria-checked") === "true", "menu cho biết kiểu đang dùng là viền nền");
+  await act(async () => { arcButton.click(); await new Promise((r) => setTimeout(r, 10)); });
+  assertBranch(Boolean(crossEdge(202)?.parentElement.querySelector(".bridge-arc")), "đổi sang vòm: dây vượt lên có vòm");
+  assertBranch(!crossEdge(201)?.parentElement.querySelector("path.visible[mask]"), "đổi sang vòm: dây dưới liền lại");
+  assertBranch(arcButton.getAttribute("aria-checked") === "true", "menu vẫn mở và đánh dấu kiểu vòm");
 }

@@ -1,3 +1,5 @@
+import { routeSoftBatch } from './edge-soft-batch.js';
+
 const EPS = 1e-7;
 const validRect = r => r && ['cx', 'cy', 'w', 'h'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 1e9) && r.w > 0 && r.h > 0;
 const bounds = (r, pad = 0) => ({ x: r.cx-r.w/2-pad, y: r.cy-r.h/2-pad, w:r.w+2*pad, h:r.h+2*pad });
@@ -19,12 +21,40 @@ function intersects(a,b,r) {
   return true;
 }
 
+// Khung bao theo cụm CHUNK điểm mẫu, tính một lần cho mỗi mảng points. Cụm
+// không chạm rect thì bỏ qua cả cụm thay vì thử từng đoạn.
+const CHUNK=16;
+const chunkCache=new WeakMap();
+function chunksOf(points) {
+  let chunks=chunkCache.get(points);
+  if(chunks)return chunks;
+  chunks=[];
+  for(let start=0;start<points.length;start+=CHUNK) {
+    // Mỗi cụm gồm cả điểm cuối của cụm trước để không sót đoạn nối giữa hai cụm.
+    const from=Math.max(0,start-1),to=Math.min(points.length,start+CHUNK);
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for(let i=from;i<to;i++) {
+      const p=points[i];
+      if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x; if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+    }
+    chunks.push({from,to,minX,minY,maxX,maxY});
+  }
+  chunkCache.set(points,chunks);
+  return chunks;
+}
+
 export function routeIntersectsRect(route, rect) {
   if (!route?.points?.length || !rect || !['x','y','w','h'].every(k=>Number.isFinite(rect[k]))) return false;
   const r={x:Math.min(rect.x,rect.x+rect.w),y:Math.min(rect.y,rect.y+rect.h),w:Math.abs(rect.w),h:Math.abs(rect.h)};
   const b=route.bounds;
   if(b && (b.maxX<r.x || b.minX>r.x+r.w || b.maxY<r.y || b.minY>r.y+r.h))return false;
-  return route.points.some((p,i)=>intersects(i ? route.points[i-1] : p,p,r));
+  const points=route.points;
+  if(points.length===1)return intersects(points[0],points[0],r);
+  for(const c of chunksOf(points)) {
+    if(c.maxX<r.x || c.minX>r.x+r.w || c.maxY<r.y || c.minY>r.y+r.h)continue;
+    for(let i=Math.max(1,c.from);i<c.to;i++) if(intersects(points[i-1],points[i],r))return true;
+  }
+  return false;
 }
 
 function finish(d,points,endAngle) {
@@ -150,20 +180,28 @@ export function routeEdge(fromRect,toRect,obstacleRects=[]) {
   return candidate;
 }
 
-export function buildEdgeRoutes(edges,nodeById,groupById,sizeOf) {
+// Dựng rect định tuyến cho thẻ/nhóm và danh sách job theo thứ tự edge đầu
+// vào. Mỗi thẻ dùng đúng một object rect để bank điểm nối gom theo thẻ.
+function prepareJobs(edges,nodeById,groupById,sizeOf,options) {
   const nodes=nodeById instanceof Map?nodeById:new Map((nodeById||[]).map(n=>[n.id,n]));
   const groups=groupById instanceof Map?groupById:new Map((groupById||[]).map(g=>[g.id,g]));
+  const protectedRight=options?.protectedRightIds;
   const nodeRects=new Map(),groupRects=new Map();
   function toRect(item,size) {
     if(!item || !size || !Number.isFinite(item.x) || !Number.isFinite(item.y))return null;
     const r={cx:item.x+size.w/2,cy:item.y+size.h/2,w:size.w,h:size.h};return validRect(r)?r:null;
   }
   for(const [id,n] of nodes) {
-    try {const r=toRect(n,sizeOf(id));if(r)nodeRects.set(id,r);} catch {continue;}
+    let r;
+    try {r=toRect(n,sizeOf(id));} catch {continue;}
+    if(!r)continue;
+    if(n.shape==='ellipse')r.shape='ellipse';
+    if(protectedRight?.has(String(id)))r.protectRight=true;
+    nodeRects.set(id,r);
   }
   for(const [id,g] of groups) {const r=toRect(g,g);if(r)groupRects.set(id,r);}
   const contains=(g,n)=>n.cx-n.w/2>=g.cx-g.w/2 && n.cx+n.w/2<=g.cx+g.w/2 && n.cy-n.h/2>=g.cy-g.h/2 && n.cy+n.h/2<=g.cy+g.h/2;
-  const routes=new Map();
+  const jobs=[];
   for(const edge of edges||[]) {
     if(!edge || edge.id==null)continue;
     const fromKind=edge.fromKind||'node',toKind=edge.toKind||'node';
@@ -171,7 +209,24 @@ export function buildEdgeRoutes(edges,nodeById,groupById,sizeOf) {
     const a=(fromKind==='group'?groupRects:nodeRects).get(edge.from),b=(toKind==='group'?groupRects:nodeRects).get(edge.to);
     if(!a||!b)continue;
     const obstacles=[...nodeRects.values()].filter(n=>n!==a && n!==b && !(fromKind==='group' && contains(a,n)) && !(toKind==='group' && contains(b,n)));
-    routes.set(edge.id,routeEdge(a,b,obstacles));
+    jobs.push({edge,a,b,obstacles});
   }
-  return routes;
+  return jobs;
+}
+
+// Router cũ: mỗi dây một cubic, vướng thì đổi sang đường vuông góc bo 4px.
+// Giữ để đối chứng benchmark và làm đường dự phòng của router mềm.
+export function buildLegacyEdgeRoutes(edges,nodeById,groupById,sizeOf,options={}) {
+  const jobs=prepareJobs(edges,nodeById,groupById,sizeOf,options);
+  return new Map(jobs.map(({edge,a,b,obstacles})=>[edge.id,routeEdge(a,b,obstacles)]));
+}
+
+// `options.protectedRightIds`: ID (chuỗi) của thẻ có cụm nút thu gọn ở cạnh
+// phải; router chừa vùng nút đó khi chọn điểm nối và đường đi. Không tự thêm
+// cầu vượt: cầu do người dùng chọn (edge.bridgeOver, xem edge-crossings.js).
+export function buildEdgeRoutes(edges,nodeById,groupById,sizeOf,options={}) {
+  const jobs=prepareJobs(edges,nodeById,groupById,sizeOf,options);
+  const fallback=(job,fast)=>routeEdge(job.a,job.b,fast?[]:job.obstacles);
+  const chosen=routeSoftBatch(jobs,fallback,routeIntersectsRect);
+  return new Map(jobs.map(({edge})=>[edge.id,chosen.get(edge.id)]));
 }

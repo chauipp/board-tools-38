@@ -1,4 +1,5 @@
-const SIDES = ['left', 'right', 'top', 'bottom'];
+import { SIDES } from './edge-soft-geometry.js';
+
 const PORT_SPACING = 12;
 const CONTROL_CLEARANCE = 22;
 
@@ -22,6 +23,18 @@ export function preferredSides(a, b) {
 
   if (horizontal) return dx < 0 ? ['left', 'right'] : ['right', 'left'];
   return dy < 0 ? ['top', 'bottom'] : ['bottom', 'top'];
+}
+
+// Cặp cạnh ưu tiên của một job, tính một lần rồi dùng lại ở mọi phần router
+// (chia cổng, ứng viên, đường xuyên khe, chấm điểm).
+const sidesByJob = new WeakMap();
+export function jobSides(job) {
+  let sides = sidesByJob.get(job);
+  if (!sides) {
+    sides = preferredSides(job.a, job.b);
+    sidesByJob.set(job, sides);
+  }
+  return sides;
 }
 
 export function portAt(rect, side, tangentOffset) {
@@ -114,6 +127,17 @@ function alternateOffsets(count, target, low, high, lowOccupied, highOccupied, p
         return distance(offsets) < distance(nearest) ? offsets : nearest;
       });
     }
+    // Không còn chỗ ngoài cụm nút: một đầu dùng khe giữa hai nút (offset 0),
+    // các đầu còn lại chia đều hai bên và giữ thứ tự.
+    if (count > 1 && low < 0 && high > 0) {
+      const center = Math.floor(count / 2);
+      const after = count - center - 1;
+      return [
+        ...(center ? offsetsInGap(center, low / 2, low, 0, lowOccupied, true) : []),
+        0,
+        ...(after ? offsetsInGap(after, high / 2, 0, high, true, highOccupied) : []),
+      ];
+    }
   }
   return offsetsInGap(count, target, low, high, lowOccupied, highOccupied);
 }
@@ -191,9 +215,10 @@ export function allocatePortBanks(jobs) {
     }
   }
 
-  for (const { edge, a, b } of jobs) {
+  for (const job of jobs) {
+    const { edge, a, b } = job;
     const bank = { from: {}, to: {} };
-    const [fromSide, toSide] = preferredSides(a, b);
+    const [fromSide, toSide] = jobSides(job);
     banks.set(edge.id, bank);
     register(a, b, fromSide, bank.from, edge.id, 0);
     register(b, a, toSide, bank.to, edge.id, 1);

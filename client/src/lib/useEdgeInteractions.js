@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { edgesMatch, screenToCanvas } from "./board-geometry.js";
 import { startDrag } from "./drag-session.js";
+import { clearBridge, setBridge, setBridgeStyle } from "./edge-crossings.js";
 
 // Dây nối giữa thẻ/khung: chế độ nối (linkMode/pendingSource), kéo dây mới từ
 // connector của thẻ hoặc khung, kéo đầu dây có sẵn sang chỗ khác, menu dây và
@@ -18,6 +19,8 @@ export function useEdgeInteractions({
   const [pendingSource, setPendingSource] = useState(null);
   const [linkDraft, setLinkDraft] = useState(null);
   const [edgeMenu, setEdgeMenu] = useState(null); // { id, x, y } | null
+  // Menu ở giao điểm hai dây: { a, b, x, y } (a là dây đang rê chuột) | null.
+  const [crossingMenu, setCrossingMenu] = useState(null);
   const [edgeDrag, setEdgeDrag] = useState(null); // { edgeId, end: "from"|"to", fixedKind, fixedId, x, y } | null
 
   // Bật "Nối ý tưởng" mà vẫn còn ở mode Sửa thì vô dụng: `.ink-capture` phủ
@@ -124,6 +127,29 @@ export function useEdgeInteractions({
     store.commit({ ...current, edges: current.edges.map((e) => (e.id === id ? { ...e, ...patch } : e)) }, { from: current });
   }
 
+  // Cầu vượt: dây `overId` vượt lên dây `underId` ở mọi chỗ hai dây cắt nhau.
+  // Là một lần sửa board như mọi lần sửa dây khác: lưu, đồng bộ, hoàn tác được.
+  function commitEdges(change) {
+    const current = latest();
+    const edges = change(current.edges);
+    if (edges !== current.edges) store.commit({ ...current, edges }, { from: current });
+  }
+
+  function bridgeEdges(overId, underId) {
+    commitEdges((edges) => setBridge(edges, overId, underId));
+    setCrossingMenu(null);
+  }
+
+  // Đổi kiểu cầu của cặp (vòm / viền nền); menu vẫn mở để so hai kiểu.
+  function restyleBridge(a, b, style) {
+    commitEdges((edges) => setBridgeStyle(edges, a, b, style));
+  }
+
+  function unbridgeEdges(a, b) {
+    commitEdges((edges) => clearBridge(edges, a, b));
+    setCrossingMenu(null);
+  }
+
   function deleteEdge(id) {
     const current = latest();
     store.commit({ ...current, edges: current.edges.filter((e) => e.id !== id) }, { from: current });
@@ -132,7 +158,7 @@ export function useEdgeInteractions({
   }
 
   return {
-    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, setLinkDraft, edgeMenu, setEdgeMenu, edgeDrag, setEdgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge,
+    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, setLinkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, setEdgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge,
     bind: (d) => { depsRef.current = d; }
   };
 }

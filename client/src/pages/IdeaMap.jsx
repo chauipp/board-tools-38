@@ -143,13 +143,14 @@ export default function IdeaMap() {
   // Dây nối: chế độ nối, kéo từ connector/đầu dây, menu dây — lib/useEdgeInteractions.js.
   const edgeUI = useEdgeInteractions({ store, board, setSelectedEdgeIds, setDropTargetId, viewRef, viewportRef });
   const {
-    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, edgeMenu, setEdgeMenu, edgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
+    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
   } = edgeUI;
   const branchButtonEnabled = editingId == null && edgeDrag == null && linkDraft == null;
   useEffect(() => {
     setHoveredEdgeId((id) => hiddenEdgeIds.has(String(id)) ? null : id);
     setEdgeMenu((menu) => menu && hiddenEdgeIds.has(String(menu.id)) ? null : menu);
-  }, [hiddenEdgeIds, setHoveredEdgeId, setEdgeMenu]);
+    setCrossingMenu((menu) => menu && (hiddenEdgeIds.has(String(menu.a)) || hiddenEdgeIds.has(String(menu.b))) ? null : menu);
+  }, [hiddenEdgeIds, setHoveredEdgeId, setEdgeMenu, setCrossingMenu]);
   useEffect(() => {
     setColorMenu((menu) => menu?.kind === "card" && hiddenNodeIds.has(String(menu.id)) ? null : menu);
     setCommentsFor((target) => target && hiddenNodeIds.has(String(target.id)) ? null : target);
@@ -220,10 +221,12 @@ export default function IdeaMap() {
     useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, store.remoteMirror);
   // Giá trị dẫn xuất từ board để vẽ (vị trí tạm của người khác, tra cứu theo id, đường dây, nét vẽ, minimap) — lib/useBoardDerived.js.
   const derived = useBoardDerived({
-    board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds
+    board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds,
+    hiddenNodeIds, hiddenEdgeIds,
+    canCollapseIds: branchCollapse.canCollapseIds, collapsedIds: branchCollapse.collapsedIds
   });
   const {
-    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
+    liveNodes, liveGroups, nodeById, groupById, edgeRoutes, edgeRoutesRef, edgeBridges, statusDefById, tagDefById, paletteStyle, inkDrawings, editShape, miniShapes, movingPayload
   } = derived;
 
 
@@ -358,7 +361,7 @@ export default function IdeaMap() {
         onPointerMove={handlePresenceMouseMove}
       >
         <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
-        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
+        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, crossingPreviewId: crossingMenu?.preview ?? null, edgeBridges, edgeDrag, edgeRoutes, setCrossingMenu, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
 
         <BoardHints {...{ board, focusSet, setFocusId }} />
 
@@ -378,7 +381,7 @@ export default function IdeaMap() {
 
       <PresentBar {...{ board, exitPresentation, presentIndex }} />
 
-      <BoardPopovers {...{ addComment, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }} />
+      <BoardPopovers {...{ addComment, bridgeEdges, crossingMenu, restyleBridge, setCrossingMenu, unbridgeEdges, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }} />
       <CaptureOverlay {...{ captureOpen, captureText, confirmCapture, setCaptureOpen, setCaptureText }} />
 
       {inviteOpen && role === "owner" && (

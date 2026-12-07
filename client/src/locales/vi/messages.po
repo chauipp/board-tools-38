@@ -13,6 +13,10 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/components/board/BoardPopovers.jsx:191
+msgid "(không tên)"
+msgstr "(không tên)"
+
 #. placeholder {0}: selectedGroupIds.size
 #: src/components/board/EditDock.jsx:28
 msgid "{0} khung"
@@ -331,6 +335,10 @@ msgstr "Blocked dependency"
 msgid "Blocker / rủi ro"
 msgstr "Blocker / rủi ro"
 
+#: src/components/board/CrossingMenu.jsx:82
+msgid "Bỏ cầu, để hai dây cắt thẳng"
+msgstr "Bỏ cầu, để hai dây cắt thẳng"
+
 #: src/components/board/EditDock.jsx:76
 msgid "Bỏ chọn"
 msgstr "Bỏ chọn"
@@ -459,6 +467,10 @@ msgstr "Card này nằm trong dependency cycle; hãy phá vòng lặp trước k
 msgid "Cát"
 msgstr "Cát"
 
+#: src/components/board/CrossingMenu.jsx:37
+msgid "Cầu vượt"
+msgstr "Cầu vượt"
+
 #: src/components/IdeaCard.jsx:169
 msgid "Cây đang tự xếp và khóa vị trí"
 msgstr "Cây đang tự xếp và khóa vị trí"
@@ -475,7 +487,7 @@ msgstr "Character / Unit"
 msgid "Chép liên kết"
 msgstr "Chép liên kết"
 
-#: src/components/board/BoardPopovers.jsx:80
+#: src/components/board/BoardPopovers.jsx:82
 msgid "Chép link thẻ này:"
 msgstr "Chép link thẻ này:"
 
@@ -518,7 +530,7 @@ msgstr "Chỉ viền"
 msgid "Chỉ xem"
 msgstr "Chỉ xem"
 
-#: src/pages/IdeaMap.jsx:337
+#: src/pages/IdeaMap.jsx:340
 msgid "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 msgstr "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 
@@ -533,6 +545,10 @@ msgstr "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, r
 #: src/pages/Home.jsx:59
 msgid "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
+
+#: src/components/board/BoardCanvas.jsx:255
+msgid "Chọn dây vượt lên ở giao điểm này"
+msgstr "Chọn dây vượt lên ở giao điểm này"
 
 #: src/components/TreePanel.jsx:96
 msgid "Chọn thêm hướng để tách cây ra nhiều phía"
@@ -859,7 +875,7 @@ msgstr "Đang tải snapshots…"
 #: src/components/InviteModal.jsx:108
 #: src/pages/BoardList.jsx:122
 #: src/pages/Calculator.jsx:131
-#: src/pages/IdeaMap.jsx:311
+#: src/pages/IdeaMap.jsx:314
 msgid "Đang tải…"
 msgstr "Đang tải…"
 
@@ -896,6 +912,10 @@ msgstr "Đặt lại"
 #: src/components/board/BoardTopBar.jsx:125
 msgid "Đặt lại giao diện"
 msgstr "Đặt lại giao diện"
+
+#: src/components/board/CrossingMenu.jsx:38
+msgid "Dây nào vượt lên?"
+msgstr "Dây nào vượt lên?"
 
 #: src/components/game-design/sections/DeliverySection.jsx:31
 #: src/components/game-design/sections/FollowUpSection.jsx:42
@@ -1421,11 +1441,11 @@ msgstr "JSON hiện tại — copy để sao lưu hoặc gửi cho người khá
 msgid "JSON không hợp lệ — kiểm tra lại nội dung đã dán."
 msgstr "JSON không hợp lệ — kiểm tra lại nội dung đã dán."
 
-#: src/components/board/BoardCanvas.jsx:70
+#: src/components/board/BoardCanvas.jsx:87
 msgid "Kéo để đặt góc này vào chỗ khác"
 msgstr "Kéo để đặt góc này vào chỗ khác"
 
-#: src/components/board/BoardCanvas.jsx:70
+#: src/components/board/BoardCanvas.jsx:87
 msgid "Kéo để dời cả cạnh này"
 msgstr "Kéo để dời cả cạnh này"
 
@@ -1437,11 +1457,11 @@ msgstr "Kéo để đổi cỡ ảnh"
 msgid "Kéo để đổi cỡ khung PDF"
 msgstr "Kéo để đổi cỡ khung PDF"
 
-#: src/components/board/BoardCanvas.jsx:102
+#: src/components/board/BoardCanvas.jsx:119
 msgid "Kéo để phóng to / thu nhỏ cả cụm"
 msgstr "Kéo để phóng to / thu nhỏ cả cụm"
 
-#: src/pages/IdeaMap.jsx:334
+#: src/pages/IdeaMap.jsx:337
 msgid "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 msgstr "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 
@@ -1607,7 +1627,7 @@ msgid "Không mời được thành viên."
 msgstr "Không mời được thành viên."
 
 #: src/components/board/BoardHudBottom.jsx:102
-#: src/components/board/BoardPopovers.jsx:32
+#: src/components/board/BoardPopovers.jsx:34
 #: src/components/board/EditDock.jsx:41
 #: src/components/IdeaCard.jsx:121
 msgid "Không nhãn"
@@ -1652,7 +1672,7 @@ msgid "Không thể tải PDF lên."
 msgstr "Không thể tải PDF lên."
 
 #: src/components/board/BoardHudBottom.jsx:65
-#: src/components/board/BoardPopovers.jsx:32
+#: src/components/board/BoardPopovers.jsx:34
 #: src/components/board/EditDock.jsx:36
 #: src/components/IdeaCard.jsx:125
 msgid "Không trạng thái"
@@ -1685,6 +1705,11 @@ msgstr "Khung mới"
 #: src/components/game-design/GameDesignBalancePanel.jsx:43
 msgid "Kiểu"
 msgstr "Kiểu"
+
+#: src/components/board/CrossingMenu.jsx:60
+#: src/components/board/CrossingMenu.jsx:61
+msgid "Kiểu cầu"
+msgstr "Kiểu cầu"
 
 #: src/components/board/EdgeMenu.jsx:50
 msgid "Kiểu nét"
@@ -1769,7 +1794,7 @@ msgstr "Lưới chấm"
 msgid "Lưới ô"
 msgstr "Lưới ô"
 
-#: src/components/board/BoardPopovers.jsx:145
+#: src/components/board/BoardPopovers.jsx:147
 #: src/components/IdeaCard.jsx:130
 msgid "Lưu"
 msgstr "Lưu"
@@ -2523,7 +2548,7 @@ msgstr "Tải lại trang"
 msgid "Tam giác"
 msgstr "Tam giác"
 
-#: src/components/board/BoardPopovers.jsx:133
+#: src/components/board/BoardPopovers.jsx:135
 msgid "Tạo"
 msgstr "Tạo"
 
@@ -2643,7 +2668,7 @@ msgstr "Tên ý tưởng"
 msgid "Text (T)"
 msgstr "Text (T)"
 
-#: src/pages/IdeaMap.jsx:334
+#: src/pages/IdeaMap.jsx:337
 msgid "Thả để đổi chỗ hai nhánh"
 msgstr "Thả để đổi chỗ hai nhánh"
 
@@ -2995,6 +3020,14 @@ msgstr "Việc"
 msgid "Viền liền"
 msgstr "Viền liền"
 
+#: src/components/board/CrossingMenu.jsx:69
+msgid "Viền nền"
+msgstr "Viền nền"
+
+#: src/components/board/CrossingMenu.jsx:66
+msgid "Viền nền: dây dưới đứt quanh dây trên, đẹp ở mọi góc cắt"
+msgstr "Viền nền: dây dưới đứt quanh dây trên, đẹp ở mọi góc cắt"
+
 #: src/components/ColorMenu.jsx:117
 msgid "Viền nét đứt"
 msgstr "Viền nét đứt"
@@ -3006,6 +3039,14 @@ msgstr "Viết bình luận…"
 #: src/components/board/EdgeMenu.jsx:64
 msgid "Vô hướng"
 msgstr "Vô hướng"
+
+#: src/components/board/CrossingMenu.jsx:78
+msgid "Vòm"
+msgstr "Vòm"
+
+#: src/components/board/CrossingMenu.jsx:75
+msgid "Vòm: dây trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc"
+msgstr "Vòm: dây trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc"
 
 #: src/components/game-design/sections/SpecSection.jsx:17
 msgid "Vừa"
@@ -3173,7 +3214,7 @@ msgstr "Ý tưởng 1\n"
 
 #: src/components/IdeaCard.jsx:80
 #: src/lib/useNodeInteractions.js:67
-#: src/lib/useNodeInteractions.js:158
+#: src/lib/useNodeInteractions.js:160
 msgid "Ý tưởng mới"
 msgstr "Ý tưởng mới"
 
