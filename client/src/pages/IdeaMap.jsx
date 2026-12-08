@@ -37,6 +37,7 @@ import { useTextTool } from "../lib/useTextTool.js";
 import { useTreeLayout } from "../lib/useTreeLayout.js";
 import { usePresentation } from "../lib/usePresentation.js";
 import { useBoardKeyboard } from "../lib/useBoardKeyboard.js";
+import { usePageTitle } from "../lib/usePageTitle.js";
 import { bindAll } from "../lib/bind-all.js";
 import { eraseCursorFor } from "../lib/erase-cursor.js";
 import { BoardContext } from "../lib/board-context.js";
@@ -89,6 +90,7 @@ export default function IdeaMap() {
     saveNow, saveDebounced, recordHistory, flushNudgeBurst, undo, redo,
     applyRemoteBoard, lastUpdatedAtRef
   } = store;
+  usePageTitle(boardName);
   const branchCollapse = useBranchCollapse(boardId, board?.nodes ?? EMPTY_ARRAY, board?.edges ?? EMPTY_ARRAY, editingId);
   const { hiddenNodeIds, hiddenEdgeIds } = branchCollapse;
   // Camera (pan + zoom): state riêng, KHÔNG nằm trong board — lib/useCamera.js.
