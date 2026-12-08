@@ -94,7 +94,7 @@
    thẻ thay vì đè lên thẻ. */
 .qe-anchor { position: relative; display: inline-flex; }
 .qe-pop {
-  position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); z-index: 1;
+  position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(calc(-50% + var(--qe-shift, 0px))); z-index: 1;
   width: max-content; max-width: 340px; padding: 6px; white-space: normal;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow);
 }

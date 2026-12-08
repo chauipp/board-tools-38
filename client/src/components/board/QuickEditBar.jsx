@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
@@ -24,6 +24,33 @@ const I = {
   trash: <path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6" />
 };
 const Icon = ({ id }) => <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{I[id]}</svg>;
+
+// Bảng chọn căn giữa theo nút, nhưng không bao giờ tràn ra ngoài màn hình:
+// thanh nằm sát mép thì bảng tự trượt vào trong (--qe-shift). Đo mỗi khung hình
+// vì thanh bám theo thẻ và có thể dịch chuyển trong lúc bảng đang mở.
+const EDGE = 8;
+function QePop({ children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let frame, shift = 0;
+    const tick = () => {
+      const el = ref.current;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const left = r.left - shift;
+        let next = 0;
+        if (left < EDGE) next = EDGE - left;
+        else if (left + r.width > window.innerWidth - EDGE) next = window.innerWidth - EDGE - (left + r.width);
+        next = Math.round(next);
+        if (next !== shift) { shift = next; el.style.setProperty("--qe-shift", `${shift}px`); }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <div className="qe-pop" ref={ref}>{children}</div>;
+}
 
 export default function QuickEditBar({ node, cardEl, statuses, tags, palette, customTypes, typesOn, statusId, setStatusId, tagId, setTagId, type, setType, h, onDone }) {
   const { t, i18n } = useLingui();
@@ -99,7 +126,7 @@ export default function QuickEditBar({ node, cardEl, statuses, tags, palette, cu
   const anchor = (name, button) => (
     <span className="qe-anchor">
       {button}
-      {open === name && <div className="qe-pop">{menus[name]}</div>}
+      {open === name && <QePop>{menus[name]}</QePop>}
     </span>
   );
 
