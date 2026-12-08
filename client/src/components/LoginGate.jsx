@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useAuth } from "../context/AuthContext.jsx";
 import { loginWithGoogle, loginWithPassword } from "../lib/auth.js";
 import { APP_NAME } from "../lib/usePageTitle.js";
+import { useSpotlight } from "../lib/useSpotlight.js";
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
@@ -42,6 +43,9 @@ function decodeEmailFromIdToken(idToken) {
 export default function LoginGate() {
   const { setUser } = useAuth();
   const buttonRef = useRef(null);
+  const gateRef = useRef(null);
+  const cardRef = useRef(null);
+  useSpotlight(gateRef, cardRef);
   const [googleUnavailable, setGoogleUnavailable] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -107,8 +111,8 @@ export default function LoginGate() {
   }, [setUser]);
 
   return (
-    <div className="login-gate">
-      <div className="login-card">
+    <div className="login-gate" ref={gateRef}>
+      <div className="login-card" ref={cardRef}>
         <h1>
           {APP_NAME}
         </h1>
@@ -128,11 +132,9 @@ export default function LoginGate() {
           </span>
         </div>
         <form className="login-form" onSubmit={handlePasswordSubmit}>
-          <label>
-            <span>
-              <Trans>Tên đăng nhập</Trans>
-            </span>
+          <label className="login-field">
             <input
+              placeholder=" "
               type="text"
               name="username"
               autoComplete="username"
@@ -143,12 +145,13 @@ export default function LoginGate() {
               onChange={(e) => setUsername(e.target.value)}
               required
             />
-          </label>
-          <label>
             <span>
-              <Trans>Mật khẩu</Trans>
+              <Trans>Tên đăng nhập</Trans>
             </span>
+          </label>
+          <label className="login-field">
             <input
+              placeholder=" "
               type="password"
               name="password"
               autoComplete="current-password"
@@ -157,6 +160,9 @@ export default function LoginGate() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <span>
+              <Trans>Mật khẩu</Trans>
+            </span>
           </label>
           <button type="submit" className="btn" disabled={submitting || !username.trim() || !password}>
             {submitting ? <Trans>Đang đăng nhập…</Trans> : <Trans>Đăng nhập</Trans>}

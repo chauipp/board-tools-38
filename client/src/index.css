@@ -119,13 +119,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
 
+/* Đèn rọi theo chuột (lib/useSpotlight.js ghi --spot-*, --rim-*): quầng sáng
+   trên nền và phần viền thẻ phía gần chuột sáng lên. */
 .login-gate {
+  --spot-x: 50%; --spot-y: 35%;
   position: fixed; inset: 0; z-index: 1000;
   display: flex; align-items: center; justify-content: center;
-  background: var(--bg);
+  background:
+    radial-gradient(circle 460px at var(--spot-x) var(--spot-y),
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      color-mix(in srgb, var(--accent) 5%, transparent) 45%,
+      transparent),
+    var(--bg);
 }
 .login-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  --rim-x: 50%; --rim-y: 0;
+  border: 1px solid transparent; border-radius: 12px;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    radial-gradient(circle 220px at var(--rim-x) var(--rim-y),
+      color-mix(in srgb, var(--accent) 75%, transparent), var(--line)) border-box;
   padding: 32px 40px; text-align: center; max-width: 320px;
 }
 .login-card h1 { font-size: 20px; margin-bottom: 8px; }
@@ -137,13 +150,32 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   color: var(--ink-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
 }
 .login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.login-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
-.login-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-dim); }
-.login-form input {
+.login-form { display: flex; flex-direction: column; gap: 16px; text-align: left; }
+/* Nhãn nổi: nằm trong ô như chữ gợi ý, khi ô được chọn hoặc đã có chữ thì
+   thu nhỏ và nằm đè lên viền trên (nền nhãn che một đoạn viền). */
+.login-field { position: relative; display: block; }
+.login-field input {
+  width: 100%; height: 42px;
   font: inherit; font-size: 14px; color: var(--ink);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px;
+  outline: none; transition: border-color 0.2s;
 }
-.login-form input:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
+.login-field input:focus { border-color: var(--accent); }
+.login-field span {
+  position: absolute; left: 8px; top: 21px; transform: translateY(-50%);
+  padding: 0 4px; border-radius: 4px; pointer-events: none;
+  font-size: 14px; color: var(--ink-dim);
+  transition: top 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), font-size 0.2s, color 0.2s;
+}
+.login-field input:focus + span,
+.login-field input:not(:placeholder-shown) + span,
+.login-field input:-webkit-autofill + span {
+  top: 0; font-size: 11px; background: var(--surface);
+}
+.login-field input:focus + span { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .login-field input, .login-field span { transition: none; }
+}
 .login-form .btn { margin-top: 4px; justify-content: center; }
 
 .identity-chip {
