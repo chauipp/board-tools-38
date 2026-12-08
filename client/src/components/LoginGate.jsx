@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { useAuth } from "../context/AuthContext.jsx";
 import { loginWithGoogle, loginWithPassword } from "../lib/auth.js";
+import { APP_NAME } from "../lib/usePageTitle.js";
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
@@ -109,7 +110,7 @@ export default function LoginGate() {
     <div className="login-gate">
       <div className="login-card">
         <h1>
-          <Trans>Xưởng Game Của Tôi</Trans>
+          {APP_NAME}
         </h1>
         <p>
           <Trans>Đăng nhập để tiếp tục.</Trans>

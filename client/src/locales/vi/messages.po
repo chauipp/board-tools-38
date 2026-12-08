@@ -254,7 +254,7 @@ msgid "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không 
 msgstr "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại."
 
 #: src/pages/BoardList.jsx:83
-#: src/pages/Home.jsx:40
+#: src/pages/Home.jsx:41
 msgid "Bản đồ ý tưởng"
 msgstr "Bản đồ ý tưởng"
 
@@ -272,7 +272,7 @@ msgstr "Bản nháp"
 msgid "Bản nháp: <0>{0}</0>"
 msgstr "Bản nháp: <0>{0}</0>"
 
-#: src/pages/Home.jsx:56
+#: src/pages/Home.jsx:57
 msgid "Bàn tính đối đầu"
 msgstr "Bàn tính đối đầu"
 
@@ -530,7 +530,7 @@ msgstr "Chỉ viền"
 msgid "Chỉ xem"
 msgstr "Chỉ xem"
 
-#: src/pages/IdeaMap.jsx:340
+#: src/pages/IdeaMap.jsx:342
 msgid "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 msgstr "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 
@@ -542,11 +542,11 @@ msgstr "Chỉ xem thẻ liên quan"
 msgid "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, rồi mô phỏng xem ai thắng."
 
-#: src/pages/Home.jsx:59
+#: src/pages/Home.jsx:60
 msgid "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 
-#: src/components/board/BoardCanvas.jsx:255
+#: src/components/board/BoardCanvas.jsx:252
 msgid "Chọn dây vượt lên ở giao điểm này"
 msgstr "Chọn dây vượt lên ở giao điểm này"
 
@@ -834,8 +834,8 @@ msgstr "Đang áp dụng"
 msgid "Đang bị chặn"
 msgstr "Đang bị chặn"
 
-#: src/components/LoginGate.jsx:123
-#: src/components/LoginGate.jsx:161
+#: src/components/LoginGate.jsx:124
+#: src/components/LoginGate.jsx:162
 msgid "Đang đăng nhập…"
 msgstr "Đang đăng nhập…"
 
@@ -856,15 +856,15 @@ msgstr "Đang lưu giao diện…"
 msgid "Đang lưu…"
 msgstr "Đang lưu…"
 
-#: src/components/LoginGate.jsx:161
+#: src/components/LoginGate.jsx:162
 msgid "Đăng nhập"
 msgstr "Đăng nhập"
 
-#: src/components/LoginGate.jsx:115
+#: src/components/LoginGate.jsx:116
 msgid "Đăng nhập để tiếp tục."
 msgstr "Đăng nhập để tiếp tục."
 
-#: src/components/LoginGate.jsx:185
+#: src/components/LoginGate.jsx:186
 msgid "Đăng nhập thất bại, thử lại."
 msgstr "Đăng nhập thất bại, thử lại."
 
@@ -875,7 +875,7 @@ msgstr "Đang tải snapshots…"
 #: src/components/InviteModal.jsx:108
 #: src/pages/BoardList.jsx:122
 #: src/pages/Calculator.jsx:131
-#: src/pages/IdeaMap.jsx:314
+#: src/pages/IdeaMap.jsx:316
 msgid "Đang tải…"
 msgstr "Đang tải…"
 
@@ -1013,7 +1013,7 @@ msgstr "Đối đầu thử"
 
 #: src/pages/BoardList.jsx:90
 #: src/pages/Calculator.jsx:175
-#: src/pages/Home.jsx:25
+#: src/pages/Home.jsx:26
 msgid "Đổi giao diện sáng/tối"
 msgstr "Đổi giao diện sáng/tối"
 
@@ -1120,11 +1120,11 @@ msgstr "Drop rate"
 msgid "Drop rate nên nằm trong khoảng 0–100%."
 msgstr "Drop rate nên nằm trong khoảng 0–100%."
 
-#: src/pages/Home.jsx:15
+#: src/pages/Home.jsx:16
 msgid "Dự án nhóm"
 msgstr "Dự án nhóm"
 
-#: src/pages/Home.jsx:65
+#: src/pages/Home.jsx:66
 msgid "Dữ liệu lưu chung trên server cho cả nhóm — ai mở link cũng thấy bản mới nhất."
 msgstr "Dữ liệu lưu chung trên server cho cả nhóm — ai mở link cũng thấy bản mới nhất."
 
@@ -1340,9 +1340,9 @@ msgstr "Gom nhóm"
 msgid "Gửi"
 msgstr "Gửi"
 
-#: src/pages/Home.jsx:20
-msgid "Hai công cụ nhẹ để quản lý ý tưởng và thử cân bằng số liệu trước khi bắt tay code thật. Dữ liệu dùng chung cho cả nhóm."
-msgstr "Hai công cụ nhẹ để quản lý ý tưởng và thử cân bằng số liệu trước khi bắt tay code thật. Dữ liệu dùng chung cho cả nhóm."
+#: src/pages/Home.jsx:21
+msgid "Hai công cụ nhẹ để quản lý ý tưởng và thử tính toán số liệu. Dữ liệu dùng chung cho cả nhóm."
+msgstr "Hai công cụ nhẹ để quản lý ý tưởng và thử tính toán số liệu. Dữ liệu dùng chung cho cả nhóm."
 
 #: src/components/game-design/labels.js:51
 msgid "Hai thẻ không nên cùng được áp dụng."
@@ -1380,7 +1380,7 @@ msgstr "Hình thang"
 msgid "Hình thoi"
 msgstr "Hình thoi"
 
-#: src/components/LoginGate.jsx:126
+#: src/components/LoginGate.jsx:127
 msgid "hoặc"
 msgstr "hoặc"
 
@@ -1441,11 +1441,11 @@ msgstr "JSON hiện tại — copy để sao lưu hoặc gửi cho người khá
 msgid "JSON không hợp lệ — kiểm tra lại nội dung đã dán."
 msgstr "JSON không hợp lệ — kiểm tra lại nội dung đã dán."
 
-#: src/components/board/BoardCanvas.jsx:87
+#: src/components/board/BoardCanvas.jsx:84
 msgid "Kéo để đặt góc này vào chỗ khác"
 msgstr "Kéo để đặt góc này vào chỗ khác"
 
-#: src/components/board/BoardCanvas.jsx:87
+#: src/components/board/BoardCanvas.jsx:84
 msgid "Kéo để dời cả cạnh này"
 msgstr "Kéo để dời cả cạnh này"
 
@@ -1457,11 +1457,11 @@ msgstr "Kéo để đổi cỡ ảnh"
 msgid "Kéo để đổi cỡ khung PDF"
 msgstr "Kéo để đổi cỡ khung PDF"
 
-#: src/components/board/BoardCanvas.jsx:119
+#: src/components/board/BoardCanvas.jsx:116
 msgid "Kéo để phóng to / thu nhỏ cả cụm"
 msgstr "Kéo để phóng to / thu nhỏ cả cụm"
 
-#: src/pages/IdeaMap.jsx:337
+#: src/pages/IdeaMap.jsx:339
 msgid "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 msgstr "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 
@@ -1638,7 +1638,7 @@ msgstr "Không nhãn"
 msgid "Không sao chép được — dùng Xuất Markdown"
 msgstr "Không sao chép được — dùng Xuất Markdown"
 
-#: src/components/LoginGate.jsx:120
+#: src/components/LoginGate.jsx:121
 msgid "Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu."
 msgstr "Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu."
 
@@ -1827,7 +1827,7 @@ msgstr "Lý do"
 msgid "Mặc định"
 msgstr "Mặc định"
 
-#: src/components/LoginGate.jsx:148
+#: src/components/LoginGate.jsx:149
 msgid "Mật khẩu"
 msgstr "Mật khẩu"
 
@@ -2443,7 +2443,7 @@ msgstr "Sa bàn thiết kế"
 msgid "Sạch"
 msgstr "Sạch"
 
-#: src/components/LoginGate.jsx:175
+#: src/components/LoginGate.jsx:176
 msgid "Sai tên đăng nhập hoặc mật khẩu."
 msgstr "Sai tên đăng nhập hoặc mật khẩu."
 
@@ -2495,9 +2495,9 @@ msgstr "Snapshot không tên"
 msgid "Snapshots"
 msgstr "Snapshots"
 
-#: src/pages/Home.jsx:43
-msgid "Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng liên quan đến game."
-msgstr "Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng liên quan đến game."
+#: src/pages/Home.jsx:44
+msgid "Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng của bạn."
+msgstr "Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng của bạn."
 
 #: src/components/game-design/GameDesignBalancePanel.jsx:43
 msgid "Số mốc"
@@ -2528,7 +2528,7 @@ msgstr "Sunset"
 msgid "Tải JSON"
 msgstr "Tải JSON"
 
-#: src/components/LoginGate.jsx:167
+#: src/components/LoginGate.jsx:168
 msgid "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgstr "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 
@@ -2536,7 +2536,7 @@ msgstr "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgid "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 msgstr "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 
-#: src/components/LoginGate.jsx:169
+#: src/components/LoginGate.jsx:170
 msgid "Tài khoản này chưa được cấp quyền truy cập."
 msgstr "Tài khoản này chưa được cấp quyền truy cập."
 
@@ -2636,7 +2636,7 @@ msgstr "Tên chỉ số"
 msgid "Tên curve"
 msgstr "Tên curve"
 
-#: src/components/LoginGate.jsx:132
+#: src/components/LoginGate.jsx:133
 msgid "Tên đăng nhập"
 msgstr "Tên đăng nhập"
 
@@ -2668,7 +2668,7 @@ msgstr "Tên ý tưởng"
 msgid "Text (T)"
 msgstr "Text (T)"
 
-#: src/pages/IdeaMap.jsx:337
+#: src/pages/IdeaMap.jsx:339
 msgid "Thả để đổi chỗ hai nhánh"
 msgstr "Thả để đổi chỗ hai nhánh"
 
@@ -2818,7 +2818,7 @@ msgstr "Thu nhỏ"
 msgid "Thu phóng"
 msgstr "Thu phóng"
 
-#: src/components/LoginGate.jsx:180
+#: src/components/LoginGate.jsx:181
 msgid "Thử sai quá nhiều lần, đợi vài phút rồi thử lại."
 msgstr "Thử sai quá nhiều lần, đợi vài phút rồi thử lại."
 
@@ -3198,11 +3198,6 @@ msgstr "Xuất tài liệu đúng mục đích từ dữ liệu hiện có trên
 #: src/components/game-design/labels.js:45
 msgid "Xung đột"
 msgstr "Xung đột"
-
-#: src/components/LoginGate.jsx:112
-#: src/pages/Home.jsx:17
-msgid "Xưởng Game Của Tôi"
-msgstr "Xưởng Game Của Tôi"
 
 #: src/components/board/CaptureOverlay.jsx:33
 msgid "Ý tưởng 1\n"

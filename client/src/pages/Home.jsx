@@ -3,6 +3,7 @@ import { useTheme } from "../lib/useTheme.js";
 import { Trans } from "@lingui/react/macro";
 import { useLingui } from "@lingui/react/macro";
 import LocaleToggle from "../components/LocaleToggle.jsx";
+import { APP_NAME } from "../lib/usePageTitle.js";
 
 export default function Home() {
   const { toggle: toggleTheme } = useTheme();
@@ -14,10 +15,10 @@ export default function Home() {
         <div>
           <div className="eyebrow"><Trans>Dự án nhóm</Trans></div>
           <h1 className="display" style={{ fontSize: "clamp(28px, 6vw, 40px)", margin: "6px 0 10px", lineHeight: 1 }}>
-            <Trans>Xưởng Game Của Tôi</Trans>
+            {APP_NAME}
           </h1>
           <p style={{ color: "var(--ink-dim)", fontSize: 14, maxWidth: "48ch", margin: 0 }}>
-            <Trans>Hai công cụ nhẹ để quản lý ý tưởng và thử cân bằng số liệu trước khi bắt tay code thật. Dữ liệu dùng chung cho cả nhóm.</Trans>
+            <Trans>Hai công cụ nhẹ để quản lý ý tưởng và thử tính toán số liệu. Dữ liệu dùng chung cho cả nhóm.</Trans>
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -40,7 +41,7 @@ export default function Home() {
             <Trans>Bản đồ ý tưởng</Trans>
           </h2>
           <p style={{ fontSize: 13, color: "var(--ink-dim)", margin: 0, lineHeight: 1.5 }}>
-            <Trans>Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng liên quan đến game.</Trans>
+            <Trans>Sơ đồ tư duy tự do: kéo-thả, nối quan hệ, gắn nhãn/trạng thái, lọc và tìm kiếm — quản lý mọi ý tưởng của bạn.</Trans>
           </p>
         </Link>
         <Link
