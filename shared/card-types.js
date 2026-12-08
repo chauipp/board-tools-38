@@ -18,6 +18,17 @@
 
 /** @type {ReadonlyArray<CardType>} */
 export const CARD_TYPES = Object.freeze([
+  // Tựa game: thẻ cả board hướng tới. Ảnh bìa là ảnh thẻ thường (node.imageFile).
+  { id: "game", group: "structure", fields: [
+    { key: "tagline", kind: "text", max: 120 },
+    { key: "genre", kind: "text", max: 60 },
+    { key: "platform", kind: "text", max: 60 },
+    { key: "release", kind: "text", max: 40 },
+    // Để trống thì tiến độ tự tính từ các thẻ nối với thẻ Game (client/src/lib/game-progress.js).
+    { key: "progress", kind: "number", min: 0, max: 100 },
+    // Id các trạng thái tính là "xong" khi tự tính, ngăn bởi dấu phẩy. Trống = đoán theo tên.
+    { key: "doneStatuses", kind: "text", max: 200 }
+  ] },
   { id: "chapter", group: "structure", fields: [{ key: "chapterNo", kind: "text", max: 12 }, { key: "unlock", kind: "text", max: 120 }] },
   { id: "map", group: "structure", fields: [{ key: "mapSize", kind: "text", max: 40 }, { key: "mapArea", kind: "text", max: 60 }] },
   { id: "puzzle", group: "structure", fields: [{ key: "difficulty", kind: "number", min: 1, max: 5 }] },

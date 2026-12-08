@@ -184,7 +184,7 @@ export default function IdeaMap() {
     store, board, boardId, boardRef, role, roleRef, view, viewRef, viewportRef, selectedIdsRef, setBoard, setSelectedIds, recordHistory, saveNow
   });
   const {
-    handleImageDrop, handleViewportImageDrop, handleImageResizeMouseDown, handlePdfResizeMouseDown, removeNodeImage
+    applyImageToNode, handleImageDrop, handleViewportImageDrop, handleImageResizeMouseDown, handlePdfResizeMouseDown, removeNodeImage
   } = media;
   // Trình chiếu theo khung — lib/usePresentation.js.
   const presentation = usePresentation({
@@ -265,7 +265,7 @@ export default function IdeaMap() {
     store.commit({ ...current, nodes: current.nodes.map((n) => (n.id === id ? { ...n, sketch } : n)) }, { from: current });
   };
   const itemHandlers = useBoardItemHandlers({
-    applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+    applyImageToNode, applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
   });
   const {
     cardHandlers, groupHandlers

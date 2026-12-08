@@ -4,7 +4,7 @@ import { useStableHandlers } from "./useStableHandlers.js";
 // mỗi khoá gọi xuyên tới bản mới nhất của hàm xử lý qua useStableHandlers. Trước
 // nằm trong IdeaMap.jsx.
 export function useBoardItemHandlers({
-  applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+  applyImageToNode, applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
 }) {
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
   // lib/useStableHandlers.js): mỗi khoá gọi xuyên tới bản mới nhất của hàm.
@@ -29,6 +29,8 @@ export function useBoardItemHandlers({
     save: (id, fields) => saveNodeEdit(id, fields),
     saveAndNext: (id, fields) => saveNodeEditAndNext(id, fields),
     dropImage: (e, id) => handleImageDrop(e, id),
+    // Chọn ảnh từ máy (nút "Chọn ảnh bìa" của thẻ Game): cùng đường tải như thả ảnh.
+    pickImage: (id, file) => applyImageToNode(id, file),
     removeImage: (id) => removeNodeImage(id),
     imageResize: (e, id) => handleImageResizeMouseDown(e, id),
     pdfResize: (e, id) => handlePdfResizeMouseDown(e, id),

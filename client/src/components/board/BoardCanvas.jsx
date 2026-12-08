@@ -14,6 +14,7 @@ import { useBoard } from "../../lib/board-context.js";
 import { bridgePartnersOf, crossingsOf } from "../../lib/edge-crossings.js";
 import { loadSketchFonts } from "../../lib/useSkin.js";
 import { customTypeMap } from "./card-type-ui.jsx";
+import { doneStatusIdsOf, gameProgress } from "../../lib/game-progress.js";
 
 // Dưới mức này thẻ Màu mè vẽ bản nhẹ (styles/board/card-types.css, .ct-lod).
 const FANCY_LITE_SCALE = 0.5;
@@ -39,6 +40,17 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   // khi danh sách loại đổi, nên thẻ (memo) nhận lại đúng object cũ.
   const customTypes = cardTypeSkin ? board.cardTypes : null;
   const customTypeById = useMemo(() => customTypeMap(customTypes), [customTypes]);
+  // Tiến độ tự tính của các thẻ Game (lib/game-progress.js). Thẻ nhận hai số
+  // trần chứ không phải object, nên các thẻ khác (memo) không bị vẽ lại.
+  const boardNodes = board.nodes, boardEdges = board.edges, boardStatuses = board.statuses;
+  const gameProgressById = useMemo(() => {
+    const map = new Map();
+    if (!cardTypeSkin) return map;
+    for (const n of boardNodes) {
+      if (n.type === "game") map.set(n.id, gameProgress({ nodes: boardNodes, edges: boardEdges }, n.id, doneStatusIdsOf(n, boardStatuses)));
+    }
+    return map;
+  }, [cardTypeSkin, boardNodes, boardEdges, boardStatuses]);
   // Ghi chú màu mè viết bằng font vẽ tay (có dấu tiếng Việt); nạp lười như skin vẽ tay.
   useEffect(() => { if (cardTypeSkin === "fancy") void loadSketchFonts(); }, [cardTypeSkin]);
   const { t } = useLingui();
@@ -201,6 +213,8 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
               flash={flashId === liveNode.id}
               typeSkin={cardTypeSkin}
               sketching={sketchEditId === liveNode.id}
+              progressDone={gameProgressById.get(liveNode.id)?.done}
+              progressTotal={gameProgressById.get(liveNode.id)?.total}
               customType={customTypeById.get(liveNode.type) ?? null}
               customTypes={customTypes}
               palette={board.palette}

@@ -47,7 +47,7 @@ function IdeaCard({
   node, boardId, statusDef, tagDef, statuses, tags, currentUser,
   editing, dimmed, linkPending, dropTarget, selected, flash,
   branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
-  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, h
+  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, progressDone, progressTotal, h
 }) {
   const { t } = useLingui();
   // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
@@ -134,7 +134,7 @@ function IdeaCard({
         <div className="edit-form qe-form">
           <input type="text" className="qe-title" autoFocus onFocus={(e) => e.target.select()} value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên ý tưởng`} onKeyDown={handleEditKeyDown} />
           <textarea className="qe-desc" value={desc} onChange={(e) => { setDesc(e.target.value); h.liveText(node.id, "desc", e.target.value); }} placeholder={t`Mô tả ngắn`} onKeyDown={handleEditKeyDown} />
-          {typeSkin && <CardTypeFieldInputs type={type} typeFields={typeFields} setTypeFields={setTypeFields} onKeyDown={handleEditKeyDown} />}
+          {typeSkin && <CardTypeFieldInputs type={type} typeFields={typeFields} setTypeFields={setTypeFields} onKeyDown={handleEditKeyDown} statuses={statuses} />}
           <div className="qe-keys">
             <Trans>Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp · Esc: hủy</Trans>
             {" · "}<button type="button" className="save-btn qe-link" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
@@ -183,7 +183,13 @@ function IdeaCard({
       {/* Nút nằm cùng hàng với tiêu đề, không absolute: absolute thì tiêu đề dài
           chạy xuống dưới ngôi sao và bị đè. Tiêu đề co lại, nút giữ nguyên. */}
       {typed && <CardTypeDeco node={node} fancy={fancy} />}
-      {typed && <CardTypeHead node={node} fancy={fancy} custom={customType} />}
+      {typed && (
+        <CardTypeHead
+          node={node} fancy={fancy} custom={customType}
+          coverSrc={hasNodeImage(node) ? nodeImageSrc(node, boardId) : null}
+          onPickImage={canEdit && !node.locked ? (file) => h.pickImage(node.id, file) : undefined}
+        />
+      )}
       <div className="card-top">
         {typed && <CardTypeLead node={node} fancy={fancy} />}
         {level === 1 && <span className="root-badge" title={t`Thẻ gốc`}>👑</span>}
@@ -220,7 +226,8 @@ function IdeaCard({
       {node.sketch && canEdit && !node.locked && !sketching && (
         <span className="sk-resize" title={t`Kéo để đổi cỡ thẻ bản vẽ`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
       )}
-      {hasNodeImage(node) && (
+      {/* Thẻ Game màu mè dùng ảnh thẻ làm ảnh bìa ở đầu thẻ (CardTypeHead). */}
+      {hasNodeImage(node) && !(fancy && node.type === "game") && (
         <div className="card-img-wrap">
           <img className="card-img" src={nodeImageSrc(node, boardId)} alt="" draggable={false} />
           {canEdit && !node.locked && (
@@ -246,7 +253,7 @@ function IdeaCard({
         </div>
       )}
       <div className="desc">{node.desc ? <MdLite text={node.desc} /> : null}</div>
-      {typed && !customType && <CardTypeFacts node={node} fancy={fancy} />}
+      {typed && !customType && <CardTypeFacts node={node} fancy={fancy} autoProgress={progressTotal != null ? { done: progressDone, total: progressTotal } : null} />}
       <div className="meta-row">
         {statusDef && (
           <span className="status-pill" data-badge-kind="status" data-badge-id={statusDef.id} style={{ background: colorVar(statusDef.color), color: contrastInk(statusDef.color) }}>{statusDef.name}</span>

@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import { msg } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { cardTypeById, customCardTypeId } from "../../../../shared/card-types.js";
 import { colorVar } from "../../lib/badges.js";
+import { defaultDoneStatusIds, parseStatusIds } from "../../lib/game-progress.js";
 
 // Phần giao diện của loại thẻ cố định (danh sách ở shared/card-types.js): tên đã
 // dịch, màu, icon, và các mảnh thẻ được vẽ thêm theo loại ở hai kiểu Gọn và Màu
@@ -9,6 +11,7 @@ import { colorVar } from "../../lib/badges.js";
 // biệt giữa các loại nằm ở file này và styles/board/card-types.css.
 
 export const CARD_TYPE_UI = {
+  game: { label: msg`Game`, hint: msg`Tựa game — nơi cả board hướng tới`, color: "#E3A455" },
   chapter: { label: msg`Chương`, hint: msg`Một phần lớn của cốt truyện`, color: "#9B8AF0" },
   map: { label: msg`Map`, hint: msg`Một khu vực chơi được`, color: "#3FB98A" },
   puzzle: { label: msg`Puzzle`, hint: msg`Thử thách giải đố`, color: "#E58A3A" },
@@ -18,6 +21,12 @@ export const CARD_TYPE_UI = {
 };
 
 const CARD_TYPE_FIELD_LABELS = {
+  tagline: msg`Slogan`,
+  genre: msg`Thể loại`,
+  platform: msg`Nền tảng`,
+  release: msg`Phát hành`,
+  progress: msg`Tiến độ (%) — trống là tự tính`,
+  doneStatuses: msg`Trạng thái tính là xong`,
   chapterNo: msg`Số chương`,
   unlock: msg`Điều kiện mở`,
   mapSize: msg`Kích thước`,
@@ -33,6 +42,7 @@ const CARD_TYPE_FIELD_LABELS = {
 };
 
 const ICON_PATHS = {
+  game: <><path d="M6.5 6.5h7a4 4 0 0 1 3.9 4.9l-.7 3.1a1.9 1.9 0 0 1-3.3.8L12 13.5H8l-1.4 1.8a1.9 1.9 0 0 1-3.3-.8l-.7-3.1A4 4 0 0 1 6.5 6.5Z" /><path d="M7 9.2v2.6M5.7 10.5h2.6" /><circle cx="13.2" cy="9.8" r=".8" fill="currentColor" stroke="none" /><circle cx="14.6" cy="11.4" r=".8" fill="currentColor" stroke="none" /></>,
   chapter: <><path d="M10 6C8 4.5 5.5 4.3 3.5 4.8V15c2-.5 4.5-.3 6.5 1 2-1.3 4.5-1.5 6.5-1V4.8C14.5 4.3 12 4.5 10 6Z" /><path d="M10 6v10" /></>,
   map: <><path d="M3.5 5.5 7.5 4l5 2 4-1.5v10l-4 1.5-5-2-4 1.5Z" /><path d="M7.5 4v10M12.5 6v10" /></>,
   puzzle: <path d="M4.5 7.5h2.6a1.9 1.9 0 1 1 3.8 0h2.6v2.6a1.9 1.9 0 1 1 0 3.8v2.6h-9Z" />,
@@ -106,6 +116,36 @@ export function cardTypeColor(type, custom) {
 const field = (node, key) => node.typeFields?.[key];
 const filled = (value) => value !== undefined && value !== null && value !== "";
 
+// Ảnh bìa của thẻ Game (bố cục "tên đè ảnh"): ảnh thẻ do người dùng chọn (thả
+// ảnh vào thẻ, hoặc bấm nút) phủ kín bề ngang thẻ theo tỉ lệ 4:3; tên game và
+// thể loại nằm TRÊN ảnh. Chưa có ảnh thì là ô chờ, tên vẫn ở chỗ cũ.
+function GameCover({ src, onPick, title, genre }) {
+  const { t } = useLingui();
+  const inputRef = useRef(null);
+  return (
+    <div className={"ct-head ct-cover" + (src ? "" : " empty")}>
+      {src ? <img src={src} alt="" draggable={false} /> : (
+        <div className="ct-cover-empty">
+          <CardTypeIcon type="game" size={24} />
+          <span><Trans>Thả ảnh bìa vào đây</Trans></span>
+          {onPick && (
+            <>
+              <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}><Trans>Chọn ảnh bìa</Trans></button>
+              <input
+                ref={inputRef} type="file" accept="image/*" hidden
+                onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onPick(file); }}
+                aria-label={t`Chọn ảnh bìa`}
+              />
+            </>
+          )}
+        </div>
+      )}
+      {filled(genre) && <span className="ct-cover-genre">{genre}</span>}
+      <span className="ct-cover-title">{title}</span>
+    </div>
+  );
+}
+
 // Phần trang trí nằm ngoài luồng chữ (trục cuộn giấy, la bàn, khớp ghép…). Chỉ
 // có ở kiểu Màu mè, không bắt sự kiện chuột.
 export function CardTypeDeco({ node, fancy }) {
@@ -139,9 +179,12 @@ export function CardTypeDeco({ node, fancy }) {
 }
 
 // Dòng đầu thẻ, trên tiêu đề. Gọn: chip loại thẻ. Màu mè: tiêu đề nhỏ theo loại.
-export function CardTypeHead({ node, fancy, custom }) {
+// `coverSrc`: ảnh thẻ (ảnh bìa của thẻ Game), `onPickImage(file)`: chọn ảnh từ
+// máy — chỉ có khi được sửa.
+export function CardTypeHead({ node, fancy, custom, coverSrc, onPickImage }) {
   const { i18n, t } = useLingui();
   if (!fancy) return <div className="ct-head"><TypeChip type={node.type} custom={custom} /></div>;
+  if (node.type === "game") return <GameCover src={coverSrc} onPick={onPickImage} title={node.title} genre={field(node, "genre")} />;
   const label = i18n._(CARD_TYPE_UI[node.type].label);
   switch (node.type) {
     case "chapter": {
@@ -152,11 +195,15 @@ export function CardTypeHead({ node, fancy, custom }) {
     case "puzzle":
       return <div className="ct-head ct-kicker"><CardTypeIcon type={node.type} size={12} />{node.type === "map" ? t`Bản đồ` : label}</div>;
     case "character": {
-      const rarity = field(node, "rarity");
+      // Hồ sơ nhân vật: ảnh chân dung kẹp ghim, nhãn hồ sơ kèm độ hiếm, con dấu vai trò.
+      const rarity = field(node, "rarity"), role = field(node, "role");
       return (
-        <div className="ct-head">
-          <span className="ct-portrait" aria-hidden="true">{(node.title || "?").trim().charAt(0).toUpperCase() || "?"}</span>
-          {filled(rarity) && <span className="ct-rarity" title={t`Độ hiếm`}>{"★".repeat(rarity)}</span>}
+        <div className="ct-head ct-dossier">
+          <span className="ct-photo" aria-hidden="true"><span className="ct-clip" /><span className="ct-pic">{(node.title || "?").trim().charAt(0).toUpperCase() || "?"}</span></span>
+          <span className="ct-dossier-info">
+            <span className="ct-kicker">{t`Hồ sơ`}{filled(rarity) && <span className="ct-rarity" title={t`Độ hiếm`}> · {"★".repeat(rarity)}</span>}</span>
+            {filled(role) && <span className="ct-stamp">{role}</span>}
+          </span>
         </div>
       );
     }
@@ -174,11 +221,21 @@ export function CardTypeLead({ node, fancy }) {
 }
 
 // Thông tin riêng của loại, dưới phần mô tả.
-export function CardTypeFacts({ node, fancy }) {
+// Tiến độ thẻ Game: số gõ tay nếu có, không thì tự tính từ `auto` ({ done, total }).
+function gameProgressOf(node, auto) {
+  const manual = node.typeFields?.progress;
+  if (filled(manual)) return { pct: manual, auto: false };
+  if (!auto || auto.total === 0) return null;
+  return { pct: Math.round((auto.done / auto.total) * 100), auto: true, done: auto.done, total: auto.total };
+}
+
+export function CardTypeFacts({ node, fancy, autoProgress }) {
   const { t } = useLingui();
   const f = (key) => field(node, key);
   if (!fancy) {
+    const progress = node.type === "game" ? gameProgressOf(node, autoProgress) : null;
     const facts = {
+      game: [f("genre"), f("platform"), f("release"), progress ? `${progress.pct}%` : null],
       chapter: [f("unlock")],
       map: [f("mapSize"), f("mapArea")],
       puzzle: [filled(f("difficulty")) ? t`Độ khó ${f("difficulty")}/5` : null],
@@ -190,6 +247,33 @@ export function CardTypeFacts({ node, fancy }) {
     return <div className="ct-facts">{facts.map((fact, i) => <span key={i}>{fact}</span>)}</div>;
   }
   switch (node.type) {
+    case "game": {
+      // Tên và thể loại đã nằm trên ảnh bìa (GameCover); ở đây là phần còn lại.
+      const progress = gameProgressOf(node, autoProgress);
+      const hasRelease = filled(f("release")), hasPlatform = filled(f("platform"));
+      if (!filled(f("tagline")) && !progress && !hasRelease && !hasPlatform) return null;
+      return (
+        <div className="ct-facts">
+          {filled(f("tagline")) && <p className="ct-tagline">{f("tagline")}</p>}
+          {(hasPlatform || hasRelease) && (
+            <div className="ct-game-row">
+              <span>{hasPlatform ? f("platform") : null}</span>
+              <span>{hasRelease ? <><Trans>Phát hành</Trans> <b>{f("release")}</b></> : null}</span>
+            </div>
+          )}
+          {progress && (
+            <div
+              className="ct-game-row"
+              title={progress.auto ? t`Tự tính: số thẻ đã xong / tổng số thẻ nối với thẻ Game (không tính Ghi chú và thẻ chưa có trạng thái)` : t`Số gõ tay; để trống ô Tiến độ thì tự tính`}
+            >
+              <span><Trans>Tiến độ</Trans> <b>{progress.pct}%</b></span>
+              {progress.auto && <span><Trans>{progress.done}/{progress.total} thẻ xong</Trans></span>}
+            </div>
+          )}
+          {progress && <div className="ct-meter"><i style={{ width: `${progress.pct}%` }} /></div>}
+        </div>
+      );
+    }
     case "chapter":
       return filled(f("unlock")) ? <div className="ct-facts ct-unlock">{f("unlock")}</div> : null;
     case "map":
@@ -217,15 +301,15 @@ export function CardTypeFacts({ node, fancy }) {
         </div>
       );
     case "character": {
-      const stats = [["HP", "statHp", "#74C79B"], ["ATK", "statAtk", "#FF8A7A"], ["SPD", "statSpd", "#86B8E8"]].filter(([, key]) => filled(f(key)));
-      if (!filled(f("role")) && !stats.length) return null;
+      // Vai trò đã nằm ở con dấu trên đầu hồ sơ; ở đây chỉ còn chỉ số.
+      const stats = [["HP", "statHp"], ["ATK", "statAtk"], ["SPD", "statSpd"]].filter(([, key]) => filled(f(key)));
+      if (!stats.length) return null;
       return (
         <div className="ct-facts">
-          {filled(f("role")) && <span className="ct-role">{f("role")}</span>}
-          {stats.map(([label, key, color]) => (
+          {stats.map(([label, key]) => (
             <div key={key} className="ct-stat">
               <span>{label}</span>
-              <span className="ct-bar"><i style={{ width: `${f(key)}%`, background: color }} /></span>
+              <span className="ct-bar"><i style={{ width: `${f(key)}%` }} /></span>
               <span>{f(key)}</span>
             </div>
           ))}
@@ -250,16 +334,42 @@ export function CardTypeFacts({ node, fancy }) {
   }
 }
 
+// Chọn trạng thái nào tính là "xong" khi thẻ Game tự tính tiến độ. Chưa chọn
+// gì thì các trạng thái đoán theo tên (Done, Approved…) hiện là đang bật.
+function DoneStatusPicker({ label, value, statuses, onChange }) {
+  const picked = parseStatusIds(value);
+  const active = new Set(picked.length ? picked : defaultDoneStatusIds(statuses));
+  const toggle = (id) => {
+    const next = new Set(active);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    onChange([...next].join(","));
+  };
+  return (
+    <div className="ct-done-picker">
+      <span>{label}</span>
+      <div>
+        {statuses.map((s) => (
+          <button key={s.id} type="button" className={"qe-opt" + (active.has(s.id) ? " on" : "")} onClick={() => toggle(s.id)}>
+            <span className="dot" style={{ background: colorVar(s.color) }} />{s.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Các ô trường riêng của loại cố định trong ô sửa thẻ (chỉ board Game Design).
 // Chọn loại nằm trên thanh sửa nhanh (QuickEditBar.jsx); loại tự tạo không có
 // trường riêng.
-export function CardTypeFieldInputs({ type, typeFields, setTypeFields, onKeyDown }) {
+export function CardTypeFieldInputs({ type, typeFields, setTypeFields, onKeyDown, statuses }) {
   const { i18n } = useLingui();
   const def = cardTypeById(type);
   if (!def || def.fields.length === 0) return null;
   return (
     <div className="ct-edit-fields">
-      {def.fields.map((spec) => (
+      {def.fields.map((spec) => spec.key === "doneStatuses" ? (
+        <DoneStatusPicker key={spec.key} label={i18n._(CARD_TYPE_FIELD_LABELS[spec.key])} value={typeFields.doneStatuses} statuses={statuses ?? []} onChange={(v) => setTypeFields({ ...typeFields, doneStatuses: v })} />
+      ) : (
         <label key={spec.key}>
           <span>{i18n._(CARD_TYPE_FIELD_LABELS[spec.key])}</span>
           <input

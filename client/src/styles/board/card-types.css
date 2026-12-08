@@ -23,6 +23,10 @@
 .edit-form .ct-edit-fields { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 5px; }
 .edit-form .ct-edit-fields label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .edit-form .ct-edit-fields label span { font-size: 9.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit-form .ct-done-picker { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
+.edit-form .ct-done-picker > span { font-size: 9.5px; color: var(--ink-dim); }
+.edit-form .ct-done-picker > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.edit-form .ct-done-picker .qe-opt { padding: 2px 8px; font-size: 10.5px; }
 .edit-form .ct-edit-fields input {
   width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 3px 5px; font-size: 11px;
 }
@@ -123,42 +127,42 @@
 .ct-puzzle .ct-diff .ct-icon path { fill: currentColor; }
 .ct-puzzle .ct-diff .ct-piece.off { opacity: 0.28; }
 
-/* 4. Nhân vật: thẻ bài */
+/* 4. Nhân vật: hồ sơ nhân vật — bìa giấy kraft có tai hồ sơ, ảnh chân dung
+   kẹp ghim, con dấu vai trò, chỉ số kiểu vạch đếm. Cùng họ giấy với Chương/Map. */
 .idea-card.ct-fancy.ct-character {
-  color: #E6EEFF; border: 3px solid transparent; border-radius: 14px; padding: 10px 12px;
-  background:
-    linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.08) 45%, transparent 60%) padding-box,
-    radial-gradient(120% 70% at 50% 0%, #3C6FCF 0%, #1D3570 55%, #121F45 100%) padding-box,
-    linear-gradient(135deg, #F7DE8C, #B8892E 30%, #FCEBAF 55%, #9A6E1E 80%, #E9C56A) border-box;
-  --card-shadow: 0 10px 26px rgba(0,0,0,0.55);
+  color: #2E2412; border: none; border-radius: 3px 10px 3px 3px; padding: 14px 14px 10px;
+  background: linear-gradient(170deg, #D9BE86, #C7A66A);
+  --card-shadow: inset 0 0 22px rgba(90,60,20,0.25), 0 8px 20px rgba(0,0,0,0.45);
 }
-.ct-character.ct-fancy .ct-head { position: relative; justify-content: center; margin-bottom: 8px; }
-.ct-character .ct-portrait {
-  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
-  font: 700 21px Georgia, "Times New Roman", serif; color: #1D3570;
-  background: radial-gradient(circle at 35% 30%, #FFFFFF, #BFD4FF 60%, #7FA2E8);
-  box-shadow: 0 0 0 3px #E9C56A, 0 0 0 5px #1D3570, 0 4px 10px rgba(0,0,0,0.5);
+.idea-card.ct-fancy.ct-character::before {
+  content: ""; position: absolute; right: 18px; top: -9px; width: 64px; height: 12px; border-radius: 5px 5px 0 0; background: #CDB079;
 }
-.ct-character .ct-rarity { position: absolute; left: 0; top: 0; color: #F7DE8C; font-size: 11px; letter-spacing: 1px; }
-.idea-card.ct-fancy.ct-character .title {
-  text-align: center; font: 700 14px/1.2 Georgia, "Times New Roman", serif; color: #2A1C05; padding: 4px 14px;
-  background: linear-gradient(180deg, #FCEBAF, #D9A945);
-  clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%);
+.ct-character.ct-fancy .ct-dossier { align-items: flex-start; gap: 11px; margin-bottom: 4px; }
+.ct-character .ct-photo {
+  position: relative; flex: none; width: 54px; height: 64px; padding: 4px 4px 11px;
+  background: #F6F1E4; transform: rotate(-4deg); box-shadow: 0 3px 6px rgba(0,0,0,0.3);
 }
-.ct-character.ct-fancy .card-top { align-items: center; }
-.ct-character.ct-fancy .desc { text-align: center; color: #C9D6F5; margin-top: 6px; }
-.ct-character .ct-role {
-  display: table; margin: 6px auto 4px; padding: 1px 9px; border-radius: 999px;
-  font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
-  color: #BFD4FF; border: 1px solid rgba(191,212,255,0.4);
+.ct-character .ct-pic {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  font: 700 22px Georgia, "Times New Roman", serif; color: #F6F1E4; background: linear-gradient(160deg, #6E8FB3, #3F5E82);
 }
+.ct-character .ct-clip { position: absolute; left: 20px; top: -9px; width: 9px; height: 24px; border: 2px solid #8B8F96; border-radius: 6px; }
+.ct-character .ct-dossier-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 4px; min-width: 0; }
+.ct-character.ct-fancy .ct-kicker { color: #7A5A26; margin: 0; }
+.ct-character .ct-stamp {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #2F6DB5; border: 2px solid #2F6DB5; border-radius: 3px; padding: 0 5px; transform: rotate(-5deg);
+}
+.idea-card.ct-fancy.ct-character .title { font: 700 17px/1.15 Georgia, "Times New Roman", serif; color: #2E2412; }
+.ct-character.ct-fancy .desc { color: #4A3A1C; }
 .ct-character .ct-stat {
-  display: grid; grid-template-columns: 28px 1fr 24px; align-items: center; gap: 6px; margin-top: 3px;
-  font: 10px "IBM Plex Mono", monospace; color: #BFD4FF;
+  display: grid; grid-template-columns: 28px 1fr 22px; align-items: center; gap: 6px; margin-top: 3px;
+  font: 10px "IBM Plex Mono", monospace; color: #4A3A1C;
 }
-.ct-character .ct-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
-.ct-character .ct-bar i { display: block; height: 100%; border-radius: 3px; }
-.ct-character.ct-fancy .meta-row { border-top: 1px solid rgba(191,212,255,0.18); padding-top: 6px; }
+.ct-character .ct-bar { height: 5px; background: repeating-linear-gradient(90deg, rgba(60,40,10,0.25) 0 6px, transparent 6px 8px); }
+.ct-character .ct-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #5A3F16 0 6px, transparent 6px 8px); }
+.ct-character.ct-fancy .meta-row { border-top: 1px dashed rgba(90,60,30,0.35); padding-top: 6px; }
 
 /* 5. Boss: thẻ nguy hiểm */
 .idea-card.ct-fancy.ct-boss {
@@ -218,20 +222,19 @@
 .canvas.ct-lod .idea-card.ct-fancy.ct-chapter { background: #E8D5A6; }
 .canvas.ct-lod .idea-card.ct-fancy.ct-map { background: #D9D0A6; }
 .canvas.ct-lod .idea-card.ct-fancy.ct-puzzle { background: #EA9B4D; }
-.canvas.ct-lod .idea-card.ct-fancy.ct-character { background: linear-gradient(#1D3570, #1D3570) padding-box, linear-gradient(#D9A945, #D9A945) border-box; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-character { background: #D0B279; }
 .canvas.ct-lod .idea-card.ct-fancy.ct-boss { background: #2C0908; }
 .canvas.ct-lod .idea-card.ct-fancy.ct-note { background: #F6E683; }
 .canvas.ct-lod .ct-fancy .ct-roll,
 .canvas.ct-lod .ct-fancy .ct-seal,
-.canvas.ct-lod .ct-fancy .ct-portrait,
+.canvas.ct-lod .ct-fancy .ct-photo,
 .canvas.ct-lod .ct-fancy .ct-knob,
 .canvas.ct-lod .ct-fancy .ct-skull,
 .canvas.ct-lod .ct-fancy .ct-hp i { box-shadow: none; }
 .canvas.ct-lod .ct-fancy .ct-seal { background: #9B1C14; }
-.canvas.ct-lod .ct-fancy .ct-portrait { background: #BFD4FF; }
+.canvas.ct-lod .ct-fancy .ct-pic { background: #557699; }
 .canvas.ct-lod .ct-fancy .ct-roll { background: #8A5A2B; }
 .canvas.ct-lod .ct-fancy .ct-hp i { background: #D93A2B; }
-.canvas.ct-lod .idea-card.ct-fancy.ct-character .title { background: #E9C56A; }
 .canvas.ct-lod .idea-card.ct-fancy.ct-boss .title { text-shadow: none; }
 .canvas.ct-lod .ct-fancy .desc,
 .canvas.ct-lod .ct-fancy .ct-compass,
@@ -239,7 +242,7 @@
 .canvas.ct-lod .ct-fancy .ct-map-row,
 .canvas.ct-lod .ct-fancy .ct-unlock,
 .canvas.ct-lod .ct-fancy .ct-diff,
-.canvas.ct-lod .ct-fancy .ct-role,
+.canvas.ct-lod .ct-fancy .ct-stamp,
 .canvas.ct-lod .ct-fancy .ct-stat,
 .canvas.ct-lod .ct-fancy .ct-hp-label,
 .canvas.ct-lod .ct-fancy .ct-rarity,
@@ -263,3 +266,63 @@
 }
 .ct-icon-pick:hover { border-color: var(--ink-dim); }
 .ct-icon-pick.on { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+
+/* 0. Game: tựa game, thẻ cả board hướng tới. Bố cục "tên đè ảnh": ảnh bìa 4:3
+   (ảnh thẻ do người dùng chọn), tên game và thể loại nằm trên ảnh, phần dưới
+   theo màu của CHÍNH app (nền thẻ, chữ, accent) như thẻ gốc bậc 1 — đúng ở cả
+   theme sáng lẫn tối và là thẻ nổi nhất bảng. */
+.idea-card.ct-fancy.ct-game {
+  width: 280px; padding: 0 0 11px; overflow: hidden; border-radius: 12px;
+  color: var(--ink); background: var(--surface-2);
+  border: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  --card-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 28px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* Tên đã ở trên ảnh: hàng tiêu đề của thẻ chỉ còn các nút, nổi ở góc ảnh. */
+.idea-card.ct-fancy.ct-game > .card-top { position: absolute; top: 6px; right: 8px; z-index: 2; }
+.idea-card.ct-fancy.ct-game > .card-top .title { display: none; }
+.ct-game.ct-fancy > .card-top .icon-btn { color: #FFF8EC; opacity: 0.85; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.ct-game.ct-fancy > .ct-cover.empty ~ .card-top .icon-btn { color: var(--ink-dim); text-shadow: none; }
+/* Ảnh bìa tràn sát mép; phần chữ bên dưới thụt vào như lề thẻ thường. */
+.ct-game.ct-fancy > .desc, .ct-game.ct-fancy > .ct-facts, .ct-game.ct-fancy > .meta-row { margin-left: 14px; margin-right: 14px; }
+.ct-game .ct-cover { position: relative; display: block; aspect-ratio: 4 / 3; margin: 0 0 10px; overflow: hidden; background: var(--surface); }
+.ct-game .ct-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ct-game .ct-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 45%, rgba(10,10,8,0.75)); }
+.ct-game .ct-cover-title {
+  position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 1; overflow-wrap: break-word;
+  font: 30px/1.02 "Anton", Impact, sans-serif; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #FFF8EC; text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+.ct-game .ct-cover-genre {
+  position: absolute; left: 12px; top: 10px; z-index: 1; max-width: calc(100% - 90px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  color: #FFD9A0; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,217,160,0.45);
+}
+/* Chưa có ảnh: ô chờ theo màu app; tên vẫn ở mép dưới nhưng dùng màu chữ của theme. */
+.ct-game .ct-cover.empty {
+  background:
+    radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.4px) 0 0 / 14px 14px,
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--surface));
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ct-game .ct-cover.empty::after { content: none; }
+.ct-game .ct-cover.empty .ct-cover-title { color: var(--ink); text-shadow: none; }
+.ct-game .ct-cover.empty .ct-cover-genre { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.ct-game .ct-cover-empty {
+  position: absolute; inset: 0 0 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  color: var(--ink-dim); font-size: 11.5px;
+}
+.ct-game .ct-cover-empty .ct-icon { color: var(--accent); }
+.ct-game .ct-cover-empty button {
+  margin-top: 2px; padding: 3px 10px; border-radius: 999px; cursor: pointer; font-size: 11px;
+  color: var(--accent-ink); background: var(--accent); border: 0;
+}
+.ct-game .ct-tagline { margin: 0; font-size: 12px; font-style: italic; color: var(--ink-dim); }
+.ct-game .ct-game-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font: 10.5px "IBM Plex Mono", monospace; color: var(--ink-dim); }
+.ct-game .ct-game-row b { color: var(--ink); font-weight: 600; }
+.ct-game .ct-meter { height: 5px; margin-top: 5px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 16%, transparent); overflow: hidden; }
+.ct-game .ct-meter i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.ct-game.ct-fancy .meta-row { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 10px; }
+.canvas.ct-lod .ct-fancy .ct-tagline,
+.canvas.ct-lod .ct-fancy .ct-cover-genre,
+.canvas.ct-lod .ct-fancy .ct-game-row { visibility: hidden; }
+.canvas.ct-lod .ct-game .ct-cover::after { content: none; }
