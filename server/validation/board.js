@@ -18,6 +18,7 @@
 
 import { isImageFileId } from "../../shared/board-files.js";
 import { BRIDGE_OVER_PER_EDGE, isBridgeEntry } from "../../shared/edge-bridges.js";
+import { isBoardKind } from "../../shared/board-kinds.js";
 import { GAME_DESIGN_DETAIL_LIMITS, GAME_DESIGN_TECHNICAL_NOTES_LIMIT, RELATION_IDS } from "../../shared/game-design-limits.js";
 import { BOARD_LIST_FIELDS as LIST_FIELDS, BOARD_COUNTER_FIELDS as COUNTER_FIELDS } from "../board-fields.js";
 import {
@@ -51,7 +52,6 @@ export const BOARD_LIMITS = {
   bridgeOverPerEdge: BRIDGE_OVER_PER_EDGE
 };
 
-const BOARD_KINDS = new Set(["idea", "game-design"]);
 
 // Số "dùng được": phải là number thật, không NaN, không Infinity. Chuỗi số cũng
 // bị loại — client luôn gửi number, nên chuỗi ở đây là dấu hiệu dữ liệu đã méo
@@ -70,7 +70,7 @@ function checkGeometry(item, where) {
 // Trả về null nếu payload dùng được, hoặc một câu mô tả chỗ hỏng.
 export function validateBoardPayload(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "payload không phải object";
-  if (body.kind !== undefined && !BOARD_KINDS.has(body.kind)) return "kind không hợp lệ";
+  if (body.kind !== undefined && !isBoardKind(body.kind)) return "kind không hợp lệ";
   const briefInvalid = validateGameDesignBrief(body.gameDesignBrief);
   if (briefInvalid) return briefInvalid;
   if (body.gameDesignFlow !== undefined && body.gameDesignFlow !== null && body.kind !== "game-design") {

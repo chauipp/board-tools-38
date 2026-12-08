@@ -56,7 +56,7 @@ msgstr "← Danh sách board"
 msgid "← Trang chủ"
 msgstr "← Trang chủ"
 
-#: src/pages/BoardList.jsx:95
+#: src/pages/BoardList.jsx:114
 msgid "+ Board mới"
 msgstr "+ Board mới"
 
@@ -249,11 +249,11 @@ msgid "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). 
 msgstr "Bạn đã dùng hết phần dung lượng PDF của mình ({0} / {1}). Xoá vài thẻ PDF bạn đã tải lên rồi thử lại — dung lượng được trả lại sau khoảng một ngày."
 
 #: src/components/LoadError.jsx:7
-#: src/pages/BoardList.jsx:114
+#: src/pages/BoardList.jsx:141
 msgid "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại."
 msgstr "Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại."
 
-#: src/pages/BoardList.jsx:83
+#: src/pages/BoardList.jsx:102
 #: src/pages/Home.jsx:41
 msgid "Bản đồ ý tưởng"
 msgstr "Bản đồ ý tưởng"
@@ -293,14 +293,26 @@ msgid "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một l�
 msgstr "Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại."
 
 #: src/components/LoadError.jsx:11
-#: src/pages/BoardList.jsx:115
+#: src/pages/BoardList.jsx:142
 msgid "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại."
 msgstr "Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại."
+
+#: src/pages/BoardList.jsx:127
+msgid "Bảng dành cho thiết kế game."
+msgstr "Bảng dành cho thiết kế game."
 
 #: src/components/board/BoardHudBottom.jsx:24
 #: src/components/board/BoardHudBottom.jsx:111
 msgid "Bảng màu"
 msgstr "Bảng màu"
+
+#: src/pages/BoardList.jsx:32
+msgid "Bảng thường"
+msgstr "Bảng thường"
+
+#: src/pages/BoardList.jsx:124
+msgid "Bảng tư duy trực quan: thẻ, khung và dây nối."
+msgstr "Bảng tư duy trực quan: thẻ, khung và dây nối."
 
 #: src/components/ToolOptions.jsx:230
 msgid "Bề rộng cục tẩy"
@@ -355,7 +367,7 @@ msgstr "Bỏ ghim màn hình"
 msgid "Bộ màu"
 msgstr "Bộ màu"
 
-#: src/pages/BoardList.jsx:85
+#: src/pages/BoardList.jsx:104
 msgid "Board của bạn"
 msgstr "Board của bạn"
 
@@ -363,8 +375,8 @@ msgstr "Board của bạn"
 msgid "Board health"
 msgstr "Board health"
 
-#: src/pages/BoardList.jsx:50
-#: src/pages/BoardList.jsx:55
+#: src/pages/BoardList.jsx:56
+#: src/pages/BoardList.jsx:61
 msgid "Board mới"
 msgstr "Board mới"
 
@@ -526,7 +538,7 @@ msgstr "Chỉ viền"
 
 #: src/components/InviteModal.jsx:101
 #: src/components/InviteModal.jsx:127
-#: src/pages/BoardList.jsx:27
+#: src/pages/BoardList.jsx:29
 msgid "Chỉ xem"
 msgstr "Chỉ xem"
 
@@ -550,6 +562,10 @@ msgstr "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công 
 msgid "Chọn dây vượt lên ở giao điểm này"
 msgstr "Chọn dây vượt lên ở giao điểm này"
 
+#: src/pages/BoardList.jsx:121
+msgid "Chọn loại board."
+msgstr "Chọn loại board."
+
 #: src/components/TreePanel.jsx:96
 msgid "Chọn thêm hướng để tách cây ra nhiều phía"
 msgstr "Chọn thêm hướng để tách cây ra nhiều phía"
@@ -566,7 +582,7 @@ msgstr "Chữ nhật"
 msgid "Chữ nhỏ"
 msgstr "Chữ nhỏ"
 
-#: src/pages/BoardList.jsx:25
+#: src/pages/BoardList.jsx:27
 msgid "Chủ sở hữu"
 msgstr "Chủ sở hữu"
 
@@ -578,7 +594,7 @@ msgstr "Chữ vừa"
 msgid "Chưa có A/B test ở trạng thái Running."
 msgstr "Chưa có A/B test ở trạng thái Running."
 
-#: src/pages/BoardList.jsx:125
+#: src/pages/BoardList.jsx:153
 msgid "Chưa có board nào — bấm \"+ Board mới\" để bắt đầu."
 msgstr "Chưa có board nào — bấm \"+ Board mới\" để bắt đầu."
 
@@ -686,6 +702,12 @@ msgstr "Chuột — chọn và di chuyển (V)"
 msgid "Chuột trái kéo để bôi đen chọn thẻ, chuột phải kéo để lia sa bàn, cuộn để lia, giữ Ctrl/⌘ + cuộn để phóng to."
 msgstr "Chuột trái kéo để bôi đen chọn thẻ, chuột phải kéo để lia sa bàn, cuộn để lia, giữ Ctrl/⌘ + cuộn để phóng to."
 
+#. placeholder {0}: board.name
+#. placeholder {1}: KIND_LABEL[next]
+#: src/pages/BoardList.jsx:72
+msgid "Chuyển \"{0}\" thành {1}? Nội dung board giữ nguyên."
+msgstr "Chuyển \"{0}\" thành {1}? Nội dung board giữ nguyên."
+
 #: src/components/LocaleToggle.jsx:13
 msgid "Chuyển sang tiếng Anh"
 msgstr "Chuyển sang tiếng Anh"
@@ -693,6 +715,16 @@ msgstr "Chuyển sang tiếng Anh"
 #: src/components/LocaleToggle.jsx:13
 msgid "Chuyển sang tiếng Việt"
 msgstr "Chuyển sang tiếng Việt"
+
+#: src/pages/BoardList.jsx:187
+#: src/pages/BoardList.jsx:188
+msgid "Chuyển thành Bảng thường"
+msgstr "Chuyển thành Bảng thường"
+
+#: src/pages/BoardList.jsx:187
+#: src/pages/BoardList.jsx:188
+msgid "Chuyển thành Game Design"
+msgstr "Chuyển thành Game Design"
 
 #: src/components/board/BoardTopBar.jsx:248
 msgid "Cổ điển"
@@ -702,7 +734,7 @@ msgstr "Cổ điển"
 msgid "Có hướng"
 msgstr "Có hướng"
 
-#: src/pages/BoardList.jsx:109
+#: src/pages/BoardList.jsx:136
 msgid "Có lỗi xảy ra, thử tải lại trang."
 msgstr "Có lỗi xảy ra, thử tải lại trang."
 
@@ -712,7 +744,7 @@ msgstr "Có rủi ro"
 
 #: src/components/InviteModal.jsx:100
 #: src/components/InviteModal.jsx:126
-#: src/pages/BoardList.jsx:26
+#: src/pages/BoardList.jsx:28
 msgid "Có thể sửa"
 msgstr "Có thể sửa"
 
@@ -834,8 +866,8 @@ msgstr "Đang áp dụng"
 msgid "Đang bị chặn"
 msgstr "Đang bị chặn"
 
-#: src/components/LoginGate.jsx:124
-#: src/components/LoginGate.jsx:162
+#: src/components/LoginGate.jsx:128
+#: src/components/LoginGate.jsx:168
 msgid "Đang đăng nhập…"
 msgstr "Đang đăng nhập…"
 
@@ -856,15 +888,15 @@ msgstr "Đang lưu giao diện…"
 msgid "Đang lưu…"
 msgstr "Đang lưu…"
 
-#: src/components/LoginGate.jsx:162
+#: src/components/LoginGate.jsx:168
 msgid "Đăng nhập"
 msgstr "Đăng nhập"
 
-#: src/components/LoginGate.jsx:116
+#: src/components/LoginGate.jsx:120
 msgid "Đăng nhập để tiếp tục."
 msgstr "Đăng nhập để tiếp tục."
 
-#: src/components/LoginGate.jsx:186
+#: src/components/LoginGate.jsx:192
 msgid "Đăng nhập thất bại, thử lại."
 msgstr "Đăng nhập thất bại, thử lại."
 
@@ -873,7 +905,7 @@ msgid "Đang tải snapshots…"
 msgstr "Đang tải snapshots…"
 
 #: src/components/InviteModal.jsx:108
-#: src/pages/BoardList.jsx:122
+#: src/pages/BoardList.jsx:150
 #: src/pages/Calculator.jsx:131
 #: src/pages/IdeaMap.jsx:316
 msgid "Đang tải…"
@@ -1011,7 +1043,7 @@ msgstr "Documents"
 msgid "Đối đầu thử"
 msgstr "Đối đầu thử"
 
-#: src/pages/BoardList.jsx:90
+#: src/pages/BoardList.jsx:109
 #: src/pages/Calculator.jsx:175
 #: src/pages/Home.jsx:26
 msgid "Đổi giao diện sáng/tối"
@@ -1064,7 +1096,7 @@ msgstr "Đóng Game flow"
 msgid "Đóng hộp mời thành viên"
 msgstr "Đóng hộp mời thành viên"
 
-#: src/pages/BoardList.jsx:101
+#: src/pages/BoardList.jsx:120
 msgid "Đóng hộp tạo board"
 msgstr "Đóng hộp tạo board"
 
@@ -1100,7 +1132,7 @@ msgstr "Đóng Snapshots"
 msgid "Đóng so sánh playtest"
 msgstr "Đóng so sánh playtest"
 
-#: src/pages/BoardList.jsx:119
+#: src/pages/BoardList.jsx:147
 msgid "Đóng thông báo lỗi"
 msgstr "Đóng thông báo lỗi"
 
@@ -1228,6 +1260,10 @@ msgstr "Game brief"
 #: src/components/game-design/GameDesignBriefPanel.jsx:23
 msgid "Game context"
 msgstr "Game context"
+
+#: src/pages/BoardList.jsx:33
+msgid "Game Design"
+msgstr "Game Design"
 
 #: src/components/game-design/GameDesignInsightsPanel.jsx:36
 msgid "Game design insights"
@@ -1380,7 +1416,7 @@ msgstr "Hình thang"
 msgid "Hình thoi"
 msgstr "Hình thoi"
 
-#: src/components/LoginGate.jsx:127
+#: src/components/LoginGate.jsx:131
 msgid "hoặc"
 msgstr "hoặc"
 
@@ -1588,6 +1624,10 @@ msgstr "Không có milestone downstream."
 msgid "Không có prerequisite trực tiếp hoặc gián tiếp."
 msgstr "Không có prerequisite trực tiếp hoặc gián tiếp."
 
+#: src/pages/BoardList.jsx:144
+msgid "Không đổi được loại board. Thử lại sau."
+msgstr "Không đổi được loại board. Thử lại sau."
+
 #: src/components/InviteModal.jsx:60
 msgid "Không đổi được vai trò thành viên."
 msgstr "Không đổi được vai trò thành viên."
@@ -1638,7 +1678,7 @@ msgstr "Không nhãn"
 msgid "Không sao chép được — dùng Xuất Markdown"
 msgstr "Không sao chép được — dùng Xuất Markdown"
 
-#: src/components/LoginGate.jsx:121
+#: src/components/LoginGate.jsx:125
 msgid "Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu."
 msgstr "Không tải được đăng nhập Google. Bạn vẫn có thể đăng nhập bằng tên đăng nhập và mật khẩu."
 
@@ -1654,7 +1694,7 @@ msgstr "Không tải được danh sách thành viên. Đóng rồi mở lại �
 msgid "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (npm run dev trong thư mục server) và biến MONGODB_URI đã đúng chưa."
 msgstr "Không tải được dữ liệu. Kiểm tra server đã chạy chưa (npm run dev trong thư mục server) và biến MONGODB_URI đã đúng chưa."
 
-#: src/pages/BoardList.jsx:117
+#: src/pages/BoardList.jsx:145
 msgid "Không tạo được board. Thử lại sau."
 msgstr "Không tạo được board. Thử lại sau."
 
@@ -1678,7 +1718,7 @@ msgstr "Không thể tải PDF lên."
 msgid "Không trạng thái"
 msgstr "Không trạng thái"
 
-#: src/pages/BoardList.jsx:116
+#: src/pages/BoardList.jsx:143
 msgid "Không xoá được board. Thử lại sau."
 msgstr "Không xoá được board. Thử lại sau."
 
@@ -1757,6 +1797,10 @@ msgstr "Linear"
 msgid "Live tuning & rollout"
 msgstr "Live tuning & rollout"
 
+#: src/pages/BoardList.jsx:122
+msgid "Loại board"
+msgstr "Loại board"
+
 #: src/components/game-design/DevHandoffPanel.jsx:60
 #: src/components/game-design/sections/CardActionSections.jsx:29
 msgid "Loại card"
@@ -1827,7 +1871,7 @@ msgstr "Lý do"
 msgid "Mặc định"
 msgstr "Mặc định"
 
-#: src/components/LoginGate.jsx:149
+#: src/components/LoginGate.jsx:164
 msgid "Mật khẩu"
 msgstr "Mật khẩu"
 
@@ -2443,7 +2487,7 @@ msgstr "Sa bàn thiết kế"
 msgid "Sạch"
 msgstr "Sạch"
 
-#: src/components/LoginGate.jsx:176
+#: src/components/LoginGate.jsx:182
 msgid "Sai tên đăng nhập hoặc mật khẩu."
 msgstr "Sai tên đăng nhập hoặc mật khẩu."
 
@@ -2528,7 +2572,7 @@ msgstr "Sunset"
 msgid "Tải JSON"
 msgstr "Tải JSON"
 
-#: src/components/LoginGate.jsx:168
+#: src/components/LoginGate.jsx:174
 msgid "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgstr "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 
@@ -2536,7 +2580,7 @@ msgstr "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgid "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 msgstr "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 
-#: src/components/LoginGate.jsx:170
+#: src/components/LoginGate.jsx:176
 msgid "Tài khoản này chưa được cấp quyền truy cập."
 msgstr "Tài khoản này chưa được cấp quyền truy cập."
 
@@ -2556,22 +2600,18 @@ msgstr "Tạo"
 msgid "Tạo bảng tăng trưởng theo level, wave hoặc mốc economy. Curve được lưu cùng Balance sheet."
 msgstr "Tạo bảng tăng trưởng theo level, wave hoặc mốc economy. Curve được lưu cùng Balance sheet."
 
-#: src/pages/BoardList.jsx:103
+#: src/pages/BoardList.jsx:130
 msgid "Tạo board"
 msgstr "Tạo board"
 
-#: src/pages/BoardList.jsx:99
-#: src/pages/BoardList.jsx:101
+#: src/pages/BoardList.jsx:118
+#: src/pages/BoardList.jsx:120
 msgid "Tạo board mới"
 msgstr "Tạo board mới"
 
 #: src/components/game-design/sections/CardActionSections.jsx:27
 msgid "Tạo card liên quan"
 msgstr "Tạo card liên quan"
-
-#: src/pages/BoardList.jsx:102
-msgid "Tạo một bảng tư duy trực quan."
-msgstr "Tạo một bảng tư duy trực quan."
 
 #: src/components/game-design/BoardSnapshotsPanel.jsx:52
 msgid "Tạo snapshot"
@@ -2619,7 +2659,7 @@ msgstr "Template nhanh"
 msgid "Tên badge"
 msgstr "Tên badge"
 
-#: src/pages/BoardList.jsx:50
+#: src/pages/BoardList.jsx:56
 msgid "Tên board mới"
 msgstr "Tên board mới"
 
@@ -2636,7 +2676,7 @@ msgstr "Tên chỉ số"
 msgid "Tên curve"
 msgstr "Tên curve"
 
-#: src/components/LoginGate.jsx:133
+#: src/components/LoginGate.jsx:149
 msgid "Tên đăng nhập"
 msgstr "Tên đăng nhập"
 
@@ -2818,7 +2858,7 @@ msgstr "Thu nhỏ"
 msgid "Thu phóng"
 msgstr "Thu phóng"
 
-#: src/components/LoginGate.jsx:181
+#: src/components/LoginGate.jsx:187
 msgid "Thử sai quá nhiều lần, đợi vài phút rồi thử lại."
 msgstr "Thử sai quá nhiều lần, đợi vài phút rồi thử lại."
 
@@ -3133,12 +3173,12 @@ msgstr "Xoá ảnh"
 msgid "Xoá badge"
 msgstr "Xoá badge"
 
-#: src/pages/BoardList.jsx:159
+#: src/pages/BoardList.jsx:199
 msgid "Xoá board"
 msgstr "Xoá board"
 
 #. placeholder {0}: board.name
-#: src/pages/BoardList.jsx:66
+#: src/pages/BoardList.jsx:85
 msgid "Xoá board \"{0}\"? Thao tác này không hoàn tác được."
 msgstr "Xoá board \"{0}\"? Thao tác này không hoàn tác được."
 

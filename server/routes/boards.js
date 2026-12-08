@@ -4,6 +4,7 @@ import { getBoardRole, hasAllBoardsAccess } from "../auth.js";
 import { rateLimit } from "../rate-limit.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
+import { DEFAULT_BOARD_KIND, isBoardKind } from "../../shared/board-kinds.js";
 import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, gameDesignTemplate, nextStatusIdFor } from "../board-templates.js";
 import { resolveGameDesignFields, validateBoardPayload, withNormalizedFlow } from "../board-payload.js";
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
@@ -63,7 +64,7 @@ router.post("/", createBoardLimiter, asyncRoute(async (req, res) => {
   // Tên phải là chuỗi (trước đây `name: 1` làm .trim() ném lỗi thành 500) và có
   // trần độ dài: tên chỉ được đặt ở đây, không chỗ nào khác cắt nó (CQ-31).
   const name = (typeof req.body?.name === "string" ? req.body.name.trim().slice(0, MAX_BOARD_NAME_LENGTH) : "") || "Untitled board";
-  const kind = req.body?.kind === "game-design" ? "game-design" : "idea";
+  const kind = isBoardKind(req.body?.kind) ? req.body.kind : DEFAULT_BOARD_KIND;
   const template = kind === "game-design" && typeof req.body?.template === "string" ? req.body?.template : "";
   const statuses = (kind === "game-design" ? GAME_DESIGN_STATUSES : DEFAULT_STATUSES).map((s) => ({ ...s }));
   const board = await Board.create({
@@ -219,7 +220,9 @@ router.put("/:id", asyncRoute(async (req, res) => {
 
   const { view, clientId, baseUpdatedAt } = body;
   const content = pickBoardContent(body);
-  const gameDesign = resolveGameDesignFields(body, found.board);
+  // Loại board chỉ đổi qua PATCH /:id/kind (chủ board). Tab đang mở từ trước
+  // vẫn gửi `kind` cũ trong mỗi cú lưu; nhận nó là âm thầm đổi ngược loại board.
+  const gameDesign = resolveGameDesignFields({ ...body, kind: found.board.kind || DEFAULT_BOARD_KIND }, found.board);
 
   // Đây là chỗ DUY NHẤT ở PUT đọc nội dung board, và nó chỉ chạy khi thật sự va chạm.
   if (isStaleBase(baseUpdatedAt, found.board.updatedAt)) return sendConflict(res, req.params.id);
@@ -269,6 +272,17 @@ router.put("/:id", asyncRoute(async (req, res) => {
     console.warn(`[pdf-quota] không đồng bộ được sổ PDF của board ${boardId}: ${e.message}`);
   });
 }, "Không lưu được dữ liệu board."));
+
+// Đổi loại board (bảng thường ↔ Game Design). Chỉ chủ board; nội dung giữ
+// nguyên, kể cả dữ liệu game design đã lưu.
+router.patch("/:id/kind", asyncRoute(async (req, res) => {
+  const kind = req.body?.kind;
+  if (!isBoardKind(kind)) return res.status(400).json({ error: "invalid_kind" });
+  const found = await loadBoardWithRole(req, res, "owner", AUTH_FIELDS);
+  if (!found) return;
+  await Board.updateOne({ _id: found.board._id }, { $set: { kind } });
+  res.json({ ok: true, kind });
+}, "Không đổi được loại board."));
 
 router.delete("/:id", asyncRoute(async (req, res) => {
   const found = await loadBoardWithRole(req, res, "owner", AUTH_FIELDS);

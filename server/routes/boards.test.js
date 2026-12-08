@@ -168,3 +168,25 @@ test("CQ-31: POST board với tên không phải chuỗi hay quá dài", async (
   assert.equal((await request("POST", "/api/boards", { name: "  " + "x".repeat(500) })).status, 201);
   assert.deepEqual(created.map((doc) => doc.name.length), ["Untitled board".length, 200]);
 });
+
+test("PATCH /:id/kind: chủ board đổi được loại, kind lạ thì 400, người ngoài thì 404", async (t) => {
+  const { request } = await fixture(t);
+  const originalUpdateOne = Board.updateOne;
+  t.after(() => { Board.updateOne = originalUpdateOne; });
+  const updates = [];
+  Board.updateOne = async (filter, update) => { updates.push([filter, update]); return { modifiedCount: 1 }; };
+  let doc = { _id: ID, ownerEmail: OWNER, members: [] };
+  Board.findById = () => {
+    const q = { select() { return q; }, lean() { return q; }, then(resolve, reject) { return Promise.resolve(doc).then(resolve, reject); } };
+    return q;
+  };
+
+  assert.deepEqual(await request("PATCH", `/api/boards/${ID}/kind`, { kind: "game-design" }), { status: 200, body: { ok: true, kind: "game-design" } });
+  assert.deepEqual(updates, [[{ _id: ID }, { $set: { kind: "game-design" } }]]);
+
+  assert.deepEqual(await request("PATCH", `/api/boards/${ID}/kind`, { kind: "kanban" }), { status: 400, body: { error: "invalid_kind" } });
+
+  doc = { _id: ID, ownerEmail: "someone@example.test", members: [{ email: OWNER, role: "editor" }] };
+  assert.equal((await request("PATCH", `/api/boards/${ID}/kind`, { kind: "idea" })).status, 404);
+  assert.equal(updates.length, 1);
+});

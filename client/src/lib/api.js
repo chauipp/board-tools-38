@@ -129,6 +129,11 @@ export async function restoreBoardSnapshot(boardId, snapshotId) {
   });
 }
 
+// Đổi loại board (chỉ chủ board): "idea" (bảng thường) hoặc "game-design".
+export async function setBoardKind(boardId, kind) {
+  return request(`/api/boards/${boardId}/kind`, { method: "PATCH", body: { kind }, errors: { default: "BOARD_KIND_FAILED" } });
+}
+
 export async function deleteBoard(boardId) {
   return request(`/api/boards/${boardId}`, { method: "DELETE", errors: { default: "BOARD_DELETE_FAILED" } });
 }

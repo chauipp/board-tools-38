@@ -124,7 +124,9 @@ export async function run(log) {
   // trang"; và báo lỗi tắt được, không treo mãi trên trang.
   const fetchBeforeList = globalThis.fetch;
   let createReply = { status: 403, error: "board_limit_reached" };
+  const createdKinds = [];
   globalThis.fetch = async (url, opts) => {
+    if (String(url).endsWith("/api/boards") && opts?.method === "POST") createdKinds.push(JSON.parse(opts.body).kind);
     if (String(url).endsWith("/api/boards") && opts?.method === "POST") return { ok: false, status: createReply.status, json: async () => ({ error: createReply.error }) };
     if (String(url).endsWith("/api/boards")) return { ok: true, status: 200, json: async () => [] };
     return fetchBeforeList(url, opts);
@@ -133,8 +135,9 @@ export async function run(log) {
   window.prompt = () => "Board thử";
   try {
     const list = await mount(<MemoryRouter><BoardList /></MemoryRouter>);
-    const create = async () => {
+    const create = async (kindLabel) => {
       await act(async () => { Array.from(list.host.querySelectorAll("button")).find((b) => b.textContent.includes("+ Board mới")).click(); });
+      if (kindLabel) await act(async () => { Array.from(list.host.querySelectorAll(".board-kind")).find((b) => b.textContent.includes(kindLabel)).click(); });
       await act(async () => { Array.from(list.host.querySelectorAll(".board-create-modal button")).find((b) => b.textContent.includes("Tạo board")).click(); await wait(30); });
     };
     await create();
@@ -142,7 +145,8 @@ export async function run(log) {
     log(`U-22: tạo board khi đã chạm trần: ${text1.includes("tối đa số board") ? "báo đúng lý do" : "KHÔNG nói lý do"}${text1.includes("thử tải lại trang") ? " · vẫn bảo tải lại trang" : ""}`);
     if (!text1.includes("tối đa số board") || text1.includes("thử tải lại trang")) throw new Error("U-22: tạo board khi đã chạm trần không nói đúng lý do");
     createReply = { status: 429, error: "too_many_boards" };
-    await create();
+    await create("Game Design");
+    if (createdKinds.join() !== "idea,game-design") throw new Error(`hộp Tạo board gửi sai loại board: ${createdKinds.join()}`);
     if (!list.host.textContent.includes("quá nhiều board")) throw new Error("U-22: tạo board quá nhanh (429) không nói đúng lý do");
     const dismiss = list.host.querySelector(".board-action-error button");
     if (!dismiss) throw new Error("U-22: báo lỗi tạo board không có nút tắt");

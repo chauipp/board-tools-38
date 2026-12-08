@@ -234,3 +234,14 @@ test("CQ-30: board bị xoá giữa lúc restore thì trả 404, không phát bo
   assert.deepEqual(res.body, { error: "not_found" });
   assert.equal(calls.emits.length, 0);
 });
+
+// Loại board chỉ đổi qua PATCH /:id/kind: tab mở từ trước gửi `kind` cũ trong
+// cú lưu thì board vẫn giữ loại đang lưu.
+test("PUT không đổi loại board theo `kind` client gửi", async (t) => {
+  const { json, calls } = await fixture(t);
+  const res = await json("PUT", `/api/boards/${ID}`, { ...putBody([]), kind: "game-design" });
+  assert.equal(res.status, 200);
+  const update = JSON.stringify(calls.updates.at(-1));
+  assert.match(update, /"kind":"idea"/);
+  assert.doesNotMatch(update, /"kind":"game-design"/);
+});

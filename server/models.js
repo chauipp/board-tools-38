@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { BOARD_SNAPSHOT_LIMITS } from "../shared/board-snapshots.js";
+import { BOARD_KINDS, DEFAULT_BOARD_KIND } from "../shared/board-kinds.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -39,7 +40,7 @@ const boardSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, default: "Untitled board" },
     // Board cũ không có field này; phía API/client coi thiếu là board tư duy.
-    kind: { type: String, enum: ["idea", "game-design"], default: "idea" },
+    kind: { type: String, enum: [...BOARD_KINDS], default: DEFAULT_BOARD_KIND },
     // Context chỉ có một bản ở cấp board, không lặp lại trong từng thẻ design.
     gameDesignBrief: { type: Object, default: null },
     // Overview Player Loop/Progression Map cấp board; card chỉ được tham chiếu một chiều.
