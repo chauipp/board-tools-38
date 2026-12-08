@@ -1,6 +1,10 @@
 /* inset: 0 chứ không phải flex: 1 — canvas chiếm trọn cửa sổ, chrome nổi đè lên. */
 .viewport {
-  position: absolute; inset: 0; overflow: hidden; cursor: default;
+  /* clip, không phải hidden: khung `hidden` vẫn là vùng cuộn, nên focus một ô
+     nhập gần mép (ô sửa thẻ) làm trình duyệt tự cuộn khung để lộ nó — cả bảng
+     lẫn nút zoom/bản đồ thu nhỏ trôi lệch đi và không có cách cuộn về. `clip`
+     cắt y như cũ nhưng không cuộn được. hidden đứng trước cho trình duyệt cũ. */
+  position: absolute; inset: 0; overflow: hidden; overflow: clip; cursor: default;
   background: var(--board-pattern), var(--board-bg);
   /* Mọi cử chỉ trên bảng (kéo thẻ, quét chọn, vẽ, lia…) đi qua Pointer Events,
      nên ngón tay/bút chạm vào bảng không được để trình duyệt hiểu thành cuộn

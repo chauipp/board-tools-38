@@ -3,7 +3,8 @@
    hai hàng của nó — hai hàng đó ĐẨY canvas xuống ~140px vĩnh viễn, kể cả bảng
    trống không bật lọc nào (21% chiều cao trên laptop 1366×768).
    Xem docs/superpowers/specs/2026-07-28-idea-map-hud-islands-design.md */
-.shell { position: relative; height: 100vh; overflow: hidden; }
+/* clip: cùng lý do với .viewport (canvas.css) — focus không được tự cuộn khung. */
+.shell { position: relative; height: 100vh; overflow: hidden; overflow: clip; }
 
 /* KHÔNG bôi đen được, trừ ô nhập liệu. Đây là lớp thứ hai của cùng một luật đã
    khai bằng JS (xem blockNativeDefault trong IdeaMap.jsx) — giữ cả hai vì chúng
