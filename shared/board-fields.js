@@ -8,10 +8,10 @@
 
 // Thứ tự giữ nguyên như trong board-payload.js: validateBoardPayload trả lỗi
 // đầu tiên gặp, nên đổi thứ tự là đổi câu lỗi.
-export const BOARD_LIST_FIELDS = ["nodes", "edges", "groups", "drawings", "statuses", "tags", "palette"];
+export const BOARD_LIST_FIELDS = ["nodes", "edges", "groups", "drawings", "statuses", "tags", "palette", "cardTypes"];
 export const BOARD_COUNTER_FIELDS = [
   "nextNodeId", "nextEdgeId", "nextGroupId",
-  "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId"
+  "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId", "nextCardTypeId"
 ];
 // Mỗi bộ sưu tập đi cùng bộ đếm id kế tiếp của nó. Ghép cặp tường minh, không
 // ghép theo vị trí: hai mảng trên xếp khác thứ tự (`drawings` đứng thứ tư ở
@@ -26,7 +26,9 @@ export const BOARD_COLLECTIONS = [
   { key: "statuses", counter: "nextStatusId" },
   { key: "tags", counter: "nextTagId" },
   { key: "palette", counter: "nextPaletteId" },
-  { key: "drawings", counter: "nextDrawingId" }
+  { key: "drawings", counter: "nextDrawingId" },
+  // Loại thẻ tự tạo của board Game Design (shared/card-types.js).
+  { key: "cardTypes", counter: "nextCardTypeId" }
 ];
 export const BOARD_THEME_FIELDS = ["bg", "grid", "pack"];
 // `kind` và các field game-design không nằm trong pickBoardContent: chúng đi

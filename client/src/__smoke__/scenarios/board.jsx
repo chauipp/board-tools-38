@@ -110,7 +110,7 @@ export async function run(log) {
   const railBtn = (name) => Array.from(document.querySelectorAll(".tool-rail .tool-btn"))
     .find((b) => (b.title || "").startsWith(name));
   log(`thanh công cụ: ${railBtns()} nút trong ${railGroups()} khung ở mode Chuột`);
-  if (railBtns() !== 7) throw new Error("mode Chuột phải có 7 nút (3 mode + 4 thêm), có " + railBtns());
+  if (railBtns() !== 8) throw new Error("mode Chuột phải có 8 nút (3 mode + 5 thêm), có " + railBtns());
   if (document.querySelector(".tool-options")) throw new Error("mode Chuột không được hiện khu 4");
 
   // M-2: gợi ý ở board trống phải chỉ đúng cách tạo thẻ đang có. Trước đây nó
@@ -142,7 +142,7 @@ export async function run(log) {
   const drawBtn = railBtn("Sửa");
   await act(async () => { drawBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
   log(`sau khi bật mode Sửa: ${railBtns()} nút, khu 4 = ${document.querySelectorAll(".tool-options .pen-swatch").length} ô màu`);
-  if (railBtns() !== 11) throw new Error("mode Sửa phải có 11 nút (3 mode + 4 tool + 4 thêm), có " + railBtns());
+  if (railBtns() !== 12) throw new Error("mode Sửa phải có 12 nút (3 mode + 4 tool + 5 thêm), có " + railBtns());
   if (railGroups() !== 3) throw new Error("mode Sửa phải có 3 khung (mode + tool vẽ + thêm), có " + railGroups());
   if (document.querySelectorAll(".tool-rail .tool-group .tool-btn").length !== railBtns()) {
     throw new Error("có nút nằm ngoài .tool-group — nút đó sẽ không có khung");

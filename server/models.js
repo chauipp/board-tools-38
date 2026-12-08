@@ -54,6 +54,8 @@ const boardSchema = new mongoose.Schema(
     statuses: { type: Array, default: [] },
     tags: { type: Array, default: [] },
     palette: { type: Array, default: [] },
+    // Loại thẻ do người dùng tạo (board Game Design), xem shared/card-types.js.
+    cardTypes: { type: Array, default: [] },
     // Giao diện của bảng: id preset nền, id kiểu lưới và id bộ màu (xem client
     // lib/board-theme.js). null = như trước khi có ba field này, nên board cũ
     // không cần migration.
@@ -68,6 +70,7 @@ const boardSchema = new mongoose.Schema(
     nextTagId: { type: Number, default: 1 },
     nextPaletteId: { type: Number, default: 1 },
     nextDrawingId: { type: Number, default: 1 },
+    nextCardTypeId: { type: Number, default: 1 },
     view: { type: Object, default: () => ({ panX: 0, panY: 0, scale: 1 }) },
     // Mã của các lần lưu gần nhất (R5-1): client gắn một mã vào mỗi cú PUT; cú
     // nào mất phản hồi thì client nhìn danh sách này trong board kế tiếp nhận

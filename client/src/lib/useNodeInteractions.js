@@ -10,6 +10,7 @@ import { CARD_W, EMPTY_ARRAY, EMPTY_SET } from "./board-constants.js";
 import { newNode, edgesWithoutEndpoints } from "./board-items.js";
 import { isPanGesture } from "./input-targets.js";
 import { useLingui } from "@lingui/react/macro";
+import { DEFAULT_SKETCH_BG, SKETCH_CARD_W } from "../../../shared/sketch.js";
 
 // Thao tác trên thẻ: tạo thẻ (tự do, nối tiếp, cùng cấp), nhân bản, kéo thẻ (kèm
 // vùng chọn, Alt để nhân bản), bấm thẻ khi đang nối dây, sửa nội dung, xoá,
@@ -58,13 +59,13 @@ export function useNodeInteractions({
   const startPan = (...a) => depsRef.current.startPan(...a);
   const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
-  function createNode(x, y, extra) {
+  function createNode(x, y, extra, title = t`Ý tưởng mới`) {
     // Thẻ mới mở ô sửa của nó: lưu phần đang sửa của ô cũ trước, và dựng thẻ
     // mới trên board đã lưu đó (U-5).
     const flushed = flushCardEdit();
     const base = flushed ?? board;
     const id = base.nextNodeId;
-    const node = newNode(id, t`Ý tưởng mới`, Math.round(x), Math.round(y), extra);
+    const node = newNode(id, title, Math.round(x), Math.round(y), extra);
     const next = { ...base, nodes: [...base.nodes, node], nextNodeId: id + 1 };
     setEditingId(id);
     store.commit(next, flushed ? { from: flushed } : undefined);
@@ -74,9 +75,15 @@ export function useNodeInteractions({
   // rộng 260px, nếu neo góc thì thẻ mọc lệch hẳn sang phải chỗ vừa bấm.
   // `- 40` là nửa chiều cao ước lượng của thẻ, giữ nguyên con số mà nút "thêm ở
   // giữa màn hình" cũ đang dùng.
-  function placeNodeAt(clientX, clientY) {
+  // `kind` "sketch": thẻ bản vẽ (shared/sketch.js) — thẻ thường có thêm tờ vẽ
+  // trống, rộng sẵn SKETCH_CARD_W để tờ vẽ đủ chỗ.
+  function placeNodeAt(clientX, clientY, kind = "node") {
     const p = clientToCanvas(clientX, clientY);
-    createNode(p.x - CARD_LEVEL_W[cardLevelPref] / 2, p.y - 40, levelPatch(cardLevelPref));
+    if (kind === "sketch") {
+      createNode(p.x - SKETCH_CARD_W / 2, p.y - 120, { w: SKETCH_CARD_W, sketch: { bg: DEFAULT_SKETCH_BG, strokes: [] } }, t`Bản vẽ mới`);
+    } else {
+      createNode(p.x - CARD_LEVEL_W[cardLevelPref] / 2, p.y - 40, levelPatch(cardLevelPref));
+    }
     enterMode("select");
   }
 

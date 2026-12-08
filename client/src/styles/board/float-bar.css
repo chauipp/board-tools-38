@@ -1,0 +1,14 @@
+/* Thanh nổi bám theo một thẻ (lib/useFollowCard.js): thanh sửa nhanh
+   (.qe-bar, QuickEditBar.jsx) và thanh vẽ (.sk-toolbar, SketchPaper.jsx). Ở lớp
+   nổi của trang (portal vào body), hook tự đặt vị trí. z-index 85: trên các đảo
+   (50) và dock (60), dưới popover (90). */
+.float-bar {
+  position: fixed; left: 0; top: 0; z-index: 85;
+  display: flex; align-items: center; gap: 3px; padding: 4px 5px; white-space: nowrap; cursor: default;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow);
+}
+.float-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
+.float-done {
+  margin-left: 4px; padding: 5px 12px; border: 0; border-radius: 7px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600;
+}

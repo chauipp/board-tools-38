@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWorkspaceState } from "../lib/useWorkspaceState.js";
 import { useParams } from "react-router-dom";
 import { Trans } from "@lingui/react/macro";
@@ -47,6 +47,7 @@ import { useCameraControls } from "../lib/useCameraControls.js";
 import { useInkLive } from "../lib/useInkLive.js";
 import { useLaser } from "../lib/useLaser.js";
 import { EMPTY_ARRAY, PANEL_KEYS } from "../lib/board-constants.js";
+import { isCardType } from "../../../shared/card-types.js";
 import { useCamera } from "../lib/useCamera.js";
 import BoardTopBar from "../components/board/BoardTopBar.jsx";
 import BoardHudBottom from "../components/board/BoardHudBottom.jsx";
@@ -74,7 +75,7 @@ export default function IdeaMap() {
   // Panel/inspector đang mở, lưu theo trạng thái làm việc riêng từng người — lib/useWorkspaceInspectors.js.
   const inspectors = useWorkspaceInspectors({ workspace, workspaceState });
   const {
-    inspector, miniOpen, outlineOpen, panels, setMiniOpen, setOutlineOpen, setPanels, setSnapshotsOpen, setTreeUI, snapshotsOpen, treeUI
+    fancyCards, inspector, miniOpen, outlineOpen, panels, setMiniOpen, setOutlineOpen, setFancyCards, setPanels, setSnapshotsOpen, setTreeUI, snapshotsOpen, treeUI
   } = inspectors;
   // State giao diện của board (mode, tool, menu, popover, tuỳ chọn bút/laser/cuộn) — lib/useBoardUiState.js.
   const ui = useBoardUiState();
@@ -99,7 +100,7 @@ export default function IdeaMap() {
   // Bộ lọc, tìm kiếm, chế độ tập trung: lib/useBoardFilters.js.
   const filters = useBoardFilters({ board });
   const {
-    filterStatus, setFilterStatus, filterTags, setFilterTags, filterFav, setFilterFav,
+    filterStatus, setFilterStatus, filterTags, setFilterTags, filterTypes, setFilterTypes, customTypeIds, filterFav, setFilterFav,
     search, setSearch, searchOpen, toggleSearch, setSearchOpen, focusId, setFocusId, matchIdx,
     passesFilter, focusSet, matches, activeFilterCount, matchCount, goToMatch, clearFilters
   } = filters;
@@ -254,8 +255,17 @@ export default function IdeaMap() {
     handlePresenceMouseMove, entityAtPoint, armPlace, handlePlaceCaptureMouseDown, enterMode, handleSecondaryPointerDownCapture, handleViewportMouseDownCapture, handleViewportClickCapture, handlePageContextMenu, handleViewportMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp
   } = viewportInput;
   // Vỏ handler định danh cố định cho thẻ và khung (React.memo) — lib/useBoardItemHandlers.js.
+  // Thẻ bản vẽ đang ở chế độ vẽ (id), null khi không vẽ thẻ nào.
+  const [sketchEditId, setSketchEditId] = useState(null);
+  // Mỗi nét vẽ xong là một lần lưu: đọc board MỚI NHẤT, không phải `board` đóng
+  // gói, kẻo cú lưu đè mất thay đổi người khác vừa gửi tới giữa lúc vẽ.
+  const saveSketch = (id, sketch) => {
+    const current = store.boardRef.current;
+    if (!current || !current.nodes.some((n) => n.id === id)) return;
+    store.commit({ ...current, nodes: current.nodes.map((n) => (n.id === id ? { ...n, sketch } : n)) }, { from: current });
+  };
   const itemHandlers = useBoardItemHandlers({
-    beginCardEdit, cardDragClickGuardRef, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+    applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
   });
   const {
     cardHandlers, groupHandlers
@@ -329,8 +339,12 @@ export default function IdeaMap() {
 
   const hasNoStatus = board.nodes.some((n) => n.statusId == null);
   const hasNoTag = board.nodes.some((n) => n.tagId == null);
+  // Loại thẻ cố định chỉ có ở board Game Design; ở board thường không vẽ, không lọc.
+  const isGameDesign = board.kind === "game-design";
+  const hasNoType = isGameDesign && board.nodes.some((n) => !isCardType(n.type) && !customTypeIds.has(n.type));
+  const cardTypeSkin = isGameDesign ? (fancyCards ? "fancy" : "compact") : null;
 
-  const anyPanelOn = PANEL_KEYS.some((k) => panels[k]);
+  const anyPanelOn = PANEL_KEYS.some((k) => panels[k]) || (isGameDesign && panels.type);
 
   return (
     <BoardContext.Provider value={{ store, selection, camera }}>
@@ -346,7 +360,7 @@ export default function IdeaMap() {
       <style>{paletteStyle}</style>
       <BoardTopBar {...{ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }} />
 
-      <BoardHudBottom {...{ anyPanelOn, filterFav, filterStatus, filterTags, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFilterFav, setFilterStatus, setFilterTags, togglePanel }} />
+      <BoardHudBottom {...{ anyPanelOn, fancyCards, filterFav, filterStatus, filterTags, filterTypes, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, hasNoType, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFancyCards, setFilterFav, setFilterStatus, setFilterTags, setFilterTypes, togglePanel }} />
 
       <PresenceIsland {...{ follow, followError, followingId, jumpToPeer, logout, pendingId, role, setInviteOpen, socket, stopFollow, user, watcherCount }} />
 
@@ -363,7 +377,7 @@ export default function IdeaMap() {
         onPointerMove={handlePresenceMouseMove}
       >
         <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
-        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, crossingPreviewId: crossingMenu?.preview ?? null, edgeBridges, edgeDrag, edgeRoutes, setCrossingMenu, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
+        <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, crossingPreviewId: crossingMenu?.preview ?? null, edgeBridges, edgeDrag, edgeRoutes, setCrossingMenu, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
 
         <BoardHints {...{ board, focusSet, setFocusId }} />
 

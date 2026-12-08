@@ -1,14 +1,21 @@
 // Hàm thuần của bộ lọc thẻ (lib/useBoardFilters.js). Trước nằm trong IdeaMap.jsx.
+import { isCardType } from "../../../shared/card-types.js";
+
+const EMPTY_IDS = new Set();
 
 // Dựng hàm lọc một thẻ từ điều kiện hiện tại. `filterStatus`/`filterTags` là
 // map khoá → bật/tắt, khoá "none" = thẻ chưa có trạng thái/nhãn.
-export function buildNodeFilter({ filterStatus, filterTags, filterFav, search }) {
+// `filterTypes` cùng dạng, theo id loại thẻ (shared/card-types.js) hoặc id loại
+// tự tạo trong `customTypeIds`; id cũ không còn trong danh sách tính là "none".
+export function buildNodeFilter({ filterStatus, filterTags, filterTypes = {}, customTypeIds = EMPTY_IDS, filterFav, search }) {
   const statusKeys = Object.keys(filterStatus).filter((k) => filterStatus[k]);
   const tagKeys = Object.keys(filterTags).filter((k) => filterTags[k]);
+  const typeKeys = Object.keys(filterTypes).filter((k) => filterTypes[k]);
   const q = search.trim().toLowerCase();
   return function passes(node) {
     if (statusKeys.length && !filterStatus[node.statusId == null ? "none" : String(node.statusId)]) return false;
     if (tagKeys.length && !filterTags[node.tagId == null ? "none" : String(node.tagId)]) return false;
+    if (typeKeys.length && !filterTypes[isCardType(node.type) || customTypeIds.has(node.type) ? node.type : "none"]) return false;
     if (filterFav && !(node.favorites?.length > 0)) return false;
     if (q && (node.title + " " + node.desc).toLowerCase().indexOf(q) === -1) return false;
     return true;

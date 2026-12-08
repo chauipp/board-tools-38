@@ -40,17 +40,12 @@
 .cmt-pill:hover { color: var(--ink); border-color: var(--ink-dim); }
 
 .edit-form { display: flex; flex-direction: column; gap: 5px; cursor: default; }
-.edit-form input[type="text"], .edit-form textarea, .edit-form select {
+.edit-form input[type="text"], .edit-form textarea {
   width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 4px 5px; font-size: 11px;
 }
 .edit-form textarea { field-sizing: content; min-height: 50px; max-height: 300px; }
-.edit-form .edit-row { display: flex; gap: 5px; }
-.edit-form .edit-row > * { flex: 1; min-width: 0; }
-.edit-form .edit-actions { display: flex; gap: 5px; margin-top: 2px; }
-.edit-form .edit-actions button { flex: 1; font-size: 10.5px; padding: 4px; border-radius: 3px; cursor: pointer; }
 .edit-form .save-btn { background: var(--accent); color: var(--accent-ink); border: none; }
 .edit-form .cancel-btn { background: transparent; color: var(--ink-dim); border: 1px solid var(--line); }
-.edit-form .edit-hint { font-size: 9px; color: var(--ink-dim); }
 
 .empty-hint {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -69,3 +64,51 @@
 .shell:has(.gd-tools-row) .focus-banner { top: 104px; }
 .focus-banner button { background: none; border: none; cursor: pointer; color: var(--ink-dim); font-size: 13px; line-height: 1; padding: 0 4px; }
 
+
+/* ---------- Sửa nhanh tại chỗ (QuickEditBar.jsx) ----------
+   Nhấp đúp (hoặc ✎) thì chính thẻ thành ô sửa: tên và mô tả gõ ngay trên thẻ,
+   các lựa chọn khác nằm trên thanh nổi. .qe-form vẫn mang class .edit-form để
+   các chỗ đang tìm ô sửa theo class đó (smoke test, phím tắt) vẫn thấy. */
+.idea-card.quick-edit { z-index: 20; cursor: default; outline: 2px solid var(--accent); outline-offset: 3px; }
+.idea-card.quick-edit:hover { transform: none; }
+.idea-card.quick-edit .qe-form { display: contents; }
+.idea-card.quick-edit .qe-title, .idea-card.quick-edit .qe-desc {
+  display: block; width: 100%; border: 0; outline: 0; resize: none; padding: 2px 4px; margin: -2px -4px; border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); font-family: inherit; color: var(--ink);
+}
+.idea-card.quick-edit .qe-title { font-size: 13px; font-weight: 500; }
+.idea-card.quick-edit .qe-desc { margin-top: 6px; font-size: 11.5px; color: var(--ink-dim); min-height: 34px; field-sizing: content; max-height: 300px; }
+.idea-card.quick-edit .qe-title:focus, .idea-card.quick-edit .qe-desc:focus { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.qe-keys { margin-top: 6px; font-size: 10px; color: var(--ink-dim); opacity: 0.75; }
+.idea-card.quick-edit .qe-link { background: none; border: 0; padding: 0; margin: 0; width: auto; height: auto; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+.idea-card.quick-edit .qe-link.save-btn { color: var(--accent); }
+.qe-btn { height: 28px; min-width: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--ink-dim); font-size: 12px; cursor: pointer; }
+.qe-btn:hover, .qe-btn.open { background: var(--surface-2); color: var(--ink); }
+.qe-btn.on { color: var(--accent); }
+.qe-btn.danger:hover { color: #FF8A7A; }
+.qe-btn .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.qe-btn .dot.big { width: 12px; height: 12px; }
+.qe-caret { font-size: 9px; opacity: 0.5; }
+/* Bảng chọn nằm cùng khung với nút bấm, căn giữa theo nút. Mặc định bật xuống
+   dưới; khi thanh đang ở trên thẻ (data-above) thì bật lên trên, ra phía ngoài
+   thẻ thay vì đè lên thẻ. */
+.qe-anchor { position: relative; display: inline-flex; }
+.qe-pop {
+  position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); z-index: 1;
+  width: max-content; max-width: 340px; padding: 6px; white-space: normal;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow);
+}
+.qe-bar[data-above="1"] .qe-pop { top: auto; bottom: calc(100% + 10px); }
+.qe-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.qe-chips.nowrap { flex-wrap: nowrap; }
+.qe-opt { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-dim); font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.qe-opt:hover { color: var(--ink); border-color: var(--line-strong); }
+.qe-opt.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.qe-opt.tag { border-radius: 5px; }
+.qe-opt .dot { width: 7px; height: 7px; border-radius: 50%; }
+.qe-opt .ct-icon { color: var(--ct-color); }
+.qe-opt.on .ct-icon { color: inherit; }
+.qe-sws { display: grid; grid-template-columns: repeat(7, 22px); gap: 6px; padding: 2px; }
+.qe-sw { width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+.qe-sw.on { border-color: var(--ink); }
+.qe-sw.none { background: repeating-linear-gradient(45deg, var(--surface-2) 0 4px, var(--bg) 4px 8px); }

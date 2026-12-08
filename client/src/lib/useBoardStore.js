@@ -80,7 +80,7 @@ export function useBoardStore(boardId) {
         lastUpdatedAtRef.current = updatedAt;
         // Board cũ chưa có palette → mặc định rỗng, để mọi chỗ đọc board.palette
         // không phải ?? [] khắp nơi.
-        const loaded = normalizeGameDesignBoard({ kind: "idea", palette: [], nextPaletteId: 1, drawings: [], nextDrawingId: 1, bg: null, grid: null, pack: null, ...boardData });
+        const loaded = normalizeGameDesignBoard({ kind: "idea", palette: [], nextPaletteId: 1, cardTypes: [], nextCardTypeId: 1, drawings: [], nextDrawingId: 1, bg: null, grid: null, pack: null, ...boardData });
         setBoard(loaded);
         // Gán ngay (như preview): gói phần chênh tới trước lúc tải xong được
         // gương đắp ngay dưới đây, và handleBoardUpdate bỏ gói khi boardRef rỗng.

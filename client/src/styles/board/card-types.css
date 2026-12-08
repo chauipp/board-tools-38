@@ -1,0 +1,265 @@
+/* Loại thẻ cố định của board Game Design (shared/card-types.js,
+   components/board/card-type-ui.jsx). Hai kiểu vẽ, mỗi người tự chọn:
+   - Gọn (.ct-compact): thẻ thường + vạch màu trên đầu + chip loại.
+   - Màu mè (.ct-fancy): mỗi loại mang hình một đồ vật trong game.
+   Khung ngoài vẫn là hình chữ nhật của .idea-card: dây nối, kéo thả, chọn vùng
+   và đo kích thước không biết gì về phần trang trí. Mọi màu ở kiểu Màu mè là
+   màu riêng của "đồ vật", không theo theme, nên đúng ở cả nền sáng lẫn tối. */
+
+/* ---------- Thanh đáy: chip loại thẻ và công tắc kiểu thẻ ---------- */
+.ct-type-chip .ct-icon { color: var(--ct-color); flex-shrink: 0; }
+.ct-type-chip.on .ct-icon { color: inherit; }
+.ct-skin-toggle {
+  display: inline-flex; align-items: center; margin-left: 6px; padding: 2px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+}
+.ct-skin-toggle button {
+  border: 0; background: none; border-radius: 999px; padding: 2px 10px;
+  font-size: 11px; color: var(--ink-dim); cursor: pointer;
+}
+.ct-skin-toggle button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* ---------- Ô sửa thẻ: loại và trường riêng ---------- */
+.edit-form .ct-edit-fields { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 5px; }
+.edit-form .ct-edit-fields label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.edit-form .ct-edit-fields label span { font-size: 9.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit-form .ct-edit-fields input {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 3px 5px; font-size: 11px;
+}
+
+/* ---------- Kiểu Gọn ---------- */
+.idea-card.ct-compact { border-top: 3px solid var(--ct-color); }
+.idea-card .ct-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.ct-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 5px;
+  font-size: 10.5px; font-weight: 600; color: var(--ct-color);
+  background: color-mix(in srgb, var(--ct-color) 16%, transparent);
+}
+.idea-card.ct-compact .ct-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.idea-card.ct-compact .ct-facts span {
+  font: 10.5px "IBM Plex Mono", monospace; color: var(--ink-dim);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+}
+
+/* ---------- Kiểu Màu mè: phần chung ---------- */
+.idea-card .ct-deco { position: absolute; pointer-events: none; }
+.idea-card.ct-fancy .icon-btn { color: inherit; opacity: 0.55; }
+.idea-card.ct-fancy .icon-btn:hover { opacity: 1; color: inherit; }
+.idea-card.ct-fancy .desc { color: inherit; }
+.idea-card.ct-fancy .tag-pill, .idea-card.ct-fancy .cmt-pill { color: inherit; border-color: currentColor; background: rgba(0,0,0,0.08); }
+.idea-card.ct-fancy .ct-kicker {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; gap: 4px; margin-bottom: 3px;
+}
+
+/* 1. Chương: cuộn giấy */
+.idea-card.ct-fancy.ct-chapter {
+  color: #3B2A14; border: none; border-radius: 2px; padding: 16px 16px 12px;
+  background: radial-gradient(120% 90% at 50% 40%, #F3E6C4 0%, #E6D2A2 70%, #D6BB82 100%);
+  --card-shadow: inset 0 0 26px rgba(120,80,30,0.35), 0 8px 22px rgba(0,0,0,0.45);
+}
+.ct-chapter .ct-roll {
+  left: -8px; right: -8px; height: 14px; border-radius: 7px;
+  background: linear-gradient(180deg, #6B4220 0%, #C08A52 45%, #8A5A2B 75%, #5A3618 100%);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+.ct-chapter .ct-roll.top { top: -7px; }
+.ct-chapter .ct-roll.bottom { bottom: -7px; }
+.ct-chapter .ct-seal {
+  right: 12px; top: -16px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  transform: rotate(-12deg); font: 700 15px Georgia, "Times New Roman", serif; color: #F7D9C4;
+  background: radial-gradient(circle at 35% 30%, #D5463B, #9B1C14 60%, #6E0F0A);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(255,255,255,0.08), inset 0 0 0 6px rgba(0,0,0,0.18);
+}
+.ct-chapter.ct-fancy .ct-kicker { font-family: Georgia, "Times New Roman", serif; color: #8A5A2B; padding-right: 44px; }
+.idea-card.ct-fancy.ct-chapter .title { font: 700 16px/1.2 Georgia, "Times New Roman", serif; }
+.ct-chapter.ct-fancy .desc { font-style: italic; color: #5A4224; }
+.ct-chapter .ct-unlock { margin-top: 7px; padding-top: 5px; border-top: 1px dashed rgba(90,60,30,0.4); font-size: 11.5px; }
+.ct-chapter .ct-unlock::before { content: "✦ "; color: #9C7442; }
+
+/* 2. Map: bản đồ gấp */
+.idea-card.ct-fancy.ct-map {
+  color: #2C3320; border: none; border-radius: 4px; padding: 10px 12px;
+  background:
+    linear-gradient(90deg, transparent 32.6%, rgba(60,45,20,0.18) 33.2%, rgba(255,255,255,0.22) 33.8%, transparent 34.6%, transparent 65.6%, rgba(60,45,20,0.18) 66.2%, rgba(255,255,255,0.22) 66.8%, transparent 67.6%),
+    repeating-linear-gradient(0deg, rgba(70,90,50,0.13) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(70,90,50,0.13) 0 1px, transparent 1px 22px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='200'%3E%3Cg fill='none' stroke='%23708a4e' stroke-opacity='.35'%3E%3Cellipse cx='70' cy='80' rx='60' ry='38'/%3E%3Cellipse cx='70' cy='80' rx='40' ry='24'/%3E%3Cellipse cx='70' cy='80' rx='18' ry='10'/%3E%3Cellipse cx='190' cy='150' rx='70' ry='40'/%3E%3Cellipse cx='190' cy='150' rx='44' ry='24'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(160deg, #E4DCB6, #CFC596);
+  --card-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(80,60,30,0.25);
+}
+.ct-map .ct-compass { right: 10px; top: 7px; width: 28px; height: 28px; opacity: 0.85; }
+.ct-map.ct-fancy .ct-kicker { color: #4E6B33; min-height: 28px; padding-right: 34px; }
+.idea-card.ct-fancy.ct-map .title { font-size: 15px; font-weight: 700; color: #22301A; }
+.ct-map.ct-fancy .desc { color: #46502F; }
+.ct-map .ct-route { display: block; width: 100%; height: 30px; margin: 4px 0 2px; }
+.ct-map .ct-map-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ct-map .ct-coord { font: 11px "IBM Plex Mono", monospace; color: #3A4A26; white-space: nowrap; flex-shrink: 0; }
+.ct-map .ct-stamp {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #A3301F;
+  border: 2px solid #A3301F; border-radius: 4px; padding: 1px 6px; transform: rotate(-6deg); opacity: 0.85;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 3. Puzzle: miếng ghép */
+.idea-card.ct-fancy.ct-puzzle {
+  color: #3A1E05; border: none; border-radius: 10px; padding: 11px 14px 10px 16px;
+  background: linear-gradient(145deg, #F4B068, #E08A36);
+  --card-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(120,50,0,0.25), 0 8px 22px rgba(0,0,0,0.45);
+}
+.ct-puzzle .ct-knob {
+  right: -12px; top: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%;
+  background: #E9993F; box-shadow: inset -2px -2px 0 rgba(120,50,0,0.2);
+}
+.ct-puzzle .ct-notch {
+  left: 0; top: calc(50% - 12px); width: 12px; height: 24px; border-radius: 0 12px 12px 0;
+  background: rgba(90,40,0,0.35); box-shadow: inset 2px 0 3px rgba(0,0,0,0.3);
+}
+.ct-puzzle.ct-fancy .ct-kicker { color: #8A4308; }
+.idea-card.ct-fancy.ct-puzzle .title { font-size: 15px; font-weight: 700; }
+.ct-puzzle.ct-fancy .desc { color: #5A3008; }
+.ct-puzzle .ct-diff { display: flex; align-items: center; gap: 2px; margin-top: 7px; font-size: 11px; font-weight: 600; }
+.ct-puzzle .ct-diff .ct-piece { display: inline-flex; }
+.ct-puzzle .ct-diff .ct-piece:first-of-type { margin-left: 4px; }
+.ct-puzzle .ct-diff .ct-icon path { fill: currentColor; }
+.ct-puzzle .ct-diff .ct-piece.off { opacity: 0.28; }
+
+/* 4. Nhân vật: thẻ bài */
+.idea-card.ct-fancy.ct-character {
+  color: #E6EEFF; border: 3px solid transparent; border-radius: 14px; padding: 10px 12px;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.08) 45%, transparent 60%) padding-box,
+    radial-gradient(120% 70% at 50% 0%, #3C6FCF 0%, #1D3570 55%, #121F45 100%) padding-box,
+    linear-gradient(135deg, #F7DE8C, #B8892E 30%, #FCEBAF 55%, #9A6E1E 80%, #E9C56A) border-box;
+  --card-shadow: 0 10px 26px rgba(0,0,0,0.55);
+}
+.ct-character.ct-fancy .ct-head { position: relative; justify-content: center; margin-bottom: 8px; }
+.ct-character .ct-portrait {
+  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 21px Georgia, "Times New Roman", serif; color: #1D3570;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF, #BFD4FF 60%, #7FA2E8);
+  box-shadow: 0 0 0 3px #E9C56A, 0 0 0 5px #1D3570, 0 4px 10px rgba(0,0,0,0.5);
+}
+.ct-character .ct-rarity { position: absolute; left: 0; top: 0; color: #F7DE8C; font-size: 11px; letter-spacing: 1px; }
+.idea-card.ct-fancy.ct-character .title {
+  text-align: center; font: 700 14px/1.2 Georgia, "Times New Roman", serif; color: #2A1C05; padding: 4px 14px;
+  background: linear-gradient(180deg, #FCEBAF, #D9A945);
+  clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%);
+}
+.ct-character.ct-fancy .card-top { align-items: center; }
+.ct-character.ct-fancy .desc { text-align: center; color: #C9D6F5; margin-top: 6px; }
+.ct-character .ct-role {
+  display: table; margin: 6px auto 4px; padding: 1px 9px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #BFD4FF; border: 1px solid rgba(191,212,255,0.4);
+}
+.ct-character .ct-stat {
+  display: grid; grid-template-columns: 28px 1fr 24px; align-items: center; gap: 6px; margin-top: 3px;
+  font: 10px "IBM Plex Mono", monospace; color: #BFD4FF;
+}
+.ct-character .ct-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.ct-character .ct-bar i { display: block; height: 100%; border-radius: 3px; }
+.ct-character.ct-fancy .meta-row { border-top: 1px solid rgba(191,212,255,0.18); padding-top: 6px; }
+
+/* 5. Boss: thẻ nguy hiểm */
+.idea-card.ct-fancy.ct-boss {
+  color: #F6DCD6; border: 1px solid rgba(255,107,91,0.4); border-radius: 6px; padding: 0 12px 10px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 38px, rgba(255,80,60,0.07) 38px 40px, transparent 40px 74px),
+    radial-gradient(120% 80% at 50% 0%, #5A1210 0%, #2C0908 60%, #1A0504 100%);
+  --card-shadow: 0 8px 18px rgba(0,0,0,0.6), 0 0 14px rgba(255,60,40,0.25);
+}
+.ct-boss .ct-hazard {
+  justify-content: space-between; margin: 0 -12px 8px; padding: 3px 12px; border-radius: 5px 5px 0 0;
+  font: 12px "Anton", Impact, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #1A0504;
+  background: repeating-linear-gradient(-45deg, #F2C230 0 10px, #1A0504 10px 20px);
+}
+.ct-boss .ct-hazard span { background: #F2C230; padding: 0 5px; }
+.ct-boss .ct-skull {
+  width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; color: #FF6B5B;
+  background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 1px rgba(255,107,91,0.4), 0 0 14px rgba(255,60,40,0.35);
+}
+.ct-boss.ct-fancy .card-top { align-items: center; gap: 8px; }
+.idea-card.ct-fancy.ct-boss .title {
+  font: 19px/1.05 "Anton", Impact, sans-serif; letter-spacing: 0.03em; text-transform: uppercase;
+  color: #FFB3A8; text-shadow: 0 0 10px rgba(255,60,40,0.45);
+}
+.ct-boss.ct-fancy .desc { color: #E3B4AC; margin-top: 6px; }
+.ct-boss .ct-hp-label { display: flex; justify-content: space-between; margin-top: 8px; font: 10.5px "IBM Plex Mono", monospace; color: #FF8A7A; }
+.ct-boss .ct-hp { display: flex; gap: 3px; margin-top: 3px; }
+.ct-boss .ct-hp i { flex: 1; height: 8px; border-radius: 2px; background: linear-gradient(180deg, #FF6B5B, #B3170A); box-shadow: 0 0 8px rgba(255,60,40,0.5); }
+.idea-card.ct-fancy.ct-boss.selected { outline-color: #FF6B5B; animation: ct-boss-glow 1.6s ease-in-out infinite; }
+@keyframes ct-boss-glow {
+  0%, 100% { box-shadow: 0 8px 18px rgba(0,0,0,0.6), 0 0 6px rgba(255,60,40,0.45); }
+  50% { box-shadow: 0 8px 18px rgba(0,0,0,0.6), 0 0 22px rgba(255,60,40,0.95); }
+}
+
+/* 6. Ghi chú: giấy nhớ */
+.idea-card.ct-fancy.ct-note {
+  color: #3D3508; border: none; border-radius: 0; padding: 16px 14px 10px; rotate: -1.5deg;
+  background: linear-gradient(170deg, #FBEF96, #F1DD6A);
+  --card-shadow: 0 12px 18px -8px rgba(0,0,0,0.6), 2px 3px 0 rgba(0,0,0,0.08);
+}
+.ct-note .ct-tape {
+  left: 50%; top: -9px; width: 72px; height: 20px; transform: translateX(-50%) rotate(3deg);
+  background: rgba(236,231,210,0.55); border-left: 1px dashed rgba(0,0,0,0.1); border-right: 1px dashed rgba(0,0,0,0.1);
+}
+.ct-note .ct-fold { right: 0; bottom: 0; width: 18px; height: 18px; background: linear-gradient(135deg, #D9BF45 50%, transparent 50%); }
+.idea-card.ct-fancy.ct-note .title { font: 600 16px/1.2 "Shantell Sans", var(--canvas-font); }
+.ct-note.ct-fancy .desc { font-family: "Shantell Sans", var(--canvas-font); color: #5A4E10; }
+
+/* ---------- Màu mè bản nhẹ: bảng thu nhỏ dưới 50% (.canvas.ct-lod) ----------
+   Ở cỡ đó bóng đổ, nền nhiều lớp và chi tiết nhỏ chỉ còn vài pixel, nhưng vẫn
+   là phần tốn nhất mỗi lần trình duyệt vẽ lại khi lia/zoom. Giữ màu nền chính
+   và hình dáng lớn (trục cuộn, viền vàng, sọc nguy hiểm, băng keo, khớp ghép),
+   bỏ phần còn lại.
+   Chi tiết bị bỏ dùng visibility: hidden chứ KHÔNG display: none: thẻ giữ
+   nguyên kích thước, nên qua ngưỡng dây nối không nhảy và bố cục không xê dịch. */
+.canvas.ct-lod .idea-card.ct-fancy { --card-shadow: none; box-shadow: none; animation: none; transition: none; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-chapter { background: #E8D5A6; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-map { background: #D9D0A6; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-puzzle { background: #EA9B4D; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-character { background: linear-gradient(#1D3570, #1D3570) padding-box, linear-gradient(#D9A945, #D9A945) border-box; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-boss { background: #2C0908; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-note { background: #F6E683; }
+.canvas.ct-lod .ct-fancy .ct-roll,
+.canvas.ct-lod .ct-fancy .ct-seal,
+.canvas.ct-lod .ct-fancy .ct-portrait,
+.canvas.ct-lod .ct-fancy .ct-knob,
+.canvas.ct-lod .ct-fancy .ct-skull,
+.canvas.ct-lod .ct-fancy .ct-hp i { box-shadow: none; }
+.canvas.ct-lod .ct-fancy .ct-seal { background: #9B1C14; }
+.canvas.ct-lod .ct-fancy .ct-portrait { background: #BFD4FF; }
+.canvas.ct-lod .ct-fancy .ct-roll { background: #8A5A2B; }
+.canvas.ct-lod .ct-fancy .ct-hp i { background: #D93A2B; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-character .title { background: #E9C56A; }
+.canvas.ct-lod .idea-card.ct-fancy.ct-boss .title { text-shadow: none; }
+.canvas.ct-lod .ct-fancy .desc,
+.canvas.ct-lod .ct-fancy .ct-compass,
+.canvas.ct-lod .ct-fancy .ct-route,
+.canvas.ct-lod .ct-fancy .ct-map-row,
+.canvas.ct-lod .ct-fancy .ct-unlock,
+.canvas.ct-lod .ct-fancy .ct-diff,
+.canvas.ct-lod .ct-fancy .ct-role,
+.canvas.ct-lod .ct-fancy .ct-stat,
+.canvas.ct-lod .ct-fancy .ct-hp-label,
+.canvas.ct-lod .ct-fancy .ct-rarity,
+.canvas.ct-lod .ct-fancy .ct-kicker,
+.canvas.ct-lod .ct-fancy .card-actions { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-card.ct-fancy.ct-boss.selected { animation: none; }
+}
+
+/* ---------- Loại thẻ tự tạo ----------
+   Luôn kiểu Gọn: vạch màu + chip, cùng luật .ct-compact ở trên (màu lấy từ
+   token bảng màu badge qua --ct-color). Popover tạo/sửa mượn mặt kính của
+   .badge-editor và chỉ thêm phần xem trước + lưới icon. */
+.ct-type-editor .ct-type-preview { display: flex; justify-content: center; padding: 2px 0 6px; }
+.ct-type-editor .ct-type-preview .ct-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin: 6px 0; }
+.ct-icon-pick {
+  display: grid; place-items: center; height: 26px; padding: 0; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+}
+.ct-icon-pick:hover { border-color: var(--ink-dim); }
+.ct-icon-pick.on { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }

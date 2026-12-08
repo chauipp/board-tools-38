@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 // Nạp một lần cho cả phiên. `import()` tự nhớ module đã nạp, nhưng cờ này chặn
 // luôn cả việc tạo promise thừa ở mỗi lần bấm.
 let fontsLoaded = false;
-function loadSketchFonts() {
+export function loadSketchFonts() {
   if (fontsLoaded) return Promise.resolve();
   fontsLoaded = true;
   // Tải hỏng (mạng chập) thì vẫn để skin bật: viền méo và nét rung không phụ

@@ -18,8 +18,8 @@ export function useWorkspaceInspectors({
     };
     return { flag, inspector, panels: (value) => {
       const current = controller.getSnapshot().state;
-      const next = typeof value === "function" ? value({ status: current.statusOpen, tag: current.tagOpen, palette: current.paletteOpen }) : value;
-      controller.update({ statusOpen: next.status, tagOpen: next.tag, paletteOpen: next.palette });
+      const next = typeof value === "function" ? value({ status: current.statusOpen, tag: current.tagOpen, palette: current.paletteOpen, type: current.typeOpen }) : value;
+      controller.update({ statusOpen: next.status, tagOpen: next.tag, paletteOpen: next.palette, typeOpen: next.type });
     } };
   }, [workspace.controller]);
 
@@ -38,7 +38,10 @@ export function useWorkspaceInspectors({
   const setTreeUI = useMemo(() => workspaceSetters.inspector("tree"), [workspaceSetters]);
   // Mặc định mở Trạng thái + Nhãn để giữ đúng hành vi cũ khi mới vào; Bảng màu
   // đóng. Trạng thái riêng của tài khoản, board và nhóm màn hình.
-  const panels = useMemo(() => ({ status: workspaceState.statusOpen, tag: workspaceState.tagOpen, palette: workspaceState.paletteOpen }), [workspaceState.statusOpen, workspaceState.tagOpen, workspaceState.paletteOpen]);
+  const panels = useMemo(() => ({ status: workspaceState.statusOpen, tag: workspaceState.tagOpen, palette: workspaceState.paletteOpen, type: workspaceState.typeOpen }), [workspaceState.statusOpen, workspaceState.tagOpen, workspaceState.paletteOpen, workspaceState.typeOpen]);
+  // Kiểu vẽ thẻ có loại trên board Game Design: Màu mè (true) hay Gọn.
+  const fancyCards = workspaceState.fancyCards;
+  const setFancyCards = useMemo(() => workspaceSetters.flag("fancyCards"), [workspaceSetters]);
   const setPanels = workspaceSetters.panels;
   const savedInspector = workspaceState.inspector;
   const snapshotsOpen = savedInspector?.type === "snapshots";
@@ -46,7 +49,7 @@ export function useWorkspaceInspectors({
   const setSnapshotsOpen = useMemo(() => workspaceSetters.inspector("snapshots"), [workspaceSetters]);
 
   return {
-    inspector, miniOpen, outlineOpen, panels, setMiniOpen, setOutlineOpen,
+    fancyCards, inspector, miniOpen, outlineOpen, panels, setFancyCards, setMiniOpen, setOutlineOpen,
     setPanels, setSnapshotsOpen, setTreeUI, snapshotsOpen, treeUI
   };
 }

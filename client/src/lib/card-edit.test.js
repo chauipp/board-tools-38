@@ -27,7 +27,7 @@ test("editedCardFields: xoá trắng tên → dùng tên mặc định; khoảng
 });
 
 test("cardEditFields: thẻ thiếu trường thì form nhận giá trị rỗng", () => {
-  assert.deepEqual(cardEditFields({ id: 1, title: "T" }), { title: "T", desc: "", tagId: null, statusId: null });
+  assert.deepEqual(cardEditFields({ id: 1, title: "T" }), { title: "T", desc: "", tagId: null, statusId: null, type: undefined, typeFields: {} });
 });
 
 // Đúng ca R3-3 qua đường dữ liệu thật: mở ô sửa thẻ 1 → người kia đổi trạng
@@ -47,4 +47,19 @@ test("R3-3: bấm Huỷ sau khi người kia đổi trạng thái → board mang
   const local = { nodes: [node], edges: [] };
   const board = mergeRemoteBoard(local, { nodes: [{ ...node, statusId: 2 }], edges: [] }, 1);
   assert.equal(board.nodes[0].statusId, 2);
+});
+
+test("editedCardFields: loại thẻ và trường riêng chỉ gửi khi đổi thật", () => {
+  const node = { id: 1, title: "Boss", desc: "", type: "boss", typeFields: { bossHp: "12 000", phases: 2 } };
+  const origin = cardEditFields(node);
+  const base = { title: "Boss", desc: "", tagId: null, statusId: null };
+  // Không có type/typeFields trong draft (board thường): không đụng tới.
+  assert.deepEqual(editedCardFields(origin, base, "x"), {});
+  // Ô số trả về chuỗi: "2" vẫn là 2, không tính là đổi.
+  assert.deepEqual(editedCardFields(origin, { ...base, type: "boss", typeFields: { bossHp: " 12 000 ", phases: "2" } }, "x"), {});
+  assert.deepEqual(editedCardFields(origin, { ...base, type: "boss", typeFields: { bossHp: "12 000", phases: "9" } }, "x"), { typeFields: { bossHp: "12 000", phases: 5 } });
+  // Bỏ loại thì gửi type undefined, giữ nguyên trường riêng.
+  const cleared = editedCardFields(origin, { ...base, type: undefined, typeFields: origin.typeFields }, "x");
+  assert.deepEqual(Object.keys(cleared), ["type"]);
+  assert.equal(cleared.type, undefined);
 });

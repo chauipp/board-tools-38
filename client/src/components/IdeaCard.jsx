@@ -7,6 +7,11 @@ import { editedCardFields } from "../lib/card-edit.js";
 import { hasNodeImage, nodeImageSrc } from "../lib/node-image.js";
 import { useCardEditForm } from "../lib/useCardEditForm.js";
 import BranchCollapseButton from "./BranchCollapseButton.jsx";
+import { isCardType } from "../../../shared/card-types.js";
+import SketchPaper from "./board/SketchPaper.jsx";
+import QuickEditBar from "./board/QuickEditBar.jsx";
+import { cardTypeColor, CardTypeDeco, CardTypeFieldInputs, CardTypeFacts, CardTypeHead, CardTypeLead } from "./board/card-type-ui.jsx";
+import { isInteractiveTarget } from "../lib/input-targets.js";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
 // để kéo/zoom/di chuột không bắt nó chạy lại cho từng thẻ ở mỗi khung hình.
@@ -42,11 +47,11 @@ function IdeaCard({
   node, boardId, statusDef, tagDef, statuses, tags, currentUser,
   editing, dimmed, linkPending, dropTarget, selected, flash,
   branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
-  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, h
+  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, h
 }) {
   const { t } = useLingui();
   // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
-  const { origin, title, setTitle, desc, setDesc, tagId, setTagId, statusId, setStatusId } = useCardEditForm(node, editing);
+  const { origin, title, setTitle, desc, setDesc, tagId, setTagId, statusId, setStatusId, type, setType, typeFields, setTypeFields } = useCardEditForm(node, editing);
   // Giữ phần tử gốc trong state (không phải ref) để effect đo kích thước chạy
   // lại đúng lúc React thay phần tử — chuyển qua/lại chế độ sửa là một cây DOM
   // khác hẳn, ref.current đổi âm thầm còn effect thì không hay biết.
@@ -76,8 +81,18 @@ function IdeaCard({
   else if (node.dashed === false) classNames.push("border-solid");
   const level = cardLevel(node);
   classNames.push(`lv-${level}`);
+  // Loại thẻ cố định (board Game Design): typeSkin là "fancy" | "compact", null
+  // ở board thường. Thẻ không có loại, hay mang id loại cũ, vẽ như thẻ thường.
+  // `customType`: loại tự tạo của board mà node.type trỏ tới — luôn vẽ kiểu Gọn.
+  const typed = !editing && !!typeSkin && (isCardType(node.type) || !!customType);
+  const fancy = typed && !customType && typeSkin === "fancy";
+  if (typed) classNames.push("ct", customType ? "ct-custom" : `ct-${node.type}`, fancy ? "ct-fancy" : "ct-compact");
+  const typeStyle = typed ? { "--ct-color": cardTypeColor(node.type, customType) } : null;
+  // Thẻ bản vẽ (node.sketch, shared/sketch.js): thẻ thường có thêm tờ vẽ.
+  if (node.sketch) classNames.push("sketch-card");
+  if (sketching) classNames.push("sketching");
 
-  const edited = () => editedCardFields(origin, { title, desc, tagId, statusId }, t`Ý tưởng mới`);
+  const edited = () => editedCardFields(origin, typeSkin ? { title, desc, tagId, statusId, type, typeFields } : { title, desc, tagId, statusId }, t`Ý tưởng mới`);
   // Đăng ký với board hàm đọc phần đang sửa: mở ô sửa thẻ khác (hay thêm thẻ,
   // trình chiếu) thì board lưu phần này trước thay vì bỏ nó (U-5).
   const editedRef = useRef(edited);
@@ -103,36 +118,36 @@ function IdeaCard({
     }
   }
 
+  // Sửa nhanh: nhấp đúp (hoặc ✎) thì chính thẻ thành ô sửa tại chỗ — tên và mô
+  // tả gõ ngay trên thẻ, các lựa chọn khác ở thanh nổi QuickEditBar.
   if (editing) {
     return (
       <div
-        className={classNames.join(" ")}
+        className={classNames.join(" ") + " quick-edit"}
         data-id={node.id}
         data-wob={node.id % 4}
         ref={setEl}
         style={{ left: node.x, top: node.y, ...(node.w ? { width: node.w } : {}), ...tintStyle }}
         onPointerDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
       >
-        <div className="edit-form">
-          <input type="text" autoFocus value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên ý tưởng`} onKeyDown={handleEditKeyDown} />
-          <textarea value={desc} onChange={(e) => { setDesc(e.target.value); h.liveText(node.id, "desc", e.target.value); }} placeholder={t`Mô tả ngắn`} onKeyDown={handleEditKeyDown} />
-          <div className="edit-row">
-            <select value={tagId ?? ""} onChange={(e) => setTagId(e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">{t`Không nhãn`}</option>
-              {tags.map((tg) => <option key={tg.id} value={tg.id}>{tg.name}</option>)}
-            </select>
-            <select value={statusId ?? ""} onChange={(e) => setStatusId(e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">{t`Không trạng thái`}</option>
-              {statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+        <div className="edit-form qe-form">
+          <input type="text" className="qe-title" autoFocus onFocus={(e) => e.target.select()} value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên ý tưởng`} onKeyDown={handleEditKeyDown} />
+          <textarea className="qe-desc" value={desc} onChange={(e) => { setDesc(e.target.value); h.liveText(node.id, "desc", e.target.value); }} placeholder={t`Mô tả ngắn`} onKeyDown={handleEditKeyDown} />
+          {typeSkin && <CardTypeFieldInputs type={type} typeFields={typeFields} setTypeFields={setTypeFields} onKeyDown={handleEditKeyDown} />}
+          <div className="qe-keys">
+            <Trans>Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp · Esc: hủy</Trans>
+            {" · "}<button type="button" className="save-btn qe-link" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
+            {" · "}<button type="button" className="cancel-btn qe-link" onClick={h.cancelEdit}><Trans>Hủy</Trans></button>
+            {hasNodeImage(node) && <>{" · "}<button type="button" className="qe-link" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button></>}
           </div>
-          <div className="edit-actions">
-            <button className="save-btn" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
-            <button className="cancel-btn" onClick={h.cancelEdit}><Trans>Hủy</Trans></button>
-            {hasNodeImage(node) && <button className="cancel-btn" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button>}
-          </div>
-          <div className="edit-hint"><Trans>Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp</Trans></div>
         </div>
+        <QuickEditBar
+          node={node} cardEl={el} statuses={statuses} tags={tags} palette={palette ?? []}
+          customTypes={customTypes ?? []} typesOn={!!typeSkin}
+          statusId={statusId} setStatusId={setStatusId} tagId={tagId} setTagId={setTagId} type={type} setType={setType}
+          h={h} onDone={() => h.save(node.id, edited())}
+        />
       </div>
     );
   }
@@ -153,20 +168,28 @@ function IdeaCard({
       style={{
         left: node.x, top: node.y,
         ...(node.w ? { width: node.w } : {}),
-        ...tintStyle
+        ...tintStyle,
+        ...typeStyle
       }}
       onPointerDown={canEdit ? (e) => h.mouseDown(e, node.id) : undefined}
       onClick={canEdit ? () => h.click(node.id) : undefined}
+      // Nhấp đúp vào thân thẻ = sửa nhanh. Thẻ bản vẽ dùng nhấp đúp để vẽ
+      // (tờ vẽ khai data-own-dblclick), nên phần còn lại của nó vẫn mở sửa nhanh.
+      onDoubleClick={canEdit && !node.locked ? (e) => { if (!isInteractiveTarget(e.target)) h.edit(node.id); } : undefined}
       onContextMenu={canEdit ? (e) => h.contextMenu(e, node.id) : undefined}
       onDragOver={canEdit ? (e) => e.preventDefault() : undefined}
       onDrop={canEdit ? (e) => h.dropImage(e, node.id) : undefined}
     >
       {/* Nút nằm cùng hàng với tiêu đề, không absolute: absolute thì tiêu đề dài
           chạy xuống dưới ngôi sao và bị đè. Tiêu đề co lại, nút giữ nguyên. */}
+      {typed && <CardTypeDeco node={node} fancy={fancy} />}
+      {typed && <CardTypeHead node={node} fancy={fancy} custom={customType} />}
       <div className="card-top">
+        {typed && <CardTypeLead node={node} fancy={fancy} />}
         {level === 1 && <span className="root-badge" title={t`Thẻ gốc`}>👑</span>}
         {node.locked && <span className="lock-badge">🔒</span>}
         {node.treeLayoutLock && layoutLocked && <span className="layout-lock-badge" title={t`Cây đang tự xếp và khóa vị trí`}><Trans>Tự xếp</Trans></span>}
+        {node.sketch && !typed && <span className="sk-chip"><Trans context="sketch card">Bản vẽ</Trans></span>}
         <div className="title">{node.title}</div>
         {canEdit && (
           <div className="card-actions">
@@ -183,6 +206,20 @@ function IdeaCard({
           </div>
         )}
       </div>
+      {node.sketch && (
+        <SketchPaper
+          nodeId={node.id}
+          sketch={node.sketch}
+          editing={!!sketching}
+          canDraw={canEdit && !node.locked}
+          onEnter={h.enterSketch}
+          onExit={h.exitSketch}
+          onSave={h.saveSketch}
+        />
+      )}
+      {node.sketch && canEdit && !node.locked && !sketching && (
+        <span className="sk-resize" title={t`Kéo để đổi cỡ thẻ bản vẽ`} onPointerDown={(e) => h.imageResize(e, node.id)} onClick={(e) => e.stopPropagation()} />
+      )}
       {hasNodeImage(node) && (
         <div className="card-img-wrap">
           <img className="card-img" src={nodeImageSrc(node, boardId)} alt="" draggable={false} />
@@ -209,6 +246,7 @@ function IdeaCard({
         </div>
       )}
       <div className="desc">{node.desc ? <MdLite text={node.desc} /> : null}</div>
+      {typed && !customType && <CardTypeFacts node={node} fancy={fancy} />}
       <div className="meta-row">
         {statusDef && (
           <span className="status-pill" data-badge-kind="status" data-badge-id={statusDef.id} style={{ background: colorVar(statusDef.color), color: contrastInk(statusDef.color) }}>{statusDef.name}</span>

@@ -1,16 +1,48 @@
+import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar } from "../../lib/badges.js";
 import FilterPanel from "../FilterPanel.jsx";
 import { IconStatus, IconTag, IconPalette, IconStar } from "./icons.jsx";
 import { useBoard } from "../../lib/board-context.js";
+import { CARD_TYPE_UI, CardTypeIcon, IconCardType } from "./card-type-ui.jsx";
+import CardTypeEditor from "./CardTypeEditor.jsx";
+import { addCustomCardType, removeCustomCardType, updateCustomCardType } from "../../lib/custom-card-types.js";
+import { customCardTypeId } from "../../../../shared/card-types.js";
 
 // Thanh đáy: đảo nút bật panel lọc (trạng thái, nhãn, bảng màu, yêu thích) và
 // đảo nội dung của panel đang mở. Trước là một khối JSX trong IdeaMap.jsx; cây
 // DOM và class giữ nguyên.
-export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, filterTags, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFilterFav, setFilterStatus, setFilterTags, togglePanel }) {
+export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filterStatus, filterTags, filterTypes, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, hasNoType, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFancyCards, setFilterFav, setFilterStatus, setFilterTags, setFilterTypes, togglePanel }) {
   const { store } = useBoard();
-  const { board } = store;
-  const { t } = useLingui();
+  const { board, role } = store;
+  const { t, i18n } = useLingui();
+  // Loại thẻ chỉ có ở board Game Design (shared/card-types.js): loại cố định
+  // và loại người dùng tự tạo (board.cardTypes, luôn kiểu Gọn).
+  const typesOn = board.kind === "game-design";
+  const canEdit = role !== "viewer";
+  const customTypes = board.cardTypes ?? [];
+  // Popover tạo/sửa loại tự tạo: { mode: "create" | "edit", def?, x, y } | null.
+  const [typeEditor, setTypeEditor] = useState(null);
+
+  function openTypeEditor(e, def) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!canEdit) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTypeEditor(def ? { mode: "edit", def, x: e.clientX, y: e.clientY } : { mode: "create", x: r.left, y: r.bottom + 4 });
+  }
+  function saveTypeEditor(value) {
+    const current = store.boardRef.current;
+    store.commit(typeEditor.mode === "edit" ? updateCustomCardType(current, typeEditor.def.id, value) : addCustomCardType(current, value), { from: current });
+    setTypeEditor(null);
+  }
+  function deleteCustomType() {
+    const current = store.boardRef.current;
+    const { id } = typeEditor.def;
+    store.commit(removeCustomCardType(current, id), { from: current });
+    setFilterTypes((prev) => { const next = { ...prev }; delete next[customCardTypeId(id)]; return next; });
+    setTypeEditor(null);
+  }
   return (
     <>
       {/* THANH ĐÁY — đảo nút bật panel, và ngay cạnh nó là đảo nội dung của panel
@@ -19,6 +51,8 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
       <div className="hud-bottom">
         <div className="island">
           <div className="island-row">
+            {/* Đứng đầu: trên board Game Design, loại thẻ là thứ lọc và gán nhiều nhất. */}
+            {typesOn && <button type="button" className={"island-btn" + (panels.type ? " on" : "")} title={t`Loại thẻ`} onClick={() => togglePanel("type")}><IconCardType /></button>}
             <button type="button" className={"island-btn" + (panels.status ? " on" : "")} title={t`Trạng thái`} onClick={() => togglePanel("status")}><IconStatus /></button>
             <button type="button" className={"island-btn" + (panels.tag ? " on" : "")} title={t`Nhãn`} onClick={() => togglePanel("tag")}><IconTag /></button>
             <button type="button" className={"island-btn" + (panels.palette ? " on" : "")} title={t`Bảng màu`} onClick={() => togglePanel("palette")}><IconPalette /></button>
@@ -33,6 +67,61 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
         {anyPanelOn && (
         <div className="island">
         <div className="filter-dock">
+        {typesOn && panels.type && (
+          <FilterPanel title={t`Loại thẻ`}>
+            {/* Như chip trạng thái: bấm = lọc, kéo vào thẻ = gán. Khác ở chỗ loại
+                thẻ cố định: không có nút +, chuột phải không mở menu sửa. */}
+            <div className="fb-chips">
+              {Object.keys(CARD_TYPE_UI).map((id) => (
+                <span
+                  key={id}
+                  className={"chip-toggle ct-type-chip" + (filterTypes[id] ? " on" : "")}
+                  style={{ "--ct-color": CARD_TYPE_UI[id].color }}
+                  onPointerDown={(e) => handleChipMouseDown(e, "type", id)}
+                  onClick={() => setFilterTypes((prev) => ({ ...prev, [id]: !prev[id] }))}
+                  title={`${i18n._(CARD_TYPE_UI[id].hint)} — ${t`bấm để lọc, kéo thả vào thẻ để gán loại`}`}
+                >
+                  <CardTypeIcon type={id} size={13} />
+                  {i18n._(CARD_TYPE_UI[id].label)}
+                </span>
+              ))}
+              {customTypes.map((item) => {
+                const id = customCardTypeId(item.id);
+                return (
+                  <span
+                    key={id}
+                    className={"chip-toggle ct-type-chip" + (filterTypes[id] ? " on" : "")}
+                    style={{ "--ct-color": colorVar(item.color) }}
+                    onPointerDown={(e) => handleChipMouseDown(e, "type", id)}
+                    onContextMenu={(e) => openTypeEditor(e, item)}
+                    onClick={() => setFilterTypes((prev) => ({ ...prev, [id]: !prev[id] }))}
+                    title={t`Bấm để lọc — kéo thả vào thẻ để gán loại — chuột phải để sửa`}
+                  >
+                    <CardTypeIcon icon={item.icon} size={13} />
+                    {item.name}
+                  </span>
+                );
+              })}
+              {canEdit && <button className="fb-add" onClick={(e) => openTypeEditor(e, null)} title={t`Thêm loại thẻ`}>+</button>}
+              {hasNoType && (
+                <span
+                  className={"chip-toggle" + (filterTypes.none ? " on" : "")}
+                  onPointerDown={(e) => handleChipMouseDown(e, "type", "none")}
+                  onClick={() => setFilterTypes((prev) => ({ ...prev, none: !prev.none }))}
+                  title={t`Lọc thẻ chưa có loại — kéo vào thẻ để bỏ loại`}
+                >
+                  <span className="dot dot-empty"></span>
+                  <Trans>Chưa có loại</Trans>
+                </span>
+              )}
+              {/* Kiểu vẽ thẻ có loại: riêng từng người, không đổi dữ liệu board. */}
+              <span className="ct-skin-toggle" role="radiogroup" aria-label={t`Kiểu thẻ`}>
+                <button type="button" role="radio" aria-checked={!fancyCards} className={!fancyCards ? "on" : ""} onClick={() => setFancyCards(false)}><Trans>Gọn</Trans></button>
+                <button type="button" role="radio" aria-checked={fancyCards} className={fancyCards ? "on" : ""} onClick={() => setFancyCards(true)}><Trans>Màu mè</Trans></button>
+              </span>
+            </div>
+          </FilterPanel>
+        )}
         {panels.status && (
           <FilterPanel title={t`Trạng thái`}>
             <div className="fb-chips">
@@ -131,6 +220,18 @@ export default function BoardHudBottom({ anyPanelOn, filterFav, filterStatus, fi
         </div>
         )}
       </div>
+      {typeEditor && (
+        <CardTypeEditor
+          key={typeEditor.def?.id ?? "new"}
+          x={typeEditor.x}
+          y={typeEditor.y}
+          initial={typeEditor.def}
+          submitLabel={typeEditor.mode === "edit" ? t`Lưu` : t`Thêm`}
+          onSubmit={saveTypeEditor}
+          onClose={() => setTypeEditor(null)}
+          onDelete={typeEditor.mode === "edit" ? deleteCustomType : undefined}
+        />
+      )}
     </>
   );
 }

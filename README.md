@@ -84,6 +84,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `lib/game-design/` - game-design logic by domain; `lib/game-design.js` re-exports it.
 - `lib/api.js` - HTTP calls go through `request()` (exceptions: `logout`, which only needs the network round trip, and the PDF upload in `lib/useNodeMedia.js`).
 - `components/board/` - board UI pieces (top bar, canvas, docks, popovers, …).
+- `components/board/card-type-ui.jsx` - fixed card types on Game Design boards: labels, icons, and the parts `IdeaCard` draws per type in the Compact and Fancy styles (CSS in `styles/board/card-types.css`). Below 50% zoom Fancy cards draw a lighter version (`.canvas.ct-lod`: flat colors, no shadows or small details, same size).
 - `components/game-design/` - game-design panels (loaded lazily from the edit dock).
 - `styles/board/` - board CSS split by area; `styles/board/index.css` imports them in an order that matters.
 - `__smoke__/` - smoke harness and scenarios (see above).
@@ -103,6 +104,8 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 ### Shared (`shared`)
 
 - `ink-kinds.js` - stroke/shape kinds; `game-design-limits.js` - game-design limits, relation ids and status lists. Edit these once; client and server both import them.
+- `card-types.js` - fixed card types of Game Design boards (chapter, map, puzzle, character, boss, note): ids, per-type fields, `node.typeFields` validation and cleanup. Cards store the id in `node.type`; ids not in the list count as "no type". Boards can also add their own types (`board.cardTypes`, counter `nextCardTypeId`, referenced as `node.type = "custom-<id>"`); those have only a name, icon and color, and always draw Compact. Pure helpers: `client/src/lib/custom-card-types.js`.
+- `sketch.js` - sketch cards: a normal card with `node.sketch` (`bg` + strokes in the sheet's own 320×200 coordinates, so moving/resizing the card moves/scales the drawing), limits, validation and `sketchPathD` (shared by the card SVG and PNG export). Drawing UI: `client/src/components/board/SketchPaper.jsx`.
 - `board-files.js` - files attached to cards (PDFs and card images): allowed image types, size limit, fileId format, file URL.
 - `board-diff.js` - `board:update` diff format (compute/apply). Server computes it, client (`client/src/lib/remote-mirror.js`) applies it onto its mirror of the server board and re-fetches the full board on a version gap.
 - `board-fields.js` - board content fields and `BOARD_COLLECTIONS` (each list field paired with its id counter). The server re-exports it (`server/board-fields.js`); the client reads `MAX_RECENT_SAVE_IDS` (`client/src/lib/save-queue.js`) and the field lists that `client/src/lib/rebase.js` walks.

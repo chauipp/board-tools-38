@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+
+// Thanh nổi bám theo một thẻ trên bảng (thanh sửa nhanh, thanh vẽ của thẻ bản
+// vẽ). Thanh nằm ở lớp nổi của trang (position: fixed), không nằm trong bảng:
+// nằm trong bảng thì nó bị zoom theo, bị các đảo góc màn hình che và tràn ra
+// ngoài khi thẻ ở sát mép.
+//
+// Mỗi khung hình đọc lại vị trí thẻ, nên lia, zoom, kéo thẻ đều theo kịp mà
+// không phải nối vào từng nguồn thay đổi. Chỉ GHI khi vị trí thật sự đổi.
+// Thanh đứng trên thẻ; trên đó hết chỗ (vướng thanh đảo trên cùng) thì xuống
+// dưới, và luôn kẹp trong màn hình. data-above="1" khi đứng trên thẻ, để bảng
+// chọn bật ra phía ngoài thẻ.
+const GAP = 12, EDGE = 8, TOP_RESERVED = 60;
+
+export function useFollowCard(barRef, cardEl) {
+  useEffect(() => {
+    if (!cardEl) return undefined;
+    let frame, last = "";
+    const place = () => {
+      const bar = barRef.current;
+      if (bar) {
+        const c = cardEl.getBoundingClientRect(), w = bar.offsetWidth, h = bar.offsetHeight;
+        const left = Math.round(Math.min(Math.max(EDGE, c.left + c.width / 2 - w / 2), window.innerWidth - w - EDGE));
+        let top = c.top - h - GAP, above = true;
+        if (top < TOP_RESERVED) { top = Math.min(c.bottom + GAP, window.innerHeight - h - EDGE); above = false; }
+        const next = `${left},${Math.round(top)},${above}`;
+        if (next !== last) {
+          last = next;
+          bar.style.transform = `translate(${left}px, ${Math.round(top)}px)`;
+          bar.dataset.above = above ? "1" : "";
+        }
+      }
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [barRef, cardEl]);
+}

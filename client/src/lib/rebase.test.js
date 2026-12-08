@@ -484,3 +484,18 @@ test("R5-7b: keepCounters giữ bộ đếm cao nhất giữa bản nhập và b
   const ahead = keepCounters(boardOf({ nodes: [N(12)], nextNodeId: 5 }), current);
   assert.equal(ahead.nextNodeId, 13, "luôn lớn hơn mọi id đang có");
 });
+
+test("id loại thẻ tự tạo bị cấp lại thì node.type \"custom-<id>\" của mình trỏ theo", () => {
+  const base = boardOf({ cardTypes: [], nextCardTypeId: 1, nextNodeId: 1 });
+  const server = boardOf({ cardTypes: [{ id: 1, name: "của người kia", icon: "gem", color: "dot-1" }], nextCardTypeId: 2, nextNodeId: 1 });
+  const mine = boardOf({
+    cardTypes: [{ id: 1, name: "của mình", icon: "key", color: "dot-2" }],
+    nodes: [N(1, { type: "custom-1" })],
+    nextCardTypeId: 2, nextNodeId: 2
+  });
+  const out = rebaseBoard(server, base, mine);
+  const mineType = out.cardTypes.find((item) => item.name === "của mình");
+  assert.notEqual(mineType.id, 1);
+  assert.equal(out.nodes.find((n) => n.id === 1).type, `custom-${mineType.id}`);
+  assert.ok(out.cardTypes.some((item) => item.name === "của người kia" && item.id === 1));
+});

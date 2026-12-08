@@ -19,6 +19,8 @@
 import { isImageFileId } from "../../shared/board-files.js";
 import { BRIDGE_OVER_PER_EDGE, isBridgeEntry } from "../../shared/edge-bridges.js";
 import { isBoardKind } from "../../shared/board-kinds.js";
+import { CUSTOM_CARD_TYPE_LIMITS, customCardTypeError, typeFieldsError } from "../../shared/card-types.js";
+import { sketchError } from "../../shared/sketch.js";
 import { GAME_DESIGN_DETAIL_LIMITS, GAME_DESIGN_TECHNICAL_NOTES_LIMIT, RELATION_IDS } from "../../shared/game-design-limits.js";
 import { BOARD_LIST_FIELDS as LIST_FIELDS, BOARD_COUNTER_FIELDS as COUNTER_FIELDS } from "../board-fields.js";
 import {
@@ -46,6 +48,7 @@ export const BOARD_LIMITS = {
   statuses: 500,
   tags: 500,
   palette: 500,
+  cardTypes: CUSTOM_CARD_TYPE_LIMITS.count,
   totalDrawingPoints: 300_000,
   titleLen: 1000,
   descLen: 100_000,
@@ -94,6 +97,11 @@ export function validateBoardPayload(body) {
     }
   }
 
+  for (const item of body.cardTypes || []) {
+    const invalid = customCardTypeError(item);
+    if (invalid) return invalid;
+  }
+
   for (const field of COUNTER_FIELDS) {
     if (badNumber(body[field])) return `${field} không phải số dùng được`;
   }
@@ -113,6 +121,10 @@ export function validateBoardPayload(body) {
     if (node.type !== undefined && (typeof node.type !== "string" || node.type.length > 80)) {
       return "node.type không hợp lệ";
     }
+    const typeFieldsInvalid = typeFieldsError(node.typeFields);
+    if (typeFieldsInvalid) return typeFieldsInvalid;
+    const sketchInvalid = sketchError(node.sketch);
+    if (sketchInvalid) return sketchInvalid;
     // Ảnh thẻ nằm trong kho file; node chỉ giữ metadata. fileId sai dạng thì
     // GET file trả 404 mãi, nên chặn ở đây thay vì ghi một thẻ ảnh hỏng.
     if (node.imageFile !== undefined && node.imageFile !== null && (

@@ -42,7 +42,7 @@ export function useViewportInput({
   function handlePlaceCaptureMouseDown(e) {
     if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
-    if (placeTool === "node") placeNodeAt(e.clientX, e.clientY);
+    if (placeTool === "node" || placeTool === "sketch") placeNodeAt(e.clientX, e.clientY, placeTool);
     else if (placeTool === "group") startPlaceGroup(e);
   }
 

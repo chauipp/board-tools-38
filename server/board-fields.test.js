@@ -17,8 +17,8 @@ import {
 // trong broadcast/restore là mất dữ liệu âm thầm phía người nhận.
 const CONTENT_KEYS = [
   "kind", "gameDesignBrief", "gameDesignFlow", "gameDesignBalance",
-  "nodes", "edges", "groups", "statuses", "tags", "palette", "bg", "grid", "pack", "drawings",
-  "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId"
+  "nodes", "edges", "groups", "statuses", "tags", "palette", "bg", "grid", "pack", "drawings", "cardTypes",
+  "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId", "nextCardTypeId"
 ];
 // `recentSaveIds` (R5-1): mã của các lần lưu gần nhất, để client biết một cú
 // PUT mất phản hồi thực ra đã được ghi hay chưa. Không phải nội dung: client
@@ -54,6 +54,7 @@ function fullBoard() {
     statuses: [{ id: 1, name: "S" }],
     tags: [],
     palette: [],
+    cardTypes: [],
     bg: "dots",
     grid: true,
     pack: "default",
@@ -65,6 +66,7 @@ function fullBoard() {
     nextTagId: 1,
     nextPaletteId: 1,
     nextDrawingId: 1,
+    nextCardTypeId: 1,
     view: { x: 0, y: 0, scale: 1 },
     updatedAt: new Date("2026-01-01T00:00:00.000Z")
   };
@@ -195,9 +197,9 @@ test("board shape: restore snapshot ghi, broadcast và trả về đúng tập k
 });
 
 test("board-fields: các danh sách field khớp hợp đồng đã chụp", () => {
-  assert.deepEqual(BOARD_LIST_FIELDS, ["nodes", "edges", "groups", "drawings", "statuses", "tags", "palette"]);
+  assert.deepEqual(BOARD_LIST_FIELDS, ["nodes", "edges", "groups", "drawings", "statuses", "tags", "palette", "cardTypes"]);
   assert.deepEqual(BOARD_COUNTER_FIELDS, [
-    "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId"
+    "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId", "nextCardTypeId"
   ]);
   assert.deepEqual(BOARD_THEME_FIELDS, ["bg", "grid", "pack"]);
   assert.deepEqual(BOARD_GAME_DESIGN_FIELDS, ["gameDesignBrief", "gameDesignFlow", "gameDesignBalance"]);

@@ -17,6 +17,7 @@
 // dùng chứ không phải một khung hình xấu.
 
 import { BOARD_COLLECTIONS, BOARD_GAME_DESIGN_FIELDS, BOARD_THEME_FIELDS } from "../../../shared/board-fields.js";
+import { customCardTypeId, customCardTypeNumber } from "../../../shared/card-types.js";
 
 // Mọi bộ sưu tập trong board đều là mảng các đối tượng có `id`, mỗi bộ đi kèm
 // một bộ đếm id kế tiếp. Lấy từ shared (CQ-6): trước đây chép tay ở đây, thêm
@@ -271,6 +272,7 @@ function remapTreeLock(lock, plan) {
 // Bản đồ tham chiếu trong board:
 //   edge.from/to  → nodes hoặc groups, tuỳ fromKind/toKind
 //   node.statusId → statuses ·  node.tagId → tags
+//   node.type     → cardTypes, dưới dạng CHUỖI "custom-<id>" (shared/card-types.js)
 //   color         → palette, dưới dạng CHUỖI token "pal-<id>" (xem lib/palette.js)
 function rewriteRefs(key, item, plan) {
   let out = item;
@@ -294,6 +296,9 @@ function rewriteRefs(key, item, plan) {
     if (refs !== out) out = refs;
     if (Number.isFinite(item.statusId)) set("statusId", remapped(plan, "statuses", item.statusId));
     if (Number.isFinite(item.tagId)) set("tagId", remapped(plan, "tags", item.tagId));
+    // Loại thẻ tự tạo: node.type = "custom-<id>" trỏ vào cardTypes.
+    const customType = customCardTypeNumber(item.type);
+    if (customType !== null) set("type", customCardTypeId(remapped(plan, "cardTypes", customType)));
   }
 
   if ((key === "nodes" || key === "groups") && item.treeLayoutLock) {

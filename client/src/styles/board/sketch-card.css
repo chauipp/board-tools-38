@@ -1,0 +1,64 @@
+/* Thẻ bản vẽ (components/board/SketchPaper.jsx, shared/sketch.js): thẻ thường
+   có thêm tờ vẽ ở giữa. Tờ vẽ giữ đúng tỉ lệ SKETCH_W:SKETCH_H (16:10) nên đổi
+   cỡ thẻ thì hình co giãn mà không méo. Màu nền tờ vẽ là màu giấy cố định, không
+   theo theme: nét vẽ màu tối phải đọc được ở cả theme sáng lẫn tối. */
+
+.idea-card .sk-chip {
+  flex-shrink: 0; align-self: center; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 5px;
+  color: #4FA7BA; background: color-mix(in srgb, #4FA7BA 16%, transparent);
+}
+
+.idea-card .sk-paper {
+  position: relative; margin-top: 7px; aspect-ratio: 16 / 10;
+  border: 1px solid var(--line); border-radius: 5px; overflow: hidden;
+}
+.idea-card .sk-paper svg { display: block; width: 100%; height: 100%; }
+.sk-paper .sk-stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: none; }
+.sk-paper.sk-bg-none { background: transparent; border-style: dashed; }
+.sk-paper.sk-bg-white { background: #F4F1E6; }
+.sk-paper.sk-bg-grid {
+  background-color: #F4F1E6;
+  background-image: linear-gradient(rgba(40,60,90,0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(40,60,90,0.13) 1px, transparent 1px);
+  background-size: 5% 8%;
+}
+.sk-paper.sk-bg-dots { background-color: #F4F1E6; background-image: radial-gradient(rgba(40,40,30,0.28) 1.1px, transparent 1.3px); background-size: 4.4% 7%; }
+.sk-paper.sk-bg-dark { background: #14160F; }
+
+/* Nút "✎ Vẽ" chỉ hiện khi rê chuột lên tờ vẽ, cho người chưa biết nhấp đúp. */
+.sk-paper .sk-draw-btn {
+  position: absolute; right: 6px; bottom: 6px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+  font-size: 11px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong);
+  opacity: 0; transition: opacity 0.12s;
+}
+.idea-card:hover .sk-paper .sk-draw-btn { opacity: 1; }
+
+/* Chế độ vẽ: thẻ nổi lên trên mọi thẻ khác, viền xanh, con trỏ chữ thập. */
+.idea-card.sketching { z-index: 20; cursor: default; outline: 2px solid #4FA7BA; outline-offset: 3px; }
+.idea-card.sketching:hover { transform: none; }
+.idea-card.sketching .sk-paper { cursor: crosshair; touch-action: none; }
+.idea-card.sketching .sk-paper.erase { cursor: cell; }
+.idea-card.sketching .sk-paper.erase .sk-stroke:hover { opacity: 0.35; }
+.idea-card.sketching .connector-zone { display: none; }
+
+/* Tay cầm đổi cỡ ở góc dưới phải (dùng lại handler đổi cỡ ảnh: chỉ đổi node.w). */
+.idea-card .sk-resize {
+  position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; opacity: 0; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--ink-dim) 50%, var(--ink-dim) 60%, transparent 60%, transparent 72%, var(--ink-dim) 72%, var(--ink-dim) 82%, transparent 82%);
+}
+.idea-card.sketch-card:hover .sk-resize { opacity: 0.8; }
+
+/* Thanh công cụ vẽ: khung, vạch chia và nút Xong dùng chung .float-bar
+   (float-bar.css); ở đây chỉ còn phần riêng của thanh vẽ. */
+.sk-toolbar .sk-tb {
+  width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px;
+  background: none; color: var(--ink-dim); cursor: pointer;
+}
+.sk-toolbar .sk-tb:hover { background: var(--surface-2); color: var(--ink); }
+.sk-toolbar .sk-tb.on { background: var(--accent); color: var(--accent-ink); }
+.sk-toolbar .sk-sw { width: 17px; height: 17px; padding: 0; border-radius: 50%; border: 2px solid var(--line-strong); cursor: pointer; }
+.sk-toolbar .sk-sw.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--surface); }
+.sk-toolbar .sk-lbl { font-size: 10.5px; color: var(--ink-dim); margin: 0 2px 0 3px; }
+.sk-toolbar .sk-bgsel { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.sk-toolbar .sk-bgsel button { border: 0; background: none; padding: 3px 7px; border-radius: 6px; font-size: 11px; color: var(--ink-dim); cursor: pointer; }
+.sk-toolbar .sk-bgsel button.on { background: var(--surface-2); color: var(--ink); }
+.sk-toolbar .sk-full { font-size: 10.5px; color: var(--accent); margin-left: 4px; }

@@ -19,6 +19,8 @@ export function useCardEditForm(node, editing) {
   const [desc, setDesc] = useState(node.desc ?? "");
   const [tagId, setTagId] = useState(node.tagId ?? null);
   const [statusId, setStatusId] = useState(node.statusId ?? null);
+  const [type, setType] = useState(node.type);
+  const [typeFields, setTypeFields] = useState(node.typeFields ?? {});
   // Giá trị lúc mở ô sửa: khi lưu chỉ gửi trường khác với nó.
   const [origin, setOrigin] = useState(() => cardEditFields(node));
 
@@ -28,8 +30,9 @@ export function useCardEditForm(node, editing) {
       const start = cardEditFields(node);
       setOrigin(start);
       setTitle(start.title); setDesc(start.desc); setTagId(start.tagId); setStatusId(start.statusId);
+      setType(start.type); setTypeFields(start.typeFields);
     }
   }
 
-  return { origin, title, setTitle, desc, setDesc, tagId, setTagId, statusId, setStatusId };
+  return { origin, title, setTitle, desc, setDesc, tagId, setTagId, statusId, setStatusId, type, setType, typeFields, setTypeFields };
 }

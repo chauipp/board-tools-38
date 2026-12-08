@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildNodeFilter, focusNeighborhood } from "./board-filters.js";
 import { EMPTY_ARRAY } from "./board-constants.js";
+import { customCardTypeId } from "../../../shared/card-types.js";
 
 // Bộ lọc thẻ (trạng thái, nhãn, yêu thích), ô tìm kiếm, chế độ tập trung
 // (focusId → các thẻ cách ≤2 bước) và danh sách kết quả để nhảy qua lại.
@@ -9,6 +10,7 @@ export function useBoardFilters({ board }) {
   const depsRef = useRef({});
   const [filterStatus, setFilterStatus] = useState({});
   const [filterTags, setFilterTags] = useState({});
+  const [filterTypes, setFilterTypes] = useState({});
   const [filterFav, setFilterFav] = useState(false);
   const [search, setSearch] = useState("");
   // Ô tìm kiếm thu về một nút: 170px + nhãn là chỗ thường trực cho việc thỉnh
@@ -20,9 +22,11 @@ export function useBoardFilters({ board }) {
 
   // Bộ lọc dựng MỘT lần cho mỗi lần đổi điều kiện, thay vì tính lại
   // Object.keys(...).filter(...) bên trong mỗi thẻ ở mỗi lần render.
+  const cardTypes = board?.cardTypes;
+  const customTypeIds = useMemo(() => new Set((cardTypes ?? []).map((item) => customCardTypeId(item.id))), [cardTypes]);
   const passesFilter = useMemo(
-    () => buildNodeFilter({ filterStatus, filterTags, filterFav, search }),
-    [filterStatus, filterTags, filterFav, search]
+    () => buildNodeFilter({ filterStatus, filterTags, filterTypes, customTypeIds, filterFav, search }),
+    [filterStatus, filterTags, filterTypes, customTypeIds, filterFav, search]
   );
 
   // Theo từng mảng, không theo cả board (L-1): đổi tên board không lọc lại.
@@ -42,6 +46,7 @@ export function useBoardFilters({ board }) {
   const activeFilterCount =
     Object.values(filterStatus).filter(Boolean).length +
     Object.values(filterTags).filter(Boolean).length +
+    Object.values(filterTypes).filter(Boolean).length +
     (filterFav ? 1 : 0) +
     (search.trim() ? 1 : 0);
   const matchCount = matches.length;
@@ -58,6 +63,7 @@ export function useBoardFilters({ board }) {
   function clearFilters() {
     setFilterStatus({});
     setFilterTags({});
+    setFilterTypes({});
     setFilterFav(false);
     setSearch("");
   }
@@ -70,9 +76,9 @@ export function useBoardFilters({ board }) {
   }
 
   return {
-    filterStatus, setFilterStatus, filterTags, setFilterTags, filterFav, setFilterFav,
+    filterStatus, setFilterStatus, filterTags, setFilterTags, filterTypes, setFilterTypes, filterFav, setFilterFav,
     search, setSearch, searchOpen, setSearchOpen, toggleSearch, focusId, setFocusId, matchIdx,
-    passesFilter, focusSet, matches, activeFilterCount, matchCount, goToMatch, clearFilters,
+    passesFilter, customTypeIds, focusSet, matches, activeFilterCount, matchCount, goToMatch, clearFilters,
     bind: (d) => { depsRef.current = d; }
   };
 }

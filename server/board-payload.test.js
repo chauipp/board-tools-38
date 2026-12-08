@@ -448,3 +448,44 @@ test("cầu vượt sai hình dạng hoặc quá dài bị chặn", () => {
     assert.match(validateBoardPayload(body), /bridgeOver/, JSON.stringify(bad).slice(0, 40));
   }
 });
+
+test("node.typeFields của loại thẻ: hợp lệ đi qua, sai hình dạng hay quá dài bị chặn", () => {
+  const withFields = (typeFields) => {
+    const body = good();
+    body.nodes = [{ ...body.nodes[0], type: "boss", typeFields }];
+    return body;
+  };
+  assert.equal(validateBoardPayload(withFields({ bossHp: "12 000", phases: 2 })), null);
+  assert.equal(validateBoardPayload(withFields(undefined)), null);
+  assert.match(validateBoardPayload(withFields([])), /typeFields/);
+  assert.match(validateBoardPayload(withFields({ phases: { x: 1 } })), /typeFields\.phases/);
+  assert.match(validateBoardPayload(withFields({ phases: Infinity })), /typeFields\.phases/);
+  assert.match(validateBoardPayload(withFields({ bossHp: "x".repeat(201) })), /typeFields\.bossHp/);
+});
+
+test("board.cardTypes: loại thẻ tự tạo hợp lệ đi qua, sai hình dạng bị chặn", () => {
+  const withTypes = (cardTypes) => ({ ...good(), cardTypes, nextCardTypeId: 3 });
+  assert.equal(validateBoardPayload(withTypes([{ id: 1, name: "Vật phẩm", icon: "gem", color: "dot-3" }])), null);
+  assert.equal(validateBoardPayload(good()), null);
+  assert.match(validateBoardPayload(withTypes([{ id: 1, name: "  ", icon: "gem", color: "dot-3" }])), /cardTypes\.name/);
+  assert.match(validateBoardPayload(withTypes([{ id: 1, name: "A", icon: "rocket", color: "dot-3" }])), /cardTypes\.icon/);
+  assert.match(validateBoardPayload(withTypes([{ id: 0, name: "A", icon: "gem", color: "dot-3" }])), /cardTypes\.id/);
+  assert.match(validateBoardPayload(withTypes("x")), /cardTypes/);
+});
+
+test("node.sketch của thẻ bản vẽ: hợp lệ đi qua, sai hình dạng hay quá trần bị chặn", () => {
+  const withSketch = (sketch) => {
+    const body = good();
+    body.nodes = [{ ...body.nodes[0], w: 320, sketch }];
+    return body;
+  };
+  const pen = { k: "pen", c: "#2B2A24", w: 3.5, p: [10, 10, 20, 30, 40, 35] };
+  assert.equal(validateBoardPayload(withSketch({ bg: "grid", strokes: [pen, { k: "rect", c: "#C0392B", w: 2, p: [5, 5, 60, 40] }] })), null);
+  assert.equal(validateBoardPayload(withSketch({ bg: "none", strokes: [] })), null);
+  assert.match(validateBoardPayload(withSketch({ bg: "plaid", strokes: [] })), /sketch\.bg/);
+  assert.match(validateBoardPayload(withSketch({ bg: "grid", strokes: [{ ...pen, k: "spray" }] })), /sai kiểu/);
+  assert.match(validateBoardPayload(withSketch({ bg: "grid", strokes: [{ ...pen, p: [1, 2, 3] }] })), /số điểm/);
+  assert.match(validateBoardPayload(withSketch({ bg: "grid", strokes: [{ k: "line", c: "#000", w: 2, p: [0, 0, 1, 1, 2, 2] }] })), /hình sai/);
+  assert.match(validateBoardPayload(withSketch({ bg: "grid", strokes: [{ ...pen, p: [0, 0, 9999, 0] }] })), /toạ độ/);
+  assert.match(validateBoardPayload(withSketch({ bg: "grid", strokes: [{ ...pen, w: 99 }] })), /độ dày/);
+});

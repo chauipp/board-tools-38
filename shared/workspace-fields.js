@@ -6,7 +6,10 @@
 
 // Công tắc bật/tắt và giá trị mặc định phía client.
 export const WORKSPACE_FLAG_DEFAULTS = Object.freeze({
-  miniOpen: true, outlineOpen: false, statusOpen: true, tagOpen: true, paletteOpen: false, toolsOpen: true
+  miniOpen: true, outlineOpen: false, statusOpen: true, tagOpen: true, paletteOpen: false, toolsOpen: true,
+  // Thanh đáy "Loại thẻ" và kiểu vẽ thẻ có loại (true = Màu mè, false = Gọn).
+  // Chỉ có tác dụng trên board Game Design; mỗi người chọn cho riêng mình.
+  typeOpen: true, fancyCards: true
 });
 export const WORKSPACE_TOGGLES = Object.keys(WORKSPACE_FLAG_DEFAULTS);
 

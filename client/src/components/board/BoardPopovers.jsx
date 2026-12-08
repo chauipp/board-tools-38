@@ -11,6 +11,8 @@ import { bridgeInfo } from "../../lib/edge-crossings.js";
 import CommentsPopover from "./CommentsPopover.jsx";
 import { useBoard } from "../../lib/board-context.js";
 import { copyText } from "../../lib/clipboard.js";
+import { CARD_TYPE_UI, CardTypeIcon } from "./card-type-ui.jsx";
+import { customCardTypeNumber } from "../../../../shared/card-types.js";
 
 // Mọi popover nổi trên bảng: bóng chip/màu đang kéo, menu màu của thẻ và khung,
 // trình sửa badge, trình sửa màu, menu dây, bình luận. Trước là một khối JSX
@@ -19,12 +21,22 @@ export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, r
   const { store, selection } = useBoard();
   const { board } = store;
   const { selectedGroupIds, selectedIds, setSelectedIds } = selection;
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   return (
     <>
       {chipDrag && (
         <div className="chip-ghost" style={{ left: chipDrag.x, top: chipDrag.y }}>
-          {(() => {
+          {chipDrag.kind === "type" ? (
+            <>
+              {(() => {
+                if (chipDrag.value === "none") return <><span className="dot"></span>{t`Chưa có loại`}</>;
+                const customId = customCardTypeNumber(chipDrag.value);
+                const custom = customId == null ? null : (board.cardTypes ?? []).find((item) => item.id === customId);
+                return <><CardTypeIcon type={chipDrag.value} icon={custom?.icon} size={12} />{custom ? custom.name : i18n._(CARD_TYPE_UI[chipDrag.value].label)}</>;
+              })()}
+              <DropCount targetId={dropTargetId} idsFor={dropIdsFor} />
+            </>
+          ) : (() => {
             const def = chipDrag.value === "none"
               ? null
               : (chipDrag.kind === "status" ? statusById(board, Number(chipDrag.value)) : tagById(board, Number(chipDrag.value)));

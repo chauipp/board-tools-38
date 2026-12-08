@@ -1,5 +1,6 @@
 import { buildEdgeRoutes } from "./edge-routing.js";
 import { bridgeArc, bridgeHoles, bridgesFor, CUT_REACH, CUT_WIDTH } from "./edge-crossings.js";
+import { SKETCH_H, SKETCH_W, sketchPathD } from "../../../shared/sketch.js";
 
 const PAD = 60, SCALE = 2;
 const EDGE_WIDTH = 1.2, EDGE_DASH = [6, 5];
@@ -136,11 +137,36 @@ export function drawBoardToCanvas(board, sizeOf, theme) {
     ctx.fillStyle = theme.ink;
     ctx.font = "bold 12px sans-serif";
     ctx.fillText(n.title, n.x + 10, n.y + 18, cw - 20);
+    // Thẻ bản vẽ: tờ vẽ ngay dưới tiêu đề, mô tả xuống dưới tờ vẽ.
+    const paperBottom = n.sketch ? drawSketch(ctx, n.sketch, n.x + 8, n.y + 28, cw - 16) : null;
     ctx.font = "10px sans-serif";
     ctx.fillStyle = theme.inkDim;
     const desc = (n.desc || "").replace(/\n/g, " ");
-    if (desc) ctx.fillText(desc.length > 60 ? desc.slice(0, 57) + "…" : desc, n.x + 10, n.y + 34, cw - 20);
+    if (desc) ctx.fillText(desc.length > 60 ? desc.slice(0, 57) + "…" : desc, n.x + 10, paperBottom != null ? paperBottom + 14 : n.y + 34, cw - 20);
   });
 
   return canvas;
+}
+
+// Tờ vẽ của thẻ bản vẽ (node.sketch) vẽ lên canvas xuất PNG: cùng nền giấy và
+// cùng đường nét (sketchPathD) với SVG trên thẻ. Trả về mép dưới của tờ vẽ.
+const SKETCH_PAPER = { white: "#F4F1E6", grid: "#F4F1E6", dots: "#F4F1E6", dark: "#14160F" };
+function drawSketch(ctx, sketch, x, y, w) {
+  const h = w * SKETCH_H / SKETCH_W;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 4);
+  if (SKETCH_PAPER[sketch.bg]) { ctx.fillStyle = SKETCH_PAPER[sketch.bg]; ctx.fill(); }
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.scale(w / SKETCH_W, h / SKETCH_H);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const stroke of sketch.strokes ?? []) {
+    ctx.strokeStyle = stroke.c;
+    ctx.lineWidth = stroke.w;
+    ctx.stroke(new Path2D(sketchPathD(stroke)));
+  }
+  ctx.restore();
+  return y + h;
 }

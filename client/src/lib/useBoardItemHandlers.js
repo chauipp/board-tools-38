@@ -4,7 +4,7 @@ import { useStableHandlers } from "./useStableHandlers.js";
 // mỗi khoá gọi xuyên tới bản mới nhất của hàm xử lý qua useStableHandlers. Trước
 // nằm trong IdeaMap.jsx.
 export function useBoardItemHandlers({
-  beginCardEdit, cardDragClickGuardRef, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+  applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
 }) {
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
   // lib/useStableHandlers.js): mỗi khoá gọi xuyên tới bản mới nhất của hàm.
@@ -15,11 +15,15 @@ export function useBoardItemHandlers({
     contextMenu: (e, id) => openColorMenu(e, "card", id),
     connectorMouseDown: (e, id, direction) => handleConnectorMouseDown(e, id, direction),
     // Mở ô sửa thẻ khác thì lưu ô đang mở trước (U-5).
-    edit: (id) => beginCardEdit(id),
+    // Mở sửa nhanh thì thoát chế độ vẽ: hai chế độ không được cùng bật trên một thẻ.
+    edit: (id) => { setSketchEditId(null); beginCardEdit(id); },
     trackEdit: (id, read) => trackCardEdit(id, read),
     cancelEdit: () => setEditingId(null),
     remove: (id) => deleteNode(id),
     toggleFavorite: (id) => toggleFavorite(id),
+    // Sửa nhanh (QuickEditBar): màu và bậc có hiệu lực ngay, như menu chuột phải.
+    applyColor: (id, color) => applyNodeColor(id, color),
+    applyLevel: (id, level) => applyNodeLevel(id, level),
     openComments: (e, id) => { setColorMenu(null); setEdgeMenu(null); setCommentsFor({ id, x: e.clientX, y: e.clientY }); },
     liveText: (id, field, value) => sendLiveText({ nodeId: id, field, value }),
     save: (id, fields) => saveNodeEdit(id, fields),
@@ -27,7 +31,11 @@ export function useBoardItemHandlers({
     dropImage: (e, id) => handleImageDrop(e, id),
     removeImage: (id) => removeNodeImage(id),
     imageResize: (e, id) => handleImageResizeMouseDown(e, id),
-    pdfResize: (e, id) => handlePdfResizeMouseDown(e, id)
+    pdfResize: (e, id) => handlePdfResizeMouseDown(e, id),
+    // Thẻ bản vẽ: vào/thoát chế độ vẽ, lưu tờ vẽ sau mỗi nét.
+    enterSketch: (id) => { setEditingId(null); setSketchEditId(id); },
+    exitSketch: () => setSketchEditId(null),
+    saveSketch: (id, sketch) => saveSketch(id, sketch)
   });
 
   const groupHandlers = useStableHandlers({

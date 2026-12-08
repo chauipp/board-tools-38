@@ -56,7 +56,7 @@ test("mở ô sửa sau khi thẻ đổi tên: khung hình đầu đã có tên 
     assert.equal(f.title, "Tên mới");
     assert.equal(f.desc, "Mô tả");
     assert.equal(f.statusId, 3);
-    assert.deepEqual(f.origin, { title: "Tên mới", desc: "Mô tả", tagId: null, statusId: 3 });
+    assert.deepEqual(f.origin, { title: "Tên mới", desc: "Mô tả", tagId: null, statusId: 3, type: undefined, typeFields: {} });
   }
   await unmount();
 });

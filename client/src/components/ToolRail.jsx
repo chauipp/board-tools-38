@@ -17,6 +17,16 @@ function IconEraser() {
 function IconCard() {
   return <svg viewBox="0 0 20 20" width="18" height="18"><rect x="2.5" y="5" width="11" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M16 6.5 L16 12 M13.3 9.2 L18.7 9.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>;
 }
+// Thẻ có tờ vẽ: khung thẻ + một nét vẽ bên trong.
+function IconSketchCard() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
+      <path d="M5.5 13c1.5-3 3-4 4.2-2.2 1 1.6 2.3.5 4.8-3.3" />
+    </svg>
+  );
+}
+
 function IconFrame() {
   return <svg viewBox="0 0 20 20" width="18" height="18"><rect x="2.5" y="3.5" width="15" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2.4" /></svg>;
 }
@@ -133,6 +143,13 @@ export default function ToolRail({
           disabled={!canEdit}
           onClick={() => onPlace("node")}
         ><IconCard /></button>
+        <button
+          type="button"
+          className={"tool-btn" + (placeTool === "sketch" ? " on" : "")}
+          title={t`Thêm bản vẽ — bấm lên bảng để đặt một thẻ có tờ vẽ`}
+          disabled={!canEdit}
+          onClick={() => onPlace("sketch")}
+        ><IconSketchCard /></button>
         <button
           type="button"
           className={"tool-btn" + (placeTool === "group" ? " on" : "")}

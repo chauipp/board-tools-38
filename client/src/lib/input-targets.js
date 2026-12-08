@@ -10,6 +10,13 @@ export function isEditableTarget(el) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable === true;
 }
 
+// Đích là một phần tử con có cử chỉ của riêng nó (ô nhập, nút, link, khung PDF,
+// hay vùng khai `data-own-dblclick` như tờ vẽ của thẻ bản vẽ): nhấp đúp lên đó
+// không được hiểu thành nhấp đúp lên cả thẻ.
+export function isInteractiveTarget(el) {
+  return isEditableTarget(el) || !!el?.closest?.("a, button, iframe, [data-own-dblclick]");
+}
+
 // Cú ấn này là để lia bảng: chuột phải, hoặc chuột trái khi đang giữ Space.
 // Các handler xét nó TRƯỚC mọi việc khác, để lúc nào cũng lia được.
 export function isPanGesture(e, spaceHeld) {

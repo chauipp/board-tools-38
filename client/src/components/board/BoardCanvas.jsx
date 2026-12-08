@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { HANDLE_EDGE } from "../../lib/shape.js";
 import FrameBox from "../FrameBox.jsx";
@@ -12,6 +12,11 @@ import LaserLayer from "../LaserLayer.jsx";
 import { cornerPoint, SELECTION_CORNERS } from "../../lib/selection-box.js";
 import { useBoard } from "../../lib/board-context.js";
 import { bridgePartnersOf, crossingsOf } from "../../lib/edge-crossings.js";
+import { loadSketchFonts } from "../../lib/useSkin.js";
+import { customTypeMap } from "./card-type-ui.jsx";
+
+// Dưới mức này thẻ Màu mè vẽ bản nhẹ (styles/board/card-types.css, .ct-lod).
+const FANCY_LITE_SCALE = 0.5;
 
 const EMPTY_CROSSINGS = [];
 const EMPTY_SET = new Set();
@@ -21,11 +26,21 @@ const EMPTY_SET = new Set();
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
-function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
+function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
   const { store, selection, camera } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
+  // Thu nhỏ dưới 50% thì thẻ Màu mè vẫn là Màu mè nhưng vẽ BẢN NHẸ: bỏ bóng đổ,
+  // nền nhiều lớp và chi tiết nhỏ hơn vài pixel. Chỉ đổi một class trên .canvas,
+  // không đổi prop của thẻ, nên qua ngưỡng không dựng lại thẻ nào.
+  const typeLite = cardTypeSkin === "fancy" && view.scale < FANCY_LITE_SCALE;
+  // Loại thẻ tự tạo của board, tra theo node.type ("custom-<id>"). Chỉ dựng lại
+  // khi danh sách loại đổi, nên thẻ (memo) nhận lại đúng object cũ.
+  const customTypes = cardTypeSkin ? board.cardTypes : null;
+  const customTypeById = useMemo(() => customTypeMap(customTypes), [customTypes]);
+  // Ghi chú màu mè viết bằng font vẽ tay (có dấu tiếng Việt); nạp lười như skin vẽ tay.
+  useEffect(() => { if (cardTypeSkin === "fancy") void loadSketchFonts(); }, [cardTypeSkin]);
   const { t } = useLingui();
   const { hiddenNodeIds, hiddenEdgeIds, collapsedIds, canCollapseIds, hiddenCountById, toggleCollapse } = branchCollapse;
   const visibleEdges = useMemo(
@@ -50,7 +65,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   return (
     <>
       <div
-        className="canvas"
+        className={"canvas" + (typeLite ? " ct-lod" : "")}
         ref={canvasRef}
         style={{ transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.scale})` }}
       >
@@ -184,6 +199,11 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
               dropTarget={isNodeDropTarget(liveNode.id)}
               selected={selectedIds.has(liveNode.id)}
               flash={flashId === liveNode.id}
+              typeSkin={cardTypeSkin}
+              sketching={sketchEditId === liveNode.id}
+              customType={customTypeById.get(liveNode.type) ?? null}
+              customTypes={customTypes}
+              palette={board.palette}
               h={cardHandlers}
             />
           );

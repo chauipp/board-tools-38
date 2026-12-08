@@ -4,6 +4,7 @@ import { drawingsHitBy } from "./shape.js";
 import { pointInBounds } from "./selection-box.js";
 import { PICK_RADIUS, SELECTION_DROP } from "./board-constants.js";
 import { startDrag } from "./drag-session.js";
+import { withNodeType } from "../../../shared/card-types.js";
 
 // Badge (trạng thái, nhãn), bảng màu riêng của board, nền/lưới/bộ màu; và hai
 // cú kéo-thả: chip badge vào thẻ, ô màu vào thẻ/dây/nét/badge/vùng chọn.
@@ -29,6 +30,14 @@ export function useBadgesAndPalette({
     if (!board) return;
     const ids = new Set(nodeIds.filter((id) => board.nodes.some((n) => n.id === id)));
     if (ids.size === 0) return;
+    if (kind === "type") {
+      // Loại thẻ là id chữ. "Chưa có loại" thì BỎ hẳn field (server không nhận
+      // type: null); typeFields giữ nguyên để đổi về loại cũ còn đủ trường.
+      const nextType = value === "none" ? undefined : value;
+      if (!board.nodes.some((n) => ids.has(n.id) && n.type !== nextType)) return;
+      store.commit({ ...board, nodes: board.nodes.map((n) => (ids.has(n.id) ? withNodeType(n, nextType) : n)) }, { from: board });
+      return;
+    }
     const nextVal = value === "none" ? null : Number(value);
     const field = kind === "status" ? "statusId" : "tagId";
     // Mọi thẻ đã đúng giá trị thì không ghi gì: một cú thả vô nghĩa không nên
