@@ -135,8 +135,9 @@ export function useEdgeInteractions({
     if (edges !== current.edges) store.commit({ ...current, edges }, { from: current });
   }
 
-  function bridgeEdges(overId, underId) {
-    commitEdges((edges) => setBridge(edges, overId, underId));
+  // `style` chọn sẵn ở menu khi cặp chưa có cầu; thiếu thì giữ kiểu đang có.
+  function bridgeEdges(overId, underId, style) {
+    commitEdges((edges) => setBridge(edges, overId, underId, style));
     setCrossingMenu(null);
   }
 

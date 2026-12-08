@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { DEFAULT_BRIDGE_STYLE } from "../../../../shared/edge-bridges.js";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCloseOnOutside } from "../../lib/useCloseOnOutside.js";
 import { usePopoverPosition } from "../../lib/usePopoverPosition.js";
@@ -23,7 +24,8 @@ function ArcIcon() {
 }
 
 // Menu ở giao điểm hai dây: chọn dây nào vượt lên (vẽ cầu), kiểu cầu, hoặc bỏ
-// cầu. `bridge` là { owner, style } của cặp, hoặc null khi chưa có cầu.
+// cầu. Kiểu cầu chọn được ngay từ đầu: khi cặp chưa có cầu, nó là lựa chọn chờ
+// sẵn và được dùng lúc bấm chọn dây; khi đã có cầu, đổi kiểu là đổi ngay. `bridge` là { owner, style } của cặp, hoặc null khi chưa có cầu.
 // `onPreview(id | null)`: lựa chọn đang được rê chuột/focus, để bảng làm sáng
 // đúng dây đó trước khi bấm.
 export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, onStyle, onClear, onClose, onPreview }) {
@@ -32,6 +34,9 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
   const pos = usePopoverPosition(ref, x, y);
   useCloseOnOutside(ref, onClose, { capture: true });
   const owner = bridge?.owner ?? null;
+  const [pendingStyle, setPendingStyle] = useState(DEFAULT_BRIDGE_STYLE);
+  const style = bridge ? bridge.style : pendingStyle;
+  const pickStyle = (next) => (bridge ? onStyle(next) : setPendingStyle(next));
 
   return (
     <div className="badge-editor crossing-menu" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()} role="menu" aria-label={t`Cầu vượt`}>
@@ -45,7 +50,7 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
             role="menuitemradio"
             aria-checked={on}
             className={"cm-option" + (on ? " on" : "")}
-            onClick={() => (on ? onClose() : onBridge(edge.id))}
+            onClick={() => (on ? onClose() : onBridge(edge.id, bridge ? undefined : pendingStyle))}
             onMouseEnter={() => onPreview(edge.id)}
             onMouseLeave={() => onPreview(null)}
             onFocus={() => onPreview(edge.id)}
@@ -55,33 +60,31 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
           </button>
         );
       })}
+      <div className="eyebrow cm-eyebrow-gap"><Trans>Kiểu cầu</Trans></div>
+      <div className="em-toggle-group" role="radiogroup" aria-label={t`Kiểu cầu`}>
+        <button
+          type="button" role="radio" aria-checked={style === "cut"}
+          className={"em-icon-btn cm-style" + (style === "cut" ? " on" : "")}
+          data-bridge-style="cut"
+          title={t`Viền nền: dây dưới đứt quanh dây trên, đẹp ở mọi góc cắt`}
+          onClick={() => pickStyle("cut")}
+        >
+          <CutIcon /><span><Trans>Viền nền</Trans></span>
+        </button>
+        <button
+          type="button" role="radio" aria-checked={style === "arc"}
+          className={"em-icon-btn cm-style" + (style === "arc" ? " on" : "")}
+          data-bridge-style="arc"
+          title={t`Vòm: dây trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc`}
+          onClick={() => pickStyle("arc")}
+        >
+          <ArcIcon /><span><Trans>Vòm</Trans></span>
+        </button>
+      </div>
       {bridge && (
-        <>
-          <div className="eyebrow cm-eyebrow-gap"><Trans>Kiểu cầu</Trans></div>
-          <div className="em-toggle-group" role="radiogroup" aria-label={t`Kiểu cầu`}>
-            <button
-              type="button" role="radio" aria-checked={bridge.style === "cut"}
-              className={"em-icon-btn cm-style" + (bridge.style === "cut" ? " on" : "")}
-              data-bridge-style="cut"
-              title={t`Viền nền: dây dưới đứt quanh dây trên, đẹp ở mọi góc cắt`}
-              onClick={() => onStyle("cut")}
-            >
-              <CutIcon /><span><Trans>Viền nền</Trans></span>
-            </button>
-            <button
-              type="button" role="radio" aria-checked={bridge.style === "arc"}
-              className={"em-icon-btn cm-style" + (bridge.style === "arc" ? " on" : "")}
-              data-bridge-style="arc"
-              title={t`Vòm: dây trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc`}
-              onClick={() => onStyle("arc")}
-            >
-              <ArcIcon /><span><Trans>Vòm</Trans></span>
-            </button>
-          </div>
-          <button type="button" role="menuitem" className="cm-option cm-clear" onClick={onClear}>
-            <Trans>Bỏ cầu, để hai dây cắt thẳng</Trans>
-          </button>
-        </>
+        <button type="button" role="menuitem" className="cm-option cm-clear" onClick={onClear}>
+          <Trans>Bỏ cầu, để hai dây cắt thẳng</Trans>
+        </button>
       )}
     </div>
   );

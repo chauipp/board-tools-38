@@ -212,7 +212,7 @@ export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, r
             labelOf={labelOf}
             bridge={bridgeInfo(board.edges, a.id, b.id)}
             onStyle={(style) => restyleBridge(a.id, b.id, style)}
-            onBridge={(overId) => bridgeEdges(overId, overId === a.id ? b.id : a.id)}
+            onBridge={(overId, style) => bridgeEdges(overId, overId === a.id ? b.id : a.id, style)}
             onClear={() => unbridgeEdges(a.id, b.id)}
             onClose={() => setCrossingMenu(null)}
             onPreview={(id) => setCrossingMenu((menu) => (menu ? { ...menu, preview: id } : menu))}
