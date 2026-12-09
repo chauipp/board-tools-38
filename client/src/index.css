@@ -212,8 +212,20 @@ body.presenting .identity-chip { display: none; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .page-head > :first-child { min-width: 0; }
 .page-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+/* Một dòng trong danh sách board: tên bên trái, loại + vai trò bên phải. */
+.board-row-link {
+  flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; text-decoration: none; color: var(--ink);
+}
+.board-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.board-row-meta { font-size: 11.5px; color: var(--ink-dim); text-transform: uppercase; display: flex; gap: 8px; white-space: nowrap; }
 @media (max-width: 640px) {
   .page-shell { padding-top: 28px; }
+  /* Màn hẹp: tên một dòng, loại + vai trò xuống dòng dưới — đứng cạnh nhau thì
+     cùng nút ⇄/× chúng ép tên còn vài chữ và nhãn vỡ thành ba dòng. */
+  .board-row-link { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .board-row-name { max-width: 100%; }
+  .board-row-meta { font-size: 10.5px; }
   .login-card { padding: 28px 22px; width: calc(100vw - 32px); }
   .login-form input { font-size: 16px; } /* < 16px thì iOS phóng to trang khi focus */
 }
