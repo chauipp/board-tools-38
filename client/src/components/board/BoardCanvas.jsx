@@ -28,7 +28,7 @@ const EMPTY_SET = new Set();
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
-  const { store, selection, camera } = useBoard();
+  const { store, selection, camera, edgeMotion } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
@@ -160,6 +160,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
         ))}
 
         <EdgeLayer
+          edgeMotion={edgeMotion}
           edges={visibleEdges}
           routes={edgeRoutes}
           bridges={edgeBridges}

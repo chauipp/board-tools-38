@@ -8,7 +8,7 @@ import { bridgeArc, bridgeHoles, CUT_REACH, CUT_WIDTH } from "../lib/edge-crossi
 const EDGE_DASH = "6 5";
 
 function EdgeLayer({
-  edges, routes, bridges, focusEdgeId, nodeById, groupById, cardSize, sketch,
+  edges, routes, bridges, focusEdgeId, nodeById, groupById, cardSize, sketch, edgeMotion,
   gameDesign, cycleEdgeIds,
   hoveredEdgeId, selectedEdgeIds, edgeDragId, snapGuides, linkDraft, edgeDraft,
   onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
@@ -87,6 +87,13 @@ function EdgeLayer({
               mask={maskId ? `url(#${maskId})` : undefined}
             />
             {arcs && <path className={visibleClass + " bridge-arc"} d={arcs} fill="none" style={strokeStyle} strokeDasharray={dash} />}
+            {edgeMotion && (
+              <g aria-hidden="true" pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
+                <circle className="edge-motion-dot" r="3.5">
+                  <animateMotion path={route.d} dur="2.8s" repeatCount="indefinite" />
+                </circle>
+              </g>
+            )}
             {edge.label && (
               <text className="edge-label" x={route.label.x} y={route.label.y - 4} textAnchor="middle">{edge.label}</text>
             )}

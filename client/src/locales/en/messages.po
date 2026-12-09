@@ -1921,6 +1921,9 @@ msgstr "Card style"
 msgid "Kiểu vẽ"
 msgstr "Style"
 
+msgid "Chấm chạy trên dây"
+msgstr "Animate connectors"
+
 #: src/components/game-design/sections/AnalyticsSection.jsx:11
 msgid "KPI liên quan"
 msgstr "Related KPI"

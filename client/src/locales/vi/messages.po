@@ -1921,6 +1921,9 @@ msgstr "Kiểu thẻ"
 msgid "Kiểu vẽ"
 msgstr "Kiểu vẽ"
 
+msgid "Chấm chạy trên dây"
+msgstr "Chấm chạy trên dây"
+
 #: src/components/game-design/sections/AnalyticsSection.jsx:11
 msgid "KPI liên quan"
 msgstr "KPI liên quan"

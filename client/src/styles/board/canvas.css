@@ -27,6 +27,10 @@
 }
 .edge-layer { position: absolute; left: 0; top: 0; width: 4200px; height: 3200px; overflow: visible; pointer-events: none; }
 .edge-layer .hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.edge-motion-dot { fill: #facc15; stroke: #624900; stroke-width: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .edge-motion-dot { display: none; }
+}
 .edge-layer .visible { stroke: var(--ink-dim); stroke-width: calc(var(--edge-w) * .85); stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
 .edge-layer .visible.hot { stroke: var(--accent); stroke-width: var(--edge-w-hot); opacity: 1; }
 /* Dây đang chọn giữ đúng kiểu như lúc rê chuột (màu nhấn, nét dày), không

@@ -1147,10 +1147,21 @@ export async function run(log) {
   const sections = Array.from(document.querySelectorAll(".menubar-dropdown.wide .theme-section"))
     .map((el) => el.textContent);
   log(`bảng Giao diện: ${styleRows.length} hàng (${styleRows.join(", ")}) · ${sections.length} nhãn phân định`);
-  for (const want of ["Ngôn ngữ", "Sáng/tối", "Kiểu vẽ", "Nền bảng", "Lưới", "Bộ màu"]) {
+  for (const want of ["Ngôn ngữ", "Sáng/tối", "Kiểu vẽ", "Chấm chạy trên dây", "Nền bảng", "Lưới", "Bộ màu"]) {
     if (!styleRows.includes(want)) throw new Error(`bảng Giao diện thiếu hàng "${want}"`);
   }
   if (sections.length !== 2) throw new Error("bảng Giao diện phải có 2 nhãn phân định của-mình / của-board");
+  const edgeMotionSwitch = document.querySelector(".menubar-dropdown.wide input[role=switch]");
+  const motionDots = () => document.querySelectorAll(".edge-layer .edge-motion-dot");
+  if (!edgeMotionSwitch?.checked || !motionDots().length) throw new Error("Chấm trên dây phải bật mặc định");
+  for (const dot of motionDots()) {
+    const route = dot.closest("g").parentElement.querySelector("path.hit").getAttribute("d");
+    if (dot.firstElementChild.getAttribute("path") !== route) throw new Error("Chấm phải chạy theo hướng dây");
+  }
+  await act(async () => { edgeMotionSwitch.click(); });
+  if (motionDots().length || localStorage.getItem("boardtools.edgeMotion") !== "off") throw new Error("Tắt chấm phải ẩn ngay và được ghi nhớ");
+  await act(async () => { edgeMotionSwitch.click(); });
+  if (!motionDots().length) throw new Error("Bật lại phải hiện chấm trên dây");
 
   // Ba trục preset của board. Kiểm hai thứ ở mỗi trục: nút có ĐỦ không (số nút =
   // số preset + 1 nút mặc định), và bấm vào thì vừa đổi thuộc tính trên <html>

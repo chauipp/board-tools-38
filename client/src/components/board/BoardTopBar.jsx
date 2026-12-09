@@ -13,7 +13,7 @@ import { useBoard } from "../../lib/board-context.js";
 // lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardTopBar({ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
-  const { store, camera } = useBoard();
+  const { store, camera, edgeMotion, setEdgeMotion } = useBoard();
   const { board, boardName, role } = store;
   const { setView, view } = camera;
   const { t } = useLingui();
@@ -182,6 +182,11 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
                 ><IconSketch /> <Trans>Vẽ tay</Trans></button>
               </div>
             </div>
+
+            <label className="theme-row">
+              <span className="fb-count"><Trans>Chấm chạy trên dây</Trans></span>
+              <input type="checkbox" role="switch" checked={edgeMotion} onChange={(event) => setEdgeMotion(event.target.checked)} />
+            </label>
 
             <div className="theme-section"><Trans>Mọi người cùng thấy</Trans></div>
             <div className="theme-row">
