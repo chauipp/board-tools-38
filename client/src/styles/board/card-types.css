@@ -57,7 +57,7 @@
 
 /* 1. Chương: cuộn giấy */
 .idea-card.ct-fancy.ct-chapter {
-  color: #3B2A14; border: none; border-radius: 2px; padding: 16px 16px 12px;
+  color: #3B2A14; border: none; border-radius: 2px; padding: 20px 16px 16px;
   background: radial-gradient(120% 90% at 50% 40%, #F3E6C4 0%, #E6D2A2 70%, #D6BB82 100%);
   --card-shadow: inset 0 0 26px rgba(120,80,30,0.35), 0 8px 22px rgba(0,0,0,0.45);
 }
@@ -66,8 +66,11 @@
   background: linear-gradient(180deg, #6B4220 0%, #C08A52 45%, #8A5A2B 75%, #5A3618 100%);
   box-shadow: 0 2px 4px rgba(0,0,0,0.4);
 }
-.ct-chapter .ct-roll.top { top: -7px; }
-.ct-chapter .ct-roll.bottom { bottom: -7px; }
+/* Trục cuộn nằm TRONG khung thẻ (top/bottom 0), không thò ra trên/dưới: kích thước
+   thẻ do board đo là khung này, đầu mũi tên dây dừng ở mép khung — trục thò ra
+   ngoài sẽ đè lên và che mất mũi tên. */
+.ct-chapter .ct-roll.top { top: 0; }
+.ct-chapter .ct-roll.bottom { bottom: 0; }
 .ct-chapter .ct-seal {
   right: 12px; top: -16px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   transform: rotate(-12deg); font: 700 15px Georgia, "Times New Roman", serif; color: #F7D9C4;
