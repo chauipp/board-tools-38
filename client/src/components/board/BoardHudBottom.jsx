@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar } from "../../lib/badges.js";
 import FilterPanel from "../FilterPanel.jsx";
@@ -16,6 +16,19 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const { store } = useBoard();
   const { board, role } = store;
   const { t, i18n } = useLingui();
+  const hudRef = useRef(null);
+  // Màn hẹp: thanh đáy (đảo nút + bảng lọc mở phía trên) đứng ngay dưới thanh
+  // công cụ trái, cao thấp tuỳ số chip. Ghi chiều cao thật lên .shell
+  // (--hud-bottom-h) để responsive.css cắt thanh công cụ dừng trên nó thay vì
+  // để bảng lọc đè lên các nút cuối. Màn rộng thì biến này không được dùng.
+  useEffect(() => {
+    const el = hudRef.current;
+    const shell = el?.closest(".shell");
+    if (!el || !shell || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => shell.style.setProperty("--hud-bottom-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); shell.style.removeProperty("--hud-bottom-h"); };
+  }, []);
   // Loại thẻ chỉ có ở board Game Design (shared/card-types.js): loại cố định
   // và loại người dùng tự tạo (board.cardTypes, luôn kiểu Gọn).
   const typesOn = board.kind === "game-design";
@@ -48,7 +61,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
       {/* THANH ĐÁY — đảo nút bật panel, và ngay cạnh nó là đảo nội dung của panel
           đang bật. Panel chỉ sống ở đúng chỗ này: không neo, không nổi, không kéo
           đi đâu được. Đổi lại thì cũng không còn cách nào làm mất nó. */}
-      <div className="hud-bottom">
+      <div className="hud-bottom" ref={hudRef}>
         <div className="island">
           <div className="island-row">
             {/* Đứng đầu: trên board Game Design, loại thẻ là thứ lọc và gán nhiều nhất. */}

@@ -344,7 +344,12 @@ if (SCENARIO === "source-checks") {
     ["U-16", /\.shell:has\(\.minimap\) \.edit-dock \{ bottom: var\(--minimap-clear\); \}/, "dock che hết minimap"],
     ["U-16", /\.shell:has\(\.edit-dock\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock che hết mục lục"],
     ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận"],
-    ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"]
+    ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"],
+    // Điện thoại (đo bằng Chromium 375×740 / 360×640 / 740×360 lúc sửa).
+    ["điện thoại", /\.hud-bottom \{ left: 12px; bottom: 62px; transform: none;/, "thanh đáy căn giữa có trần 100vw - 420px, âm dưới ~430px: đảo lọc bị ép còn vài px, đè lên minimap/nút zoom"],
+    ["điện thoại", /\.shell \{ --rail-bottom-clear: calc\(62px \+ var\(--hud-bottom-h, 48px\) \+ 10px\); \}/, "bảng lọc mở ở thanh đáy che các nút cuối của thanh công cụ trái (mode Vẽ)"],
+    ["điện thoại", /\.float-bar \{[^}]*max-width: calc\(100vw - 16px\); flex-wrap: wrap;/, "thanh sửa nhanh rộng ~445px tràn khỏi màn 375px, bị đẩy ra ngoài mép trái"],
+    ["màn thấp", /\.menubar-dropdown \{ max-height: calc\(100vh - 66px\); overflow-y: auto;/, "menu Giao diện cao ~516px bị màn 360px (điện thoại xoay ngang) cắt mất nửa dưới"]
   ];
   const cssFlat = css.replace(/\s+/g, " ");
   for (const [code, re, why] of LAYOUT_RULES) {
@@ -352,6 +357,14 @@ if (SCENARIO === "source-checks") {
       console.log(`\n❌ SMOKE FAIL: ${code}: mất rule ${re} trong styles/board/*.css — ${why}`);
       process.exit(1);
     }
+  }
+  // Thanh nổi bám thẻ rộng hơn màn hình thì phải giữ mép TRÁI trong màn hình:
+  // kẹp phải (min) trước, kẹp trái (max) sau. Đảo thứ tự là left âm (-78px ở
+  // 375px) và nút đầu thanh nằm ngoài màn hình.
+  const follow = fs.readFileSync(new URL("./src/lib/useFollowCard.js", import.meta.url), "utf8");
+  if (!/Math\.max\(EDGE, Math\.min\(/.test(follow)) {
+    console.log("\n❌ SMOKE FAIL: useFollowCard.js: vị trí thanh nổi phải là Math.max(EDGE, Math.min(…)) — kẹp trái sau cùng, không thì thanh rộng hơn màn hình bị đẩy ra ngoài mép trái");
+    process.exit(1);
   }
   // Chữ tiếng Việt có dấu chưa qua Lingui trong JSX (PR E). i18n-check chỉ so
   // catalog với những chuỗi ĐÃ bọc t``/<Trans>/msg``; chuỗi viết thẳng vào JSX

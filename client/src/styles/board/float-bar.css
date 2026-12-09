@@ -6,6 +6,10 @@
   position: fixed; left: 0; top: 0; z-index: 85;
   display: flex; align-items: center; gap: 3px; padding: 4px 5px; white-space: nowrap; cursor: default;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow);
+  /* Màn hẹp (điện thoại): thanh sửa nhanh rộng ~445px, không vừa 375px và bị
+     đẩy ra ngoài mép trái. Trần bề ngang bằng màn hình trừ hai mép EDGE (8px,
+     lib/useFollowCard.js) và cho xuống dòng; màn rộng thì vẫn một hàng như cũ. */
+  max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; row-gap: 2px;
 }
 .float-sep { width: 1px; height: 18px; margin: 0 3px; background: var(--line); }
 .float-done {
