@@ -96,15 +96,15 @@ export default function BoardList() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "64px 20px 40px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 32 }}>
+    <div className="page-shell">
+      <div className="page-head" style={{ marginBottom: 32 }}>
         <div>
           <div className="eyebrow"><Trans>Bản đồ ý tưởng</Trans></div>
           <h1 className="display" style={{ fontSize: "clamp(24px, 5vw, 32px)", margin: "6px 0 0" }}>
             <Trans>Board của bạn</Trans>
           </h1>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="page-head-actions">
           <LocaleToggle />
           <button className="btn ghost icon" onClick={toggleTheme} title={t`Đổi giao diện sáng/tối`}>◐</button>
         </div>
@@ -154,7 +154,7 @@ export default function BoardList() {
         </p>
       )}
 
-      <div style={{ display: "grid", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {boards?.map((b) => (
           <div
             key={b.id}
@@ -166,15 +166,9 @@ export default function BoardList() {
           >
             {/* Nút xoá không lồng được trong <Link> (thẻ tương tác lồng nhau), nên
                 link chiếm phần còn lại của hàng và nút đứng cạnh nó. */}
-            <Link
-              to={`/idea-map/${b.id}`}
-              style={{
-                flex: 1, minWidth: 0, display: "flex", justifyContent: "space-between",
-                alignItems: "center", gap: 12, textDecoration: "none", color: "var(--ink)"
-              }}
-            >
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
-              <span style={{ fontSize: 11.5, color: "var(--ink-dim)", textTransform: "uppercase", display: "flex", gap: 8 }}>
+            <Link to={`/idea-map/${b.id}`} className="board-row-link">
+              <span className="board-row-name">{b.name}</span>
+              <span className="board-row-meta">
                 <span>{KIND_LABEL[b.kind] || KIND_LABEL.idea}</span>
                 <span>{ROLE_LABEL[b.role] || b.role}</span>
               </span>

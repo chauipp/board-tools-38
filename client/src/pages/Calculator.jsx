@@ -167,7 +167,7 @@ export default function Calculator() {
           <h1 className="display"><Trans>Bàn Tính Đối Đầu</Trans></h1>
           <div className="sub"><Trans>Chia ngân sách điểm vào chỉ số chiến đấu cho hai build, rồi mô phỏng xem ai thắng.</Trans></div>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="calc-actions">
           <Link to="/" className="btn ghost"><Trans>← Trang chủ</Trans></Link>
           <button className="btn ghost icon" onClick={undo} disabled={history.past.length === 0} title={t`Hoàn tác (Ctrl+Z)`}>↶</button>
           <button className="btn ghost icon" onClick={redo} disabled={history.future.length === 0} title={t`Làm lại (Ctrl+Shift+Z)`}>↷</button>
@@ -197,18 +197,18 @@ export default function Calculator() {
               <th><Trans>Giá / điểm</Trans></th>
               <th><Trans>Build A</Trans></th>
               <th><Trans>Build B</Trans></th>
-              <th></th>
+              <th aria-label={t`Xoá chỉ số`}></th>
             </tr>
           </thead>
           <tbody>
             {stats.map((s) => (
               <tr key={s.id}>
-                <td><input type="text" maxLength={CALC_LIMITS.maxNameLen} value={s.name} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "name", e.target.value)} /></td>
-                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.cost} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "cost", calcNumberFromInput(e.target.value))} /></td>
-                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.a} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "a", calcNumberFromInput(e.target.value))} /></td>
-                <td><input type="number" className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.b} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "b", calcNumberFromInput(e.target.value))} /></td>
+                <td className="col-name"><input type="text" aria-label={t`Chỉ số`} maxLength={CALC_LIMITS.maxNameLen} value={s.name} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "name", e.target.value)} /></td>
+                <td data-label={t`Giá / điểm`}><input type="number" inputMode="numeric" aria-label={t`Giá / điểm`} className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.cost} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "cost", calcNumberFromInput(e.target.value))} /></td>
+                <td data-label={t`Build A`}><input type="number" inputMode="numeric" aria-label={t`Build A`} className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.a} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "a", calcNumberFromInput(e.target.value))} /></td>
+                <td data-label={t`Build B`}><input type="number" inputMode="numeric" aria-label={t`Build B`} className="mono num" min="0" max={CALC_LIMITS.maxNumber} step="1" value={s.b} onFocus={beginFieldEdit} onBlur={endFieldEdit} onChange={(e) => updateStat(s.id, "b", calcNumberFromInput(e.target.value))} /></td>
                 <td className="col-remove">
-                  <button className="icon-btn" style={{ background: "none", border: "none", cursor: "pointer", fontSize: 14, color: "var(--ink-dim)" }} title={t`Xoá chỉ số`} onClick={() => removeStat(s.id)}>×</button>
+                  <button type="button" className="ledger-remove" title={t`Xoá chỉ số`} onClick={() => removeStat(s.id)}>×</button>
                 </td>
               </tr>
             ))}
@@ -216,7 +216,7 @@ export default function Calculator() {
         </table>
       </div>
       <div className="row-actions">
-        <button className="btn ghost" style={{ fontSize: 11, padding: "5px 10px" }} disabled={stats.length >= CALC_LIMITS.maxStats} onClick={addStat}><Trans>+ Thêm chỉ số</Trans></button>
+        <button type="button" className="btn ghost ledger-add" disabled={stats.length >= CALC_LIMITS.maxStats} onClick={addStat}><Trans>+ Thêm chỉ số</Trans></button>
       </div>
 
       <div className="remaining-row">

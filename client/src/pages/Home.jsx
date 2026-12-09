@@ -10,8 +10,8 @@ export default function Home() {
   const { t } = useLingui();
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "64px 20px 40px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 40 }}>
+    <div className="page-shell">
+      <div className="page-head" style={{ marginBottom: 40 }}>
         <div>
           <div className="eyebrow"><Trans>Dự án nhóm</Trans></div>
           <h1 className="display" style={{ fontSize: "clamp(28px, 6vw, 40px)", margin: "6px 0 10px", lineHeight: 1 }}>
@@ -21,7 +21,7 @@ export default function Home() {
             <Trans>Hai công cụ nhẹ để quản lý ý tưởng và thử tính toán số liệu. Dữ liệu dùng chung cho cả nhóm.</Trans>
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="page-head-actions">
           <LocaleToggle />
           <button className="btn ghost icon" onClick={toggleTheme} title={t`Đổi giao diện sáng/tối`}>◐</button>
         </div>

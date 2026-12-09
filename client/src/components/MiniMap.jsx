@@ -29,9 +29,14 @@ function MiniMap({ shapes, view, viewportSize, onGoTo, onClose }) {
   // Bấm chỗ nào là đi tới chỗ đó; giữ chuột kéo thì khung nhìn bám theo. Không
   // phân biệt "bấm trong khung nhìn" và "bấm ngoài": cả hai đều là một ý duy
   // nhất — cho tôi nhìn chỗ này.
+  // Màn hẹp thu svg nhỏ lại bằng CSS (viewBox giữ nguyên hệ toạ độ MINI_W×MINI_H),
+  // nên điểm bấm phải đổi từ pixel màn hình về đơn vị của minimap. jsdom không có
+  // layout (rect 0×0): coi như không co giãn.
   function goTo(ev) {
     const rect = ref.current.getBoundingClientRect();
-    onGoTo(toCanvas(ev.clientX - rect.left, ev.clientY - rect.top, t2));
+    const sx = rect.width ? MINI_W / rect.width : 1;
+    const sy = rect.height ? MINI_H / rect.height : 1;
+    onGoTo(toCanvas((ev.clientX - rect.left) * sx, (ev.clientY - rect.top) * sy, t2));
   }
 
   function onDown(ev) {
@@ -46,7 +51,7 @@ function MiniMap({ shapes, view, viewportSize, onGoTo, onClose }) {
   return (
     <div className="minimap" onPointerDown={(e) => e.stopPropagation()}>
       <button className="mini-close" onClick={onClose} title={t`Ẩn bản đồ thu nhỏ`}>×</button>
-      <svg ref={ref} width={MINI_W} height={MINI_H} onPointerDown={onDown}>
+      <svg ref={ref} width={MINI_W} height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`} onPointerDown={onDown}>
         {shapes.groups.map((g) => (
           <rect key={"g" + g.id} className="mini-frame" {...box(g)}
             style={g.color ? { stroke: colorVar(g.color) } : undefined} />
