@@ -272,7 +272,9 @@
    theo màu của CHÍNH app (nền thẻ, chữ, accent) như thẻ gốc bậc 1 — đúng ở cả
    theme sáng lẫn tối và là thẻ nổi nhất bảng. */
 .idea-card.ct-fancy.ct-game {
-  width: 280px; padding: 0 0 11px; overflow: hidden; border-radius: 12px;
+  /* Không overflow: hidden — nó cắt mất nút +/− thu gọn nhánh và 4 dấu + nối
+     dây (đều thò ra ngoài viền thẻ). Bo góc ảnh bìa nằm ở .ct-cover. */
+  width: 280px; padding: 0 0 11px; border-radius: 12px;
   color: var(--ink); background: var(--surface-2);
   border: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
   --card-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 28px color-mix(in srgb, var(--accent) 22%, transparent);
@@ -284,7 +286,7 @@
 .ct-game.ct-fancy > .ct-cover.empty ~ .card-top .icon-btn { color: var(--ink-dim); text-shadow: none; }
 /* Ảnh bìa tràn sát mép; phần chữ bên dưới thụt vào như lề thẻ thường. */
 .ct-game.ct-fancy > .desc, .ct-game.ct-fancy > .ct-facts, .ct-game.ct-fancy > .meta-row { margin-left: 14px; margin-right: 14px; }
-.ct-game .ct-cover { position: relative; display: block; aspect-ratio: 4 / 3; margin: 0 0 10px; overflow: hidden; background: var(--surface); }
+.ct-game .ct-cover { position: relative; display: block; aspect-ratio: 4 / 3; margin: 0 0 10px; overflow: hidden; border-radius: 10px 10px 0 0; background: var(--surface); }
 .ct-game .ct-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ct-game .ct-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 45%, rgba(10,10,8,0.75)); }
 .ct-game .ct-cover-title {
