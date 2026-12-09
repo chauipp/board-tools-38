@@ -12,3 +12,61 @@
 @media (max-width: 560px) {
   .menubar-dropdown.wide { position: fixed; top: 58px; left: 12px; right: 12px; min-width: 0; max-height: calc(100vh - 120px); overflow-y: auto; }
 }
+
+/* ── Điện thoại (≤640px) ─────────────────────────────────────────────────────
+   Thanh đáy căn giữa có trần `100vw - 420px` (chừa nút zoom + đảo hoàn tác hai
+   bên) — dưới ~430px trần đó âm: đảo nội dung bị ép còn vài px và đảo nút nằm
+   đè lên minimap/nút zoom. Màn hẹp chia đáy thành hai tầng:
+     tầng 1 (đáy 12px): đảo hoàn tác bên trái, nút zoom bên phải — như cũ;
+     tầng 2 (đáy 62px): đảo nút lọc neo trái, đảo nội dung mở NGAY TRÊN nó
+       (column-reverse: đảo nút là con đầu nhưng đứng dưới cùng, sát ngón cái).
+   Minimap thu còn 132×90 (svg có viewBox, MiniMap.jsx đổi toạ độ bấm theo tỉ lệ)
+   và vẫn đứng trên nút zoom; có minimap thì tầng 2 chừa bề ngang của nó
+   (132 + 4*2 đệm + 2 viền = 142, cộng khe 8). */
+@media (max-width: 640px) {
+  .hud-bottom {
+    left: 12px; bottom: 62px; transform: none;
+    max-width: calc(100vw - 24px);
+    flex-direction: column-reverse; align-items: flex-start;
+  }
+  .shell:has(.minimap) .hud-bottom { max-width: calc(100vw - 24px - 142px - 8px); }
+  .hud-bottom > .island:not(:first-child) { max-width: 100%; }
+  .filter-dock { max-height: 26vh; }
+  .island-name { max-width: 84px; }
+  .search-box input { width: 96px; }
+  /* Đang tìm thì ô tìm cần chỗ hơn tên board: bỏ tên đi, không thì đảo trên trái
+     dài ra chui xuống dưới đảo người ở góc phải. */
+  .island.tl:has(.search-box input) .island-name { display: none; }
+  /* Thanh đáy chiếm hai tầng (62 + 48 + khe 10), xem khối thanh công cụ dưới. */
+  :root { --rail-bottom-clear: 120px; }
+}
+
+/* Màn cảm ứng: không có hover nên nút × của minimap (chỉ hiện khi rê chuột)
+   không bao giờ thấy được; và nút 28px là quá nhỏ cho ngón tay. Nâng lên ngang
+   nút của thanh công cụ trái (34px). */
+@media (hover: none) {
+  .minimap .mini-close { opacity: 1; width: 22px; height: 22px; font-size: 15px; }
+}
+@media (pointer: coarse) {
+  .island-btn, .island .menubar-trigger { width: 34px; height: 34px; }
+  .zoom-ctrl button { width: 36px; height: 36px; }
+}
+
+/* Màn thấp: điện thoại xoay ngang (~360px cao). */
+@media (max-height: 500px) {
+  .filter-dock { max-height: 34vh; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .minimap svg { width: 132px; height: 90px; }
+  /* Thanh công cụ trái căn giữa dọc: màn thấp thì nó tràn khỏi mép trên/dưới,
+     màn hẹp thì đáy nó rơi đúng chỗ tầng 2 của thanh đáy. Neo nó ngay dưới đảo
+     trên trái (cao ~48 + mép 12 + khe 10) và cho cuộn trong cột của nó khi dài
+     hơn chỗ trống (mode Vẽ có thêm nhóm nút). */
+  .tool-rail, .tool-options {
+    top: 70px; transform: none;
+    max-height: calc(100% - 70px - var(--rail-bottom-clear, 62px));
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+  }
+  .tool-rail::-webkit-scrollbar { display: none; }
+  .tool-rail > .tool-group, .tool-options > * { flex-shrink: 0; }
+}

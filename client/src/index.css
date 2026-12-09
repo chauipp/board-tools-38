@@ -205,3 +205,15 @@ body.presenting .identity-chip { display: none; }
 .board-kind-icon { font-size: 24px; color: var(--accent); }
 .board-kind small { color: var(--ink-dim); line-height: 1.4; }
 @media (max-width: 560px) { .board-kind-grid { grid-template-columns: 1fr; } .board-create-card { padding: 18px; } }
+
+/* Trang thường (Home, danh sách board). Đáy 84px chừa chip tài khoản cố định ở
+   góc dưới trái; màn hẹp thì bớt khoảng trống phía trên. */
+.page-shell { max-width: 720px; margin: 0 auto; padding: 64px 20px 84px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.page-head > :first-child { min-width: 0; }
+.page-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .page-shell { padding-top: 28px; }
+  .login-card { padding: 28px 22px; width: calc(100vw - 32px); }
+  .login-form input { font-size: 16px; } /* < 16px thì iOS phóng to trang khi focus */
+}

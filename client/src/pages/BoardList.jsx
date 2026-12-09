@@ -96,15 +96,15 @@ export default function BoardList() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "64px 20px 40px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 32 }}>
+    <div className="page-shell">
+      <div className="page-head" style={{ marginBottom: 32 }}>
         <div>
           <div className="eyebrow"><Trans>Bản đồ ý tưởng</Trans></div>
           <h1 className="display" style={{ fontSize: "clamp(24px, 5vw, 32px)", margin: "6px 0 0" }}>
             <Trans>Board của bạn</Trans>
           </h1>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="page-head-actions">
           <LocaleToggle />
           <button className="btn ghost icon" onClick={toggleTheme} title={t`Đổi giao diện sáng/tối`}>◐</button>
         </div>
@@ -154,7 +154,7 @@ export default function BoardList() {
         </p>
       )}
 
-      <div style={{ display: "grid", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {boards?.map((b) => (
           <div
             key={b.id}

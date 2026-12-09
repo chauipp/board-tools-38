@@ -1,10 +1,11 @@
-.calc-shell { max-width: 880px; margin: 0 auto; padding: 20px 20px 60px; }
+.calc-shell { max-width: 880px; margin: 0 auto; padding: 20px 20px 84px; } /* đáy 84: chừa chip tài khoản cố định ở góc dưới trái */
 .calc-top {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   border-bottom: 3px solid var(--ink); padding-bottom: 14px; margin-bottom: 22px;
 }
 .calc-top h1 { font-size: clamp(24px, 4.5vw, 32px); margin: 0; line-height: 1; }
 .calc-top .sub { color: var(--ink-dim); font-size: 13px; max-width: 46ch; }
+.calc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .budget-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .budget-row label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
@@ -22,11 +23,51 @@ table.ledger input { background: transparent; border: 1px solid transparent; bor
 table.ledger input:hover, table.ledger input:focus { border-color: var(--line); background: var(--bg); }
 table.ledger input.num { width: 76px; text-align: right; }
 td.col-remove { width: 30px; }
+.ledger-remove {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: none; border-radius: 4px;
+  background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--ink-dim);
+}
+.ledger-remove:hover { color: var(--danger); background: var(--surface-2); }
+.ledger-add { font-size: 11px; padding: 5px 10px; }
+
+/* Màn hẹp: 5 cột không vừa — cột tên bị ép còn 1 ký tự, cột nút xoá bị cắt.
+   Mỗi dòng thành một thẻ: tên + nút xoá ở hàng trên, ba ô số có nhãn riêng ở
+   hàng dưới (nhãn lấy từ data-label, thay cho thead đã ẩn).
+   Ô nhập 16px: iOS tự phóng to trang khi focus ô nhỏ hơn 16px. */
+@media (max-width: 640px) {
+  .ledger-wrap { overflow: visible; border: none; border-radius: 0; }
+  table.ledger, table.ledger tbody { display: block; background: none; }
+  table.ledger thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  table.ledger tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    align-items: end; margin-bottom: 10px; padding: 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  }
+  table.ledger td { display: block; padding: 0; border: none; min-width: 0; }
+  /* Tên trải cả hàng, nút xoá đè lên mép phải của chính hàng đó (cùng ô lưới),
+     để ba ô số bên dưới chia đều bề ngang. */
+  table.ledger td.col-name { grid-column: 1 / -1; grid-row: 1; padding-right: 44px; }
+  table.ledger td.col-remove { grid-column: 3; grid-row: 1; width: auto; justify-self: end; align-self: center; position: relative; }
+  table.ledger td[data-label]::before {
+    content: attr(data-label); display: block; margin: 0 0 3px 2px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
+  }
+  table.ledger input { font-size: 16px; padding: 7px 8px; border-color: var(--line); background: var(--bg); }
+  table.ledger input.num { width: 100%; }
+  table.ledger td.col-name input { font-weight: 600; }
+  .ledger-remove { width: 36px; height: 36px; font-size: 20px; }
+  .ledger-add { width: 100%; padding: 10px; font-size: 12px; }
+  .budget-row input { font-size: 18px; }
+}
 
 .row-actions { margin: 10px 0 18px; }
 
 .remaining-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-.remaining-card { flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+.remaining-card { flex: 1; min-width: 140px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
 .remaining-card .label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 .remaining-card .value { font-size: 22px; margin-top: 2px; }
 .remaining-card .value.over { color: var(--danger); }
