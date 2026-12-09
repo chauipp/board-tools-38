@@ -51,6 +51,7 @@ import { isCardType } from "../../../shared/card-types.js";
 import { useCamera } from "../lib/useCamera.js";
 import BoardTopBar from "../components/board/BoardTopBar.jsx";
 import BoardHudBottom from "../components/board/BoardHudBottom.jsx";
+import CursorChat from "../components/CursorChat.jsx";
 import PresenceIsland from "../components/board/PresenceIsland.jsx";
 import HistoryIsland from "../components/board/HistoryIsland.jsx";
 import BoardCanvas from "../components/board/BoardCanvas.jsx";
@@ -105,7 +106,7 @@ export default function IdeaMap() {
     passesFilter, focusSet, matches, activeFilterCount, matchCount, goToMatch, clearFilters
   } = filters;
 
-  const { sendCursor, sendSelection, sendEdgeDraft, sendView, sendFollow, socket } = usePresence(user, boardId);
+  const { sendCursor, sendSelection, sendEdgeDraft, sendView, sendFollow, sendChat, socket } = usePresence(user, boardId);
   const inkLive = useInkLive(socket);
   const laser = useLaser(socket);
   // Kích thước thẻ đo bằng ResizeObserver thay cho querySelector + offsetWidth
@@ -362,6 +363,7 @@ export default function IdeaMap() {
 
       <BoardHudBottom {...{ anyPanelOn, fancyCards, filterFav, filterStatus, filterTags, filterTypes, handleChipMouseDown, handleColorMouseDown, hasNoStatus, hasNoTag, hasNoType, openBadgeCreate, openBadgeMenu, openPaletteEditor, panels, setFancyCards, setFilterFav, setFilterStatus, setFilterTags, setFilterTypes, togglePanel }} />
 
+      {socket && <CursorChat user={user} sendChat={sendChat} />}
       <PresenceIsland {...{ follow, followError, followingId, jumpToPeer, logout, pendingId, role, setInviteOpen, socket, stopFollow, user, watcherCount }} />
 
       <HistoryIsland {...{ future, past, redo, saveError, undo }} />

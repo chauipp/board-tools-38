@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeSelection, sanitizeEdgeDraft } from "./sanitize-presence.js";
+import { sanitizeSelection, sanitizeEdgeDraft, sanitizeChat } from "./sanitize-presence.js";
+import { CURSOR_CHAT_MAX } from "../../shared/live-events.js";
 import { BOARD_LIMITS } from "../validation/board.js";
 
 test("CQ-4: selection chỉ giữ id số hữu hạn và bị cắt theo trần số thẻ", () => {
@@ -24,4 +25,14 @@ test("CQ-4: edge draft thiếu toạ độ hoặc id hợp lệ là buông dây 
   assert.equal(sanitizeEdgeDraft(null), null);
   assert.equal(sanitizeEdgeDraft({ fromId: 1, x: "1", y: 2 }), null);
   assert.equal(sanitizeEdgeDraft({ fromId: "1", x: 1, y: 2 }), null);
+});
+
+test("chat con trỏ: một dòng, cắt theo trần, rỗng/không phải chuỗi là null", () => {
+  assert.equal(sanitizeChat("  chào cả nhà  "), "chào cả nhà");
+  assert.equal(sanitizeChat("a\nb\u0000c"), "a\nb c");
+  assert.equal(sanitizeChat("1\n2\n3\n4\n5\n6"), "1\n2\n3\n4");
+  assert.equal(sanitizeChat("x".repeat(1000)).length, CURSOR_CHAT_MAX);
+  assert.equal(sanitizeChat("   "), null);
+  assert.equal(sanitizeChat(null), null);
+  assert.equal(sanitizeChat({ a: 1 }), null);
 });

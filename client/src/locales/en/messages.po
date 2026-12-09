@@ -18,7 +18,7 @@ msgid "(không tên)"
 msgstr "(untitled)"
 
 #. placeholder {0}: f("phases")
-#: src/components/board/card-type-ui.jsx:242
+#: src/components/board/card-type-ui.jsx:243
 msgid "{0} giai đoạn"
 msgstr "{0} phases"
 
@@ -39,7 +39,7 @@ msgstr "{0} cards"
 
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
-#: src/components/board/card-type-ui.jsx:269
+#: src/components/board/card-type-ui.jsx:270
 msgid "{0}/{1} thẻ xong"
 msgstr "{0}/{1} cards done"
 
@@ -55,7 +55,7 @@ msgstr "{h} hours ago"
 msgid "{m} phút trước"
 msgstr "{m} minutes ago"
 
-#: src/components/board/card-type-ui.jsx:325
+#: src/components/board/card-type-ui.jsx:326
 msgid "{phases} giai đoạn"
 msgstr "{phases} phases"
 
@@ -192,7 +192,7 @@ msgstr "Audience / segment"
 msgid "Audio"
 msgstr "Audio"
 
-#: src/components/board/QuickEditBar.jsx:92
+#: src/components/board/QuickEditBar.jsx:119
 msgid "Bậc {l}"
 msgstr "Level {l}"
 
@@ -220,8 +220,8 @@ msgstr "Level 5 — note"
 msgid "Bạc hà"
 msgstr "Mint"
 
-#: src/components/board/QuickEditBar.jsx:133
-#: src/components/board/QuickEditBar.jsx:133
+#: src/components/board/QuickEditBar.jsx:160
+#: src/components/board/QuickEditBar.jsx:160
 msgid "Bậc thẻ"
 msgstr "Card level"
 
@@ -556,6 +556,10 @@ msgstr "Changes requested"
 msgid "Character / Unit"
 msgstr "Character / Unit"
 
+#: src/components/CursorChat.jsx:102
+msgid "Chat theo con trỏ"
+msgstr "Chat at cursor"
+
 #: src/components/ColorMenu.jsx:56
 msgid "Chép liên kết"
 msgstr "Copy link"
@@ -603,7 +607,7 @@ msgstr "Outline only"
 msgid "Chỉ xem"
 msgstr "View only"
 
-#: src/pages/IdeaMap.jsx:356
+#: src/pages/IdeaMap.jsx:357
 msgid "Chỉ xem — bạn không có quyền chỉnh sửa board này."
 msgstr "View only — you do not have permission to edit this board."
 
@@ -699,7 +703,7 @@ msgstr "No value for {token} yet."
 
 #: src/components/board/BoardHudBottom.jsx:114
 #: src/components/board/BoardPopovers.jsx:32
-#: src/components/board/QuickEditBar.jsx:78
+#: src/components/board/QuickEditBar.jsx:105
 msgid "Chưa có loại"
 msgstr "No type"
 
@@ -984,7 +988,7 @@ msgstr "Loading snapshots…"
 #: src/components/InviteModal.jsx:108
 #: src/pages/BoardList.jsx:150
 #: src/pages/Calculator.jsx:131
-#: src/pages/IdeaMap.jsx:326
+#: src/pages/IdeaMap.jsx:327
 msgid "Đang tải…"
 msgstr "Loading…"
 
@@ -1126,7 +1130,7 @@ msgstr "Rarity"
 msgid "Độ hiếm (1–5)"
 msgstr "Rarity (1–5)"
 
-#: src/components/board/card-type-ui.jsx:298
+#: src/components/board/card-type-ui.jsx:299
 msgid "Độ khó"
 msgstr "Difficulty"
 
@@ -1135,8 +1139,8 @@ msgid "Độ khó (1–5)"
 msgstr "Difficulty (1–5)"
 
 #. placeholder {0}: f("difficulty")
-#: src/components/board/card-type-ui.jsx:240
-#: src/components/board/card-type-ui.jsx:297
+#: src/components/board/card-type-ui.jsx:241
+#: src/components/board/card-type-ui.jsx:298
 msgid "Độ khó {0}/5"
 msgstr "Difficulty {0}/5"
 
@@ -1641,7 +1645,7 @@ msgstr "Drag to resize the sketch card"
 msgid "Kéo để phóng to / thu nhỏ cả cụm"
 msgstr "Drag to scale the whole selection"
 
-#: src/pages/IdeaMap.jsx:353
+#: src/pages/IdeaMap.jsx:354
 msgid "Kéo lên card cùng cấp để đổi chỗ · Esc hủy"
 msgstr "Drag onto a sibling card to swap · Esc to cancel"
 
@@ -1794,8 +1798,8 @@ msgid "Không lưu được lên server."
 msgstr "Could not save to the server."
 
 #: src/components/board/EditDock.jsx:49
-#: src/components/board/QuickEditBar.jsx:83
-#: src/components/board/QuickEditBar.jsx:83
+#: src/components/board/QuickEditBar.jsx:110
+#: src/components/board/QuickEditBar.jsx:110
 #: src/components/ColorMenu.jsx:71
 msgid "Không màu"
 msgstr "No color"
@@ -1815,7 +1819,7 @@ msgstr "Could not invite the member."
 #: src/components/board/BoardHudBottom.jsx:191
 #: src/components/board/BoardPopovers.jsx:46
 #: src/components/board/EditDock.jsx:41
-#: src/components/board/QuickEditBar.jsx:63
+#: src/components/board/QuickEditBar.jsx:90
 msgid "Không nhãn"
 msgstr "No tag"
 
@@ -1860,7 +1864,7 @@ msgstr "Could not upload the PDF."
 #: src/components/board/BoardHudBottom.jsx:154
 #: src/components/board/BoardPopovers.jsx:46
 #: src/components/board/EditDock.jsx:36
-#: src/components/board/QuickEditBar.jsx:53
+#: src/components/board/QuickEditBar.jsx:80
 msgid "Không trạng thái"
 msgstr "No status"
 
@@ -1955,7 +1959,7 @@ msgstr "Linear"
 msgid "Live tuning & rollout"
 msgstr "Live tuning & rollout"
 
-#: src/components/board/QuickEditBar.jsx:122
+#: src/components/board/QuickEditBar.jsx:149
 msgid "Loại"
 msgstr "Type"
 
@@ -2099,8 +2103,8 @@ msgstr "New color"
 msgid "Màu nét"
 msgstr "Stroke color"
 
-#: src/components/board/QuickEditBar.jsx:128
-#: src/components/board/QuickEditBar.jsx:128
+#: src/components/board/QuickEditBar.jsx:155
+#: src/components/board/QuickEditBar.jsx:155
 msgid "Màu thẻ"
 msgstr "Card color"
 
@@ -2377,7 +2381,7 @@ msgstr "Danger"
 
 #: src/components/board/BoardHudBottom.jsx:57
 #: src/components/board/BoardHudBottom.jsx:163
-#: src/components/board/QuickEditBar.jsx:116
+#: src/components/board/QuickEditBar.jsx:143
 msgid "Nhãn"
 msgstr "Tag"
 
@@ -2393,6 +2397,10 @@ msgstr "Duplicate card"
 #: src/components/board/EdgeMenu.jsx:44
 msgid "Nhãn edge…"
 msgstr "Edge label…"
+
+#: src/components/CursorChat.jsx:101
+msgid "Nhắn gì đó…"
+msgstr "Say something…"
 
 #: src/components/board/BoardTopBar.jsx:157
 msgid "Nhận thiết bị theo cách cuộn: touchpad thì lia bảng, nút lăn thì thu phóng"
@@ -2519,7 +2527,7 @@ msgid "Phân khúc người chơi"
 msgstr "Player segment"
 
 #: src/components/board/card-type-ui.jsx:27
-#: src/components/board/card-type-ui.jsx:260
+#: src/components/board/card-type-ui.jsx:261
 msgid "Phát hành"
 msgstr "Release"
 
@@ -2790,7 +2798,7 @@ msgstr "Free-form mind map: drag and drop, link ideas, add tags and statuses, fi
 msgid "Số giai đoạn (1–5)"
 msgstr "Phases (1–5)"
 
-#: src/components/board/card-type-ui.jsx:266
+#: src/components/board/card-type-ui.jsx:267
 msgid "Số gõ tay; để trống ô Tiến độ thì tự tính"
 msgstr "Typed in by hand; leave Progress empty to compute it"
 
@@ -2975,7 +2983,7 @@ msgstr "Text (T)"
 msgid "Thả ảnh bìa vào đây"
 msgstr "Drop a cover image here"
 
-#: src/pages/IdeaMap.jsx:353
+#: src/pages/IdeaMap.jsx:354
 msgid "Thả để đổi chỗ hai nhánh"
 msgstr "Drop to swap the two branches"
 
@@ -3153,7 +3161,7 @@ msgstr "Too many failed attempts. Wait a few minutes and try again."
 msgid "Thử thách giải đố"
 msgstr "A puzzle challenge"
 
-#: src/components/board/card-type-ui.jsx:268
+#: src/components/board/card-type-ui.jsx:269
 msgid "Tiến độ"
 msgstr "Progress"
 
@@ -3244,7 +3252,7 @@ msgstr "White"
 
 #: src/components/board/BoardHudBottom.jsx:56
 #: src/components/board/BoardHudBottom.jsx:126
-#: src/components/board/QuickEditBar.jsx:110
+#: src/components/board/QuickEditBar.jsx:137
 #: src/components/game-design/sections/ABTestsSection.jsx:44
 #: src/components/game-design/sections/DecisionLogSection.jsx:44
 #: src/components/game-design/sections/LiveOpsSection.jsx:57
@@ -3281,7 +3289,7 @@ msgstr "Edge cases"
 msgid "Tự động"
 msgstr "Automatic"
 
-#: src/components/board/card-type-ui.jsx:266
+#: src/components/board/card-type-ui.jsx:267
 msgid "Tự tính: số thẻ đã xong / tổng số thẻ nối với thẻ Game (không tính Ghi chú và thẻ chưa có trạng thái)"
 msgstr "Automatic: cards done / all cards linked to the Game card (notes and cards without a status are not counted)"
 
@@ -3477,8 +3485,8 @@ msgstr "Tidy up"
 
 #: src/components/board/CommentsPopover.jsx:37
 #: src/components/board/EditDock.jsx:74
-#: src/components/board/QuickEditBar.jsx:139
-#: src/components/board/QuickEditBar.jsx:139
+#: src/components/board/QuickEditBar.jsx:166
+#: src/components/board/QuickEditBar.jsx:166
 #: src/components/ColorMenu.jsx:156
 #: src/components/IdeaCard.jsx:211
 msgid "Xoá"
@@ -3546,7 +3554,7 @@ msgstr "Clear filters"
 msgid "Xoá màu"
 msgstr "Delete color"
 
-#: src/components/board/QuickEditBar.jsx:140
+#: src/components/board/QuickEditBar.jsx:167
 #: src/components/board/SketchPaper.jsx:61
 msgid "Xong"
 msgstr "Done"
@@ -3602,8 +3610,8 @@ msgstr "New idea"
 msgid "Yêu cầu"
 msgstr "Request"
 
-#: src/components/board/QuickEditBar.jsx:137
-#: src/components/board/QuickEditBar.jsx:137
+#: src/components/board/QuickEditBar.jsx:164
+#: src/components/board/QuickEditBar.jsx:164
 #: src/components/IdeaCard.jsx:204
 msgid "Yêu thích"
 msgstr "Favorites"

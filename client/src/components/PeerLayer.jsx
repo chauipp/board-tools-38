@@ -49,6 +49,7 @@ function PeerLayer({ socket, nodeById, groupById, cardSize, spotlightPeerId, sca
             <path d="M2 2 L18 9 L10 11 L8 18 Z" fill="var(--peer-color)" stroke="var(--bg)" strokeWidth="1" />
           </svg>
           <span className="peer-cursor-label" style={{ background: "var(--peer-color)" }}>{peer.name}</span>
+          {peer.chat && <div key={peer.chat} className="peer-chat" style={{ background: "var(--peer-color)" }}>{peer.chat}</div>}
         </div>
       ))}
 

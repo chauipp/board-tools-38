@@ -14,6 +14,9 @@ const EDGE_DRAFT_THROTTLE_MS = 50;
 // luôn tới nơi — bỏ mất nó là màn hình người xem dừng lệch đi một quãng và nằm
 // đó cho tới lần người kia động vào camera tiếp theo.
 const VIEW_THROTTLE_MS = 50;
+// Chữ đang gõ trong khung chat con trỏ: đủ mau để người kia thấy chữ chạy, đủ thưa
+// để không phát từng phím.
+const CHAT_THROTTLE_MS = 80;
 const EMPTY_PEERS = new Map();
 
 export function cursorColor(email) {
@@ -107,7 +110,15 @@ export function usePresence(user, boardId) {
     }, VIEW_THROTTLE_MS);
   }
 
+  const sendChatRef = useRef(null);
+  if (!sendChatRef.current) {
+    sendChatRef.current = trailingThrottle((text) => {
+      socketRef.current?.emit(SOCKET_EVENTS.CURSOR_CHAT, text);
+    }, CHAT_THROTTLE_MS);
+  }
+
   useEffect(() => () => {
+    sendChatRef.current?.cancel();
     sendSelectionRef.current?.cancel();
     sendEdgeDraftRef.current?.cancel();
     sendViewRef.current?.cancel();
@@ -118,6 +129,12 @@ export function usePresence(user, boardId) {
   // render, effect đó chạy lại mỗi render thay vì chỉ khi selectedIds đổi.
   const sendSelection = useCallback((ids) => { sendSelectionRef.current(ids); }, []);
   const sendEdgeDraft = useCallback((draft) => { sendEdgeDraftRef.current(draft); }, []);
+  // `now`: gửi ngay không chờ nhịp throttle — dùng cho lúc bấm Enter / đóng khung,
+  // vì trễ gói cuối là người kia thấy chữ cụt hoặc bong bóng đóng chậm.
+  const sendChat = useCallback((text, now = false) => {
+    sendChatRef.current(text);
+    if (now) sendChatRef.current.flush();
+  }, []);
   const sendView = useCallback((view) => { sendViewRef.current(view); }, []);
 
   // KHÔNG throttle: bấm ghim/bỏ ghim là một cú bấm, và gói này quyết định server
@@ -127,7 +144,7 @@ export function usePresence(user, boardId) {
     socketRef.current?.emit(SOCKET_EVENTS.FOLLOW_UPDATE, { targetId: targetId ?? null });
   }, []);
 
-  return { sendCursor, sendSelection, sendEdgeDraft, sendView, sendFollow, socket };
+  return { sendCursor, sendSelection, sendEdgeDraft, sendView, sendFollow, sendChat, socket };
 }
 
 // Danh sách người đang cùng xem board. Tách khỏi usePresence để component nào
@@ -166,6 +183,13 @@ export function usePeers(socket) {
         return new Map(prev).set(socketId, { ...p, selectedIds });
       });
     }
+    function onChat({ socketId, chat }) {
+      setPeers((prev) => {
+        const p = prev.get(socketId);
+        if (!p || p.chat === chat) return prev;
+        return new Map(prev).set(socketId, { ...p, chat });
+      });
+    }
     function onEdgeDraft({ socketId, edgeDraft }) {
       setPeers((prev) => {
         const p = prev.get(socketId);
@@ -190,6 +214,7 @@ export function usePeers(socket) {
     socket.on(SOCKET_EVENTS.CURSOR_MOVE, onCursor);
     socket.on(SOCKET_EVENTS.SELECTION_UPDATE, onSelection);
     socket.on(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, onEdgeDraft);
+    socket.on(SOCKET_EVENTS.CURSOR_CHAT, onChat);
     socket.on(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
     return () => {
       socket.off(SOCKET_EVENTS.PRESENCE_SYNC, onSync);
@@ -198,6 +223,7 @@ export function usePeers(socket) {
       socket.off(SOCKET_EVENTS.CURSOR_MOVE, onCursor);
       socket.off(SOCKET_EVENTS.SELECTION_UPDATE, onSelection);
       socket.off(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, onEdgeDraft);
+      socket.off(SOCKET_EVENTS.CURSOR_CHAT, onChat);
       socket.off(SOCKET_EVENTS.FOLLOW_UPDATE, onFollow);
       setPeers(EMPTY_PEERS);
     };

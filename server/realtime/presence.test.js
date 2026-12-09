@@ -38,7 +38,7 @@ test("CQ-18: mỗi kết nối gắn đủ handler của bảng cùng disconnect
   const { connect } = fakeIo();
   const a = connect("a", { boardId: "reg" });
   assert.deepEqual(Object.keys(a.handlers).sort(), [...Object.keys(PRESENCE_HANDLERS), "disconnect"].sort());
-  assert.equal(Object.keys(PRESENCE_HANDLERS).length, 9);
+  assert.equal(Object.keys(PRESENCE_HANDLERS).length, 10);
   a.fire("disconnect");
 });
 
@@ -95,5 +95,20 @@ test("CQ-18: edge-draft buông dây (null) đi đường tin cậy, đang kéo t
   a.fire(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, { fromKind: "node", fromId: 1, x: 5, y: 6 });
   a.fire(SOCKET_EVENTS.EDGE_DRAFT_UPDATE, null);
   assert.deepEqual(net.sent.map(([ch]) => ch), ["others:a~", "others:a"]);
+  a.fire("disconnect");
+});
+
+test("chat con trỏ: relay cho người khác trong phòng và lưu vào peer để người mới thấy", () => {
+  const net = fakeIo();
+  const a = net.connect("a", { boardId: "chat" });
+  net.clear();
+  a.fire(SOCKET_EVENTS.CURSOR_CHAT, "  xin chào  ");
+  const out = net.sent.find(([ch, ev]) => ch === "others:a" && ev === SOCKET_EVENTS.CURSOR_CHAT);
+  assert.deepEqual(out[2], { socketId: "a", chat: "xin chào" });
+  net.clear();
+  net.connect("b", { boardId: "chat" });
+  const sync = net.sent.find(([ch, ev]) => ch === "self:b" && ev === SOCKET_EVENTS.PRESENCE_SYNC);
+  assert.equal(sync[2].find((p) => p.socketId === "a").chat, "xin chào");
+  a.fire(SOCKET_EVENTS.CURSOR_CHAT, null);
   a.fire("disconnect");
 });

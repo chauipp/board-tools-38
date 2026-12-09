@@ -2,10 +2,10 @@ import { sanitizeView, resolveFollow, countWatchers, releaseFollowersOf } from "
 import { sanitizeInk } from "./sanitize-ink.js";
 import { sanitizeGeom } from "./sanitize-geom.js";
 import { sanitizeLaser } from "./sanitize-laser.js";
-import { sanitizeSelection, sanitizeEdgeDraft } from "./sanitize-presence.js";
+import { sanitizeSelection, sanitizeEdgeDraft, sanitizeChat } from "./sanitize-presence.js";
 import { SOCKET_EVENTS } from "../../shared/live-events.js";
 
-// boardId -> Map<socket.id, { socketId, email, name, picture, x, y, followingId }>
+// boardId -> Map<socket.id, { socketId, email, name, picture, x, y, chat, followingId }>
 const presencePeers = new Map();
 
 const MAX_LIVE_TEXT_LEN = 20000;
@@ -33,7 +33,7 @@ function onConnection(io, socket) {
   const peers = peersForBoard(socket.data.boardId);
   const peer = {
     socketId: socket.id, ...socket.data.user,
-    x: 0, y: 0, selectedIds: [], edgeDraft: null,
+    x: 0, y: 0, selectedIds: [], edgeDraft: null, chat: null,
     // Ai người này đang ghim màn hình. Nằm trong peer (không phải state riêng)
     // để nó đi kèm presence:sync — người mới vào thấy ngay ai đang xem theo ai.
     followingId: null
@@ -75,6 +75,17 @@ export const PRESENCE_HANDLERS = {
     p.x = x;
     p.y = y;
     socket.volatile.to(room).emit(SOCKET_EVENTS.CURSOR_MOVE, p);
+  },
+
+  // Dòng chat bám con trỏ (phím /). Presence thuần, như cursor:move: không ghi
+  // vào board nên viewer cũng nhắn được. KHÔNG volatile — khác vị trí con trỏ,
+  // gói "đóng khung" (null) mà rơi mất là bong bóng treo mãi trên màn hình
+  // người khác; tần suất đã được client throttle nên không đáng lo.
+  [SOCKET_EVENTS.CURSOR_CHAT]({ socket, room, peers }, payload) {
+    const p = peers.get(socket.id);
+    if (!p) return;
+    p.chat = sanitizeChat(payload);
+    socket.to(room).emit(SOCKET_EVENTS.CURSOR_CHAT, { socketId: socket.id, chat: p.chat });
   },
 
   // Vị trí/kích thước tạm thời lúc đang kéo — không lưu DB, không giữ

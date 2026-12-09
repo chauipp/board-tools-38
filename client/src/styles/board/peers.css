@@ -34,3 +34,37 @@
   z-index: 5;
 }
 
+
+/* Chat bám con trỏ (phím /): của người khác nằm trong .peer-cursor, của mình là
+   CursorChat — cùng một hình bong bóng, màu theo người nói. Ngừng gõ 3s thì mờ
+   dần 1.5s (số khớp CURSOR_CHAT_IDLE_MS / CURSOR_CHAT_FADE_MS); người gõ tắt hẳn
+   sau 4.5s, còn animation này lo phần nhìn thấy. */
+.peer-chat, .chat-bubble {
+  max-width: 260px; padding: 4px 10px; border-radius: 4px 12px 12px 12px;
+  font-size: 13px; line-height: 1.35; color: var(--accent-ink);
+  overflow-wrap: anywhere; white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.peer-chat, .chat-bubble { animation: chat-fade-a 1.5s linear 3s forwards; }
+/* Hai tên animation giống hệt nhau: đổi qua lại giữa chúng là cách chạy lại
+   animation mà không phải dựng lại phần tử (dựng lại sẽ mất focus ô nhập). */
+.chat-bubble.b { animation-name: chat-fade-b; }
+@keyframes chat-fade-a { to { opacity: 0; } }
+@keyframes chat-fade-b { to { opacity: 0; } }
+.chat-bubble { background: var(--chat-color); }
+.peer-chat { margin: 4px 0 0 14px; width: max-content; }
+.cursor-chat {
+  position: fixed; left: 0; top: 0; z-index: 90;
+}
+/* Ô nhập tự cao theo chữ: lớp ::after chép lại nội dung để định cỡ, textarea phủ
+   lên cùng một ô lưới. */
+.chat-grow { display: grid; min-width: 8ch; }
+.chat-grow::after, .chat-grow textarea {
+  grid-area: 1 / 1; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.chat-grow::after { content: attr(data-value); visibility: hidden; }
+.chat-grow textarea {
+  all: unset; grid-area: 1 / 1; font: inherit; color: inherit; resize: none;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.chat-grow textarea::placeholder { color: inherit; opacity: 0.65; }
