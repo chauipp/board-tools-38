@@ -192,6 +192,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   text-overflow: ellipsis; white-space: nowrap;
 }
 .identity-chip-logout { padding: 3px 10px; font-size: 11px; border-radius: 999px; }
+@media (pointer: coarse) { .identity-chip-logout { padding: 8px 12px; } } /* 22px cao là chạm trượt */
 body.presenting .identity-chip { display: none; }
 /* Board type picker */
 .board-create-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 72%, transparent); }

@@ -37,8 +37,11 @@
   /* Đang tìm thì ô tìm cần chỗ hơn tên board: bỏ tên đi, không thì đảo trên trái
      dài ra chui xuống dưới đảo người ở góc phải. */
   .island.tl:has(.search-box input) .island-name { display: none; }
-  /* Thanh đáy chiếm hai tầng (62 + 48 + khe 10), xem khối thanh công cụ dưới. */
-  :root { --rail-bottom-clear: 120px; }
+  /* Thanh công cụ trái phải dừng trên tầng 2 của thanh đáy: đáy tầng 2 ở 62px,
+     cao bằng --hud-bottom-h (BoardHudBottom.jsx đo, gồm cả bảng lọc đang mở),
+     cộng khe 10. Khai trên .shell chứ không trên :root: biến đo được ghi lên
+     .shell, khai ở :root thì var() tính ở :root và luôn rơi về giá trị dự phòng. */
+  .shell { --rail-bottom-clear: calc(62px + var(--hud-bottom-h, 48px) + 10px); }
 }
 
 /* Màn cảm ứng: không có hover nên nút × của minimap (chỉ hiện khi rê chuột)
@@ -50,11 +53,34 @@
 @media (pointer: coarse) {
   .island-btn, .island .menubar-trigger { width: 34px; height: 34px; }
   .zoom-ctrl button { width: 36px; height: 36px; }
+  /* ★ ✎ × trên thẻ chỉ ~15×14px, nút xoá khung 20px, nút thu nhánh 16px: chạm
+     trượt là chạm xuống thẻ (bắt đầu kéo). Nới VÙNG BẤM bằng ::after trong suốt
+     chứ không phóng nút: thẻ giữ nguyên bố cục và cỡ chữ. Khe giữa ba nút trên
+     thẻ nới ra để vùng bấm của chúng không chồng lên nhau (khe 10 = 2 × 5). */
+  .idea-card .card-actions { gap: 10px; }
+  .idea-card .card-actions .icon-btn { position: relative; }
+  .idea-card .card-actions .icon-btn::after { content: ""; position: absolute; inset: -8px -5px; }
+  .frame-delete::after { content: ""; position: absolute; inset: -8px; }
+  /* Nút thu nhánh đứng ngay dưới chấm + bên phải thẻ (tâm cách ~22px): chỉ nới
+     ngang, dọc nới 4px thôi để không giành cú chạm của chấm +. */
+  .branch-collapse-btn::after { content: ""; position: absolute; inset: -4px -8px; }
+}
+/* Tay cầm đổi cỡ ảnh/PDF/thẻ bản vẽ và nút "✎ Vẽ" chỉ hiện khi rê chuột lên
+   thẻ — màn cảm ứng không có rê chuột. Hiện chúng trên thẻ đang chọn. */
+@media (hover: none) {
+  .idea-card.selected .img-resize { opacity: 0.9; }
+  .idea-card.selected .pdf-resize { opacity: 0.95; }
+  .idea-card.sketch-card.selected .sk-resize { opacity: 0.8; }
+  .idea-card.selected .sk-paper .sk-draw-btn { opacity: 1; }
 }
 
 /* Màn thấp: điện thoại xoay ngang (~360px cao). */
 @media (max-height: 500px) {
   .filter-dock { max-height: 34vh; }
+  /* Menu thả xuống của đảo trên (☰, Giao diện) mở từ ~57px xuống; menu Giao
+     diện cao ~516px nên màn 360px cắt mất nửa dưới (nền bảng, lưới, bộ màu)
+     và không cuộn tới được. Cho menu cuộn trong phần màn hình còn lại. */
+  .menubar-dropdown { max-height: calc(100vh - 66px); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (max-width: 640px), (max-height: 500px) {
   .minimap svg { width: 132px; height: 90px; }

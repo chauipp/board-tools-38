@@ -20,7 +20,10 @@ export function useFollowCard(barRef, cardEl) {
       const bar = barRef.current;
       if (bar) {
         const c = cardEl.getBoundingClientRect(), w = bar.offsetWidth, h = bar.offsetHeight;
-        const left = Math.round(Math.min(Math.max(EDGE, c.left + c.width / 2 - w / 2), window.innerWidth - w - EDGE));
+        // Kẹp phải trước rồi mới kẹp trái: thanh rộng hơn màn hình (CSS đã
+        // cho nó xuống dòng, nhưng phòng khi vẫn rộng) thì giữ mép TRÁI trong
+        // màn hình, không đẩy nó ra âm — đầu thanh là các nút hay dùng nhất.
+        const left = Math.round(Math.max(EDGE, Math.min(c.left + c.width / 2 - w / 2, window.innerWidth - w - EDGE)));
         let top = c.top - h - GAP, above = true;
         if (top < TOP_RESERVED) { top = Math.min(c.bottom + GAP, window.innerHeight - h - EDGE); above = false; }
         const next = `${left},${Math.round(top)},${above}`;
