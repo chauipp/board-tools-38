@@ -25,10 +25,12 @@
 }
 .canvas.layer-play .idea-card:not(.in-play) .connector-zone,
 .canvas.layer-work .idea-card:not(.in-work) .connector-zone,
-.canvas.layer-play .idea-card:not(.in-play) .card-actions,
-.canvas.layer-work .idea-card:not(.in-work) .card-actions,
 .canvas.layer-play .idea-card:not(.in-play) .branch-collapse-btn,
 .canvas.layer-work .idea-card:not(.in-work) .branch-collapse-btn { display: none; }
+
+/* Giữ chỗ cho hàng nút để tiêu đề, chiều cao thẻ và điểm bám dây không đổi. */
+.canvas.layer-play .idea-card:not(.in-play) .card-actions,
+.canvas.layer-work .idea-card:not(.in-work) .card-actions { visibility: hidden; }
 .canvas .edge-layer .off-layer { opacity: var(--layer-dim, 0.22); }
 .canvas .edge-layer .edge.off-layer .hit { pointer-events: none; }
 
