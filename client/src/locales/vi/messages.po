@@ -578,6 +578,18 @@ msgstr "Chấm"
 msgid "Chấm chạy trên dây"
 msgstr "Chấm chạy trên dây"
 
+msgid "Tốc độ chấm (đơn vị canvas/giây)"
+msgstr "Tốc độ chấm (đơn vị canvas/giây)"
+
+msgid "Chấm lớn đến chấm nhỏ (giây)"
+msgstr "Chấm lớn đến chấm nhỏ (giây)"
+
+msgid "Giữa hai chấm lớn (giây)"
+msgstr "Giữa hai chấm lớn (giây)"
+
+msgid "Khôi phục nhịp mặc định"
+msgstr "Khôi phục nhịp mặc định"
+
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Chạm lần nữa để thêm vào lớp {layerName}"
 msgstr "Chạm lần nữa để thêm vào lớp {layerName}"

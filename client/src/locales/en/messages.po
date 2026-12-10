@@ -578,6 +578,18 @@ msgstr "Dots"
 msgid "Chấm chạy trên dây"
 msgstr "Animate connectors"
 
+msgid "Tốc độ chấm (đơn vị canvas/giây)"
+msgstr "Dot speed (canvas units/sec)"
+
+msgid "Chấm lớn đến chấm nhỏ (giây)"
+msgstr "Large to small dot (seconds)"
+
+msgid "Giữa hai chấm lớn (giây)"
+msgstr "Between large dots (seconds)"
+
+msgid "Khôi phục nhịp mặc định"
+msgstr "Reset animation settings"
+
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Chạm lần nữa để thêm vào lớp {layerName}"
 msgstr "Tap again to add to the {layerName} layer"

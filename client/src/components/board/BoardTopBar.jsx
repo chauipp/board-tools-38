@@ -10,15 +10,21 @@ import TopMenu from "./TopMenu.jsx";
 import { useBoard } from "../../lib/board-context.js";
 import { BOARD_LAYERS, LAYER_PLAY } from "../../../../shared/board-layers.js";
 import { LAYER_DIM_MAX, LAYER_DIM_MIN } from "../../lib/layer-prefs.js";
+import { DEFAULT_EDGE_MOTION, EDGE_MOTION_LIMITS } from "../../lib/edge-motion.js";
 
 // Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện và số bộ
 // lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardTopBar({ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
-  const { store, camera, edgeMotion, setEdgeMotion, layers } = useBoard();
+  const { store, camera, edgeMotion, setEdgeMotion, edgeMotionPrefs, setEdgeMotionPrefs, layers } = useBoard();
   const { board, boardName, role } = store;
   const { setView, view } = camera;
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const motionLabels = {
+    speed: t`Tốc độ chấm (đơn vị canvas/giây)`,
+    gap: t`Chấm lớn đến chấm nhỏ (giây)`,
+    interval: t`Giữa hai chấm lớn (giây)`
+  };
   // Tên preset nằm ở đây chứ không ở lib/board-theme.js: module đó là dữ liệu
   // thuần, test bằng node:test, không kéo được `t` của lingui vào.
   const BG_LABEL = {
@@ -220,6 +226,29 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
               <span className="fb-count"><Trans>Chấm chạy trên dây</Trans></span>
               <input type="checkbox" role="switch" checked={edgeMotion} onChange={(event) => setEdgeMotion(event.target.checked)} />
             </label>
+            {edgeMotion && (
+              <div className="edge-motion-settings">
+                {Object.entries(EDGE_MOTION_LIMITS).map(([key, limits]) => (
+                  <label className="edge-motion-setting" key={key}>
+                    <span>{motionLabels[key]}</span>
+                    <span aria-hidden="true">{i18n.number(edgeMotionPrefs[key])}</span>
+                    <input
+                      type="range"
+                      aria-label={motionLabels[key]}
+                      {...limits}
+                      value={edgeMotionPrefs[key]}
+                      onChange={(event) => {
+                        const value = event.target.valueAsNumber;
+                        setEdgeMotionPrefs((prefs) => ({ ...prefs, [key]: value }));
+                      }}
+                    />
+                  </label>
+                ))}
+                <button className="btn ghost" type="button" onClick={() => setEdgeMotionPrefs(DEFAULT_EDGE_MOTION)}>
+                  <Trans>Khôi phục nhịp mặc định</Trans>
+                </button>
+              </div>
+            )}
 
             <div className="theme-section"><Trans>Mọi người cùng thấy</Trans></div>
             <div className="theme-row">

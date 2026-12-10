@@ -15,3 +15,9 @@ test("dây dài giữ nhịp 3 giây giữa các chấm lớn và giữ tốc đ
 test("dây không có độ dài không chạy animation", () => {
   assert.equal(edgeMotionTiming(0), null);
 });
+
+test("tốc độ, độ trễ và nhịp lặp tùy chỉnh áp dụng cho dây ngắn lẫn dài", () => {
+  const prefs = { speed: 200, gap: 0.5, interval: 2 };
+  assert.deepEqual(edgeMotionTiming(200, prefs), { travel: 1, gap: 0.5, interval: 1.5, lanes: 1 });
+  assert.deepEqual(edgeMotionTiming(800, prefs), { travel: 4, gap: 0.5, interval: 2, lanes: 3 });
+});

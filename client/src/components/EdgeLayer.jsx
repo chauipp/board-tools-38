@@ -11,8 +11,8 @@ import { edgeMotionTiming } from "../lib/edge-motion.js";
 
 const EDGE_DASH = "6 5";
 
-function EdgeMotion({ route, asPlay, playBack, maskId, color }) {
-  const timing = edgeMotionTiming(route.length);
+function EdgeMotion({ route, asPlay, playBack, maskId, color, prefs }) {
+  const timing = edgeMotionTiming(route.length, prefs);
   if (!timing) return null;
   const { travel, gap, interval, lanes } = timing;
   // A long wire can have several pairs in flight. Reuse each SVG pair only
@@ -42,7 +42,7 @@ function drawsAsPlay(edge, layerMode) {
 }
 
 function EdgeLayer({
-  edges, routes, bridges, focusEdgeId, nodeById, groupById, cardSize, sketch, edgeMotion, motionColorPreview,
+  edges, routes, bridges, focusEdgeId, nodeById, groupById, cardSize, sketch, edgeMotion, edgeMotionPrefs, motionColorPreview,
   gameDesign, cycleEdgeIds, layerMode = LAYER_WORK, playFlow = EMPTY_PLAY_FLOW,
   hoveredEdgeId, selectedEdgeIds, edgeDragId, snapGuides, linkDraft, edgeDraft, zoom = 1,
   onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
@@ -160,7 +160,7 @@ function EdgeLayer({
               mask={maskId ? `url(#${maskId})` : undefined}
             />
             {arcs && <path className={visibleClass + " bridge-arc"} d={arcs} fill="none" style={strokeStyle} strokeDasharray={dash} />}
-            {edgeMotion && <EdgeMotion route={route} asPlay={asPlay} playBack={playBack} maskId={maskId} color={motionColorPreview?.motionEdgeId === edge.id ? motionColorPreview.token : edge.motionColor} />}
+            {edgeMotion && <EdgeMotion route={route} prefs={edgeMotionPrefs} asPlay={asPlay} playBack={playBack} maskId={maskId} color={motionColorPreview?.motionEdgeId === edge.id ? motionColorPreview.token : edge.motionColor} />}
             {edge.label && (
               <text className="edge-label" x={route.label.x} y={route.label.y - labelDy} textAnchor="middle">{edge.label}</text>
             )}

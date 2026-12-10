@@ -42,6 +42,7 @@ import { usePageTitle } from "../lib/usePageTitle.js";
 import { bindAll } from "../lib/bind-all.js";
 import { eraseCursorFor } from "../lib/erase-cursor.js";
 import { BoardContext } from "../lib/board-context.js";
+import { readEdgeMotionPrefs } from "../lib/edge-motion.js";
 import { useSelectionActions } from "../lib/useSelectionActions.js";
 import { useViewportInput } from "../lib/useViewportInput.js";
 import { useCameraControls } from "../lib/useCameraControls.js";
@@ -82,9 +83,13 @@ export default function IdeaMap() {
   // State giao diện của board (mode, tool, menu, popover, tuỳ chọn bút/laser/cuộn) — lib/useBoardUiState.js.
   const ui = useBoardUiState();
   const [edgeMotion, setEdgeMotion] = useState(() => window.localStorage.getItem("boardtools.edgeMotion") !== "off");
+  const [edgeMotionPrefs, setEdgeMotionPrefs] = useState(() => readEdgeMotionPrefs(window.localStorage));
   useEffect(() => {
     window.localStorage.setItem("boardtools.edgeMotion", edgeMotion ? "on" : "off");
   }, [edgeMotion]);
+  useEffect(() => {
+    window.localStorage.setItem("boardtools.edgeMotionPrefs", JSON.stringify(edgeMotionPrefs));
+  }, [edgeMotionPrefs]);
   const {
     editingId, setEditingId, ioOpen, setIoOpen, ioMode, setIoMode, ioText, setIoText, captureOpen, setCaptureOpen, captureText, setCaptureText, isPanning, setIsPanning, dropTargetId, setDropTargetId, mode, setMode, tool, setTool, placeTool, setPlaceTool, penPrefs, setPenPrefs, laserPrefs, setLaserPrefs, wheelMode, setWheelMode, cardLevelPref, setCardLevelPref, snapGuides, setSnapGuides, colorMenu, setColorMenu, hoveredEdgeId, setHoveredEdgeId, commentsFor, setCommentsFor, flashId, setFlashId, spotlightPeerId, setSpotlightPeerId, snapshots, setSnapshots, snapshotsLoading, setSnapshotsLoading, inviteOpen, setInviteOpen, initialCardParam, viewportSize, setViewportSize
   } = ui;
@@ -380,7 +385,7 @@ export default function IdeaMap() {
   const anyPanelOn = PANEL_KEYS.some((k) => panels[k]) || (isGameDesign && panels.type);
 
   return (
-    <BoardContext.Provider value={{ store, selection, camera, edgeMotion, setEdgeMotion, colorDrag, layers }}>
+    <BoardContext.Provider value={{ store, selection, camera, edgeMotion, setEdgeMotion, edgeMotionPrefs, setEdgeMotionPrefs, colorDrag, layers }}>
     <div className={"shell" + (presentIndex != null ? " presenting" : "") + (role === "viewer" ? " readonly" : "")} style={{ visibility: workspace.ready ? "visible" : "hidden" }} onContextMenu={handlePageContextMenu} onPointerDownCapture={handleSecondaryPointerDownCapture}>
       {treeSwap && <div className="tree-swap-hint" role="status" style={{ left: Math.max(8, Math.min(treeSwap.x + 16, viewportSize.w - 240)), top: Math.max(8, Math.min(treeSwap.y + 18, viewportSize.h - 64)) }}>
         {treeSwap.target ? <Trans>Thả để đổi chỗ hai nhánh</Trans> : <Trans>Kéo lên card cùng cấp để đổi chỗ · Esc hủy</Trans>}

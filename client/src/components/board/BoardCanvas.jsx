@@ -35,7 +35,7 @@ function closestOf(target, selector) {
 }
 
 function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
-  const { store, selection, camera, edgeMotion, colorDrag, layers } = useBoard();
+  const { store, selection, camera, edgeMotion, edgeMotionPrefs, colorDrag, layers } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
@@ -234,6 +234,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
         <EdgeLayer
           zoom={view.scale}
           edgeMotion={edgeMotion}
+          edgeMotionPrefs={edgeMotionPrefs}
           motionColorPreview={colorDrag?.motionEdgeId == null ? null : colorDrag}
           layerMode={layerMode}
           playFlow={layers.playFlow}
