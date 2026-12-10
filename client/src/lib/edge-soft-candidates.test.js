@@ -2,10 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { directSoftRoute, proposeSoftRoutes } from './edge-soft-candidates.js';
 import { routeIntersectsRect } from './edge-routing.js';
-import { makeReviewJobs } from './edge-routing-fixtures.test-support.js';
+import { makeDeepCJob, makeReviewJobs } from './edge-routing-fixtures.test-support.js';
+import { roundedOrthogonalRoute } from './edge-soft-maze.js';
 import { allocatePortBanks, portAt } from './edge-soft-ports.js';
 
 const rect = (cx, cy, w = 100, h = 60) => ({ cx, cy, w, h });
+
+test('counts bends after removing duplicate and same-direction points', () => {
+  const points = [{x: 0, y: 0}, {x: 10, y: 0}, {x: 10, y: 0}, {x: 30, y: 0},
+    {x: 30, y: 50}, {x: 80, y: 50}];
+  for (const [end, bends] of [[4, 0], [5, 1], [6, 2]]) {
+    assert.equal(roundedOrthogonalRoute(points.slice(0, end)).bends, bends);
+  }
+});
+
+test('offers short orthogonal alternatives when the direct curve is blocked', () => {
+  const job = makeDeepCJob();
+  const routes = proposeSoftRoutes(job, allocatePortBanks([job]), routeIntersectsRect);
+  assert.ok(routes.some(({ bends, sides }) => bends === 2 && sides.from === 'top' && sides.to === 'bottom'));
+});
 
 test('uses a line between aligned facing ports in all four directions', () => {
   const source = rect(0, 0);

@@ -1,4 +1,5 @@
-import { jobSides } from './edge-soft-ports.js';
+import { facingSidePairs, jobSides } from './edge-soft-ports.js';
+import { roundedOrthogonalRoute } from './edge-soft-maze.js';
 import { makeSoftRoute } from './edge-soft-segments.js';
 import {
   CONTROL_OFFSET_X, CONTROL_RADIUS, SIDES, SIDE_NORMALS, obstacleBox, routeBlocked,
@@ -14,6 +15,73 @@ const MIN_TURN = 4;
 const MAX_NORMAL_HANDLE = 80;
 const NORMAL_HANDLE_RATIO = 0.85;
 const TURN_HANDLE_RATIO = 0.8;
+const MAX_CORRIDORS = 3;
+
+function followsNormal(point, next, side) {
+  const n = SIDE_NORMALS[side];
+  const dx = next.x - point.x;
+  const dy = next.y - point.y;
+  return dx * n.x + dy * n.y > 0 && dx * n.y === dy * n.x;
+}
+
+function corridorLines(start, end, vertical, obstacles) {
+  const axis = vertical ? 'y' : 'x';
+  const across = vertical ? 'x' : 'y';
+  const lo = Math.min(start[axis], end[axis]);
+  const hi = Math.max(start[axis], end[axis]);
+  const left = Math.min(start[across], end[across]);
+  const right = Math.max(start[across], end[across]);
+  const span = vertical ? 'w' : 'h';
+  const depth = vertical ? 'h' : 'w';
+  const middle = (lo + hi) / 2;
+  const intervals = [];
+  for (const obstacle of obstacles) {
+    const box = obstacleBox(obstacle);
+    if (box[across] > right || box[across] + box[span] < left) continue;
+    if (box[axis] >= hi || box[axis] + box[depth] <= lo) continue;
+    intervals.push([box[axis], box[axis] + box[depth]]);
+  }
+  intervals.sort((a, b) => a[0] - b[0]);
+  const lanes = [];
+  let cursor = lo;
+  for (const [near, far] of intervals) {
+    if (near - cursor >= MIN_LANE_GAP) lanes.push((near + cursor) / 2);
+    cursor = Math.max(cursor, far);
+  }
+  if (hi - cursor >= MIN_LANE_GAP) lanes.push((hi + cursor) / 2);
+  return lanes.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b).slice(0, MAX_CORRIDORS);
+}
+
+function addFacingRoutes(job, bank, keep) {
+  if (job.a.shape === 'ellipse' || job.b.shape === 'ellipse') return;
+  const seen = new Set();
+  for (const [rank, [from, to]] of facingSidePairs(job).entries()) {
+    const start = bank.from[from]?.point;
+    const end = bank.to[to]?.point;
+    if (!start || !end) continue;
+    const add = (corners) => {
+      if (!followsNormal(start, corners[0] ?? end, from)
+          || !followsNormal(end, corners.at(-1) ?? start, to)) return;
+      const route = roundedOrthogonalRoute([start, ...corners, end]);
+      if (!route || seen.has(route.d)) return;
+      seen.add(route.d);
+      route.sideRank = rank;
+      keep(withSides(route, from, to));
+    };
+    const vertical = SIDE_NORMALS[from].y !== 0;
+    const targetVertical = SIDE_NORMALS[to].y !== 0;
+    if (vertical !== targetVertical) {
+      add([vertical ? { x: start.x, y: end.y } : { x: end.x, y: start.y }]);
+    } else if (vertical ? start.x === end.x : start.y === end.y) {
+      add([]);
+    } else {
+      for (const lane of corridorLines(start, end, vertical, job.obstacles)) {
+        add(vertical ? [{ x: start.x, y: lane }, { x: end.x, y: lane }]
+          : [{ x: lane, y: start.y }, { x: lane, y: end.y }]);
+      }
+    }
+  }
+}
 
 export function directSoftRoute(from, to) {
   const start = from.point;
@@ -109,7 +177,9 @@ function laneRoute(from, to, laneU, normal) {
     c2: { x: to.point.x + to.normal.x * endHandle, y: to.point.y + to.normal.y * endHandle },
     to: to.point,
   });
-  return makeSoftRoute(from.point, segments);
+  const route = makeSoftRoute(from.point, segments);
+  if (route) route.bends = 2;
+  return route;
 }
 
 // Dây tự nối: vòng ở góc phải trên, ra từ cạnh phải (1/4 chiều cao từ trên)
@@ -134,9 +204,8 @@ function withSides(route, from, to) {
   return route;
 }
 
-// Tối đa 6 ứng viên không xuyên thân thẻ: lối trực tiếp từ cặp cạnh ưu
-// tiên, bốn đường vòng ngoài cùng phía, và một lane nới rộng ở phía thoáng
-// nhất. Thứ tự trả về là thứ tự hòa khi chấm điểm.
+// Giữ đường trực tiếp và các đường vòng ngoài. Khi lối trực tiếp bị chặn,
+// bổ sung các tuyến đi qua khe giữa hai đầu. Thứ tự dùng để phá hòa.
 export function proposeSoftRoutes(job, banks, intersectsRect) {
   const bank = banks.get(job.edge.id);
   if (!bank) return [];
@@ -187,5 +256,6 @@ export function proposeSoftRoutes(job, banks, intersectsRect) {
     .map(lane => ({ lane, crowd: crowding(lane) }))
     .sort((p, q) => p.crowd - q.crowd || order.indexOf(p.lane.side) - order.indexOf(q.lane.side))[0]?.lane;
   if (clearest) keep(withSides(laneRoute(clearest.from, clearest.to, clearest.laneU + LANE_WIDEN, clearest.normal), clearest.side, clearest.side));
-  return candidates.slice(0, 6);
+  if (!candidates.some(route => route.direct)) addFacingRoutes(job, bank, keep);
+  return candidates;
 }

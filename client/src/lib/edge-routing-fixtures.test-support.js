@@ -91,3 +91,12 @@ export function makeRoutingCorpus() {
     ], [[1, 2], [3, 4]])
   };
 }
+export function makeDeepCJob(blocked = false) {
+  const card = (cx, cy, w = 200, h = 100) => ({ cx, cy, w, h });
+  const a = card(100, 800);
+  const b = card(2300, 0);
+  const obstacles = [card(340, 800), card(580, 800), card(2050, 0), card(2300, 230),
+    card(850, 230), card(1090, 230), card(1250, 0)];
+  if (blocked) obstacles.push(card(1500, 105, 200, 100));
+  return { edge: { id: 'deepc-corridor' }, a, b, obstacles };
+}
