@@ -91,9 +91,12 @@
 .edge-motion-controls { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
 .edge-motion-controls input { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; }
 .edge-motion-controls input[type="number"] {
+  appearance: textfield;
   padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px;
-  background: var(--surface); color: var(--ink); font: inherit; text-align: end;
+  background: var(--surface); color: var(--ink); font: inherit; text-align: end; font-variant-numeric: tabular-nums;
 }
+.edge-motion-controls input[type="number"]::-webkit-inner-spin-button,
+.edge-motion-controls input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 /* Nhãn năm hàng của bảng Giao diện phải thẳng cột thì mới đọc được thành bảng.
    72px vừa đủ cho nhãn dài nhất ("Ngôn ngữ" / "Nền bảng" ở 10.5px). */
 .theme-row .fb-count { min-width: 72px; }
