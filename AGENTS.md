@@ -28,7 +28,7 @@ npm test
 npm run dev
 ```
 
-To run one smoke scenario after a smoke build: `SMOKE_ONLY=<name> node smoke-run.mjs` in `client/` (names: `source-checks`, `board`, `card-images`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `dialogs`, `viewer`).
+To run one smoke scenario after a smoke build: `SMOKE_ONLY=<name> node smoke-run.mjs` in `client/` (names: `source-checks`, `board`, `card-images`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `dialogs`, `viewer`, `layers`).
 
 The normal development ports are client `7155` and server `3345`.
 

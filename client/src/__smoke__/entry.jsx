@@ -10,6 +10,7 @@ import { run as workspace } from "./scenarios/workspace.jsx";
 import { run as cardImages } from "./scenarios/card-images.jsx";
 import { run as dialogs } from "./scenarios/dialogs.jsx";
 import { run as viewer } from "./scenarios/viewer.jsx";
+import { run as layers } from "./scenarios/layers.jsx";
 
 export const scenarios = {
   board,
@@ -20,5 +21,6 @@ export const scenarios = {
   workspace,
   "card-images": cardImages,
   dialogs,
-  viewer
+  viewer,
+  layers
 };
