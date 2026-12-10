@@ -13,6 +13,11 @@ export function applyColorTo(board, target, color) {
   const set = (o) => (o.id === id ? { ...o, color } : o);
   if (kind === "node") return { ...board, nodes: board.nodes.map(set) };
   if (kind === "edge") return { ...board, edges: board.edges.map(set) };
+  if (kind === "edge-motion") {
+    const edge = board.edges.find((item) => item.id === id);
+    if (!edge || edge.motionColor === color) return board;
+    return { ...board, edges: board.edges.map((item) => item === edge ? { ...item, motionColor: color } : item) };
+  }
   if (kind === "status") return { ...board, statuses: board.statuses.map(set) };
   if (kind === "tag") return { ...board, tags: board.tags.map(set) };
   // Nét bút / hình khối / chữ. Token màu bảng ("dot-3", "pal-7") dùng thẳng được
@@ -50,7 +55,10 @@ export function removePaletteColor(board, id) {
     ...board,
     palette: board.palette.filter((c) => c.id !== id),
     nodes: board.nodes.map(clear),
-    edges: board.edges.map(clear),
+    edges: board.edges.map((edge) => {
+      const cleared = clear(edge);
+      return cleared.motionColor === token ? { ...cleared, motionColor: null } : cleared;
+    }),
     drawings: (board.drawings || []).map(toInk),
     statuses: board.statuses.map(fallback),
     tags: board.tags.map(fallback)

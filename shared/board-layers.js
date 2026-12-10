@@ -9,7 +9,7 @@
 //   client tính lại (client/src/lib/play-flow.js).
 //
 // Dữ liệu:
-// - `node.layers`, `edge.layers`: mảng id lớp. THIẾU = chỉ lớp Làm, nên board
+// - `layers` trên thẻ, dây, khung và bản vẽ: mảng id lớp. THIẾU = chỉ lớp Làm, nên board
 //   cũ đọc và lưu y như trước, không cần migration.
 // - `edge.playBack`: người dùng ghi đè việc dây chơi là dây quay lại (true)
 //   hay đi tiếp (false). Thiếu = để phép duyệt tự quyết.

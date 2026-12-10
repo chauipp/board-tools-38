@@ -35,7 +35,7 @@ function closestOf(target, selector) {
 }
 
 function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
-  const { store, selection, camera, edgeMotion, layers } = useBoard();
+  const { store, selection, camera, edgeMotion, colorDrag, layers } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
@@ -222,6 +222,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
           <FrameBox
             key={group.id}
             group={group}
+            offLayer={!layers.inMode(group)}
             treeSwapState={treeSwapState(edgeKey("group", group.id))}
             editingTitle={editingGroupTitleId === group.id}
             dropTarget={!!dropTargetId && dropTargetId.kind === "group" && dropTargetId.id === group.id}
@@ -231,7 +232,9 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
         ))}
 
         <EdgeLayer
+          zoom={view.scale}
           edgeMotion={edgeMotion}
+          motionColorPreview={colorDrag?.motionEdgeId == null ? null : colorDrag}
           layerMode={layerMode}
           playFlow={layers.playFlow}
           edges={visibleEdges}
@@ -303,6 +306,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
 
         <InkLayer
           drawings={inkDrawings}
+          layerMode={layerMode}
           draft={ink.draft}
           eraseIds={ink.eraseIds}
           cut={ink.cut}

@@ -115,6 +115,22 @@ test("repairLayers: dây tới khung từ thẻ thuộc cả hai lớp chỉ cò
   assert.deepEqual(repairLayers(board).edges, [{ id: 1, from: 1, to: 1, toKind: "group" }]);
 });
 
+test("khung và bản vẽ mới nhận lớp hiện tại, dữ liệu cũ mặc định Work", () => {
+  const prev = { nodes: [], edges: [], groups: [{ id: 1 }], drawings: [{ id: 1 }], nextGroupId: 2, nextDrawingId: 2 };
+  const next = { ...prev, groups: [...prev.groups, { id: 2 }], drawings: [...prev.drawings, { id: 2 }, { id: 3, layers: BOTH }] };
+  assert.equal(stampNewItems(next, prev, LAYER_WORK), next);
+  const out = stampNewItems(next, prev, LAYER_PLAY);
+  assert.deepEqual(out.groups, [{ id: 1 }, { id: 2, layers: [LAYER_PLAY] }]);
+  assert.deepEqual(out.drawings, [{ id: 1 }, { id: 2, layers: [LAYER_PLAY] }, { id: 3, layers: BOTH }]);
+});
+
+test("chuẩn hóa lớp của khung và bản vẽ đã lưu", () => {
+  const board = { groups: [{ id: 1, layers: ["play", "play"] }], drawings: [{ id: 1, layers: ["invalid"] }] };
+  const out = repairLayers(board);
+  assert.deepEqual(out.groups, [{ id: 1, layers: [LAYER_PLAY] }]);
+  assert.deepEqual(out.drawings, [{ id: 1 }]);
+});
+
 test("stampNewItems: ở chế độ Chơi thẻ và dây vừa tạo chỉ thuộc lớp Chơi; chế độ Làm không gắn gì", () => {
   const prev = sample();
   const next = {

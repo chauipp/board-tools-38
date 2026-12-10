@@ -756,10 +756,6 @@ msgstr "No value for {token} yet."
 msgid "Chưa có loại"
 msgstr "No type"
 
-#: src/components/board/BoardHudBottom.jsx:228
-msgid "Chưa có màu nào — bấm + để tạo."
-msgstr "No colors yet — press + to create one."
-
 #: src/components/game-design/PlaytestComparisonPanel.jsx:17
 msgid "Chưa có metadata"
 msgstr "No metadata yet"
@@ -2154,6 +2150,12 @@ msgstr "Rationale"
 msgid "Mặc định"
 msgstr "Default"
 
+msgid "Mở bảng màu mặc định"
+msgstr "Expand default colors"
+
+msgid "Thu gọn bảng màu mặc định"
+msgstr "Collapse default colors"
+
 #: src/components/board/card-type-ui.jsx:16
 msgid "Map"
 msgstr "Map"
@@ -2187,6 +2189,9 @@ msgstr "Text color"
 #: src/components/board/EdgeMenu.jsx:100
 msgid "Màu dây"
 msgstr "Wire color"
+
+msgid "Thả để đổi màu chấm chạy"
+msgstr "Drop to change moving dot color"
 
 #: src/components/ToolOptions.jsx:143
 msgid "Màu laser"

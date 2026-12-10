@@ -103,10 +103,10 @@ export function useDrawingSelection({
     for (const d of current.drawings) {
       if (!kill.has(d.id)) { drawings.push(d); continue; }
       const parts = byFrom.get(d.id);
-      if (parts) drawings.push(...parts);
+      if (parts) drawings.push(...parts.map((part) => d.layers ? { ...part, layers: d.layers } : part));
     }
     const next = { ...current, drawings, nextDrawingId: nextId };
-    store.commit(next, { from: current });
+    store.commit(next, { from: current, layers: "keep" });
   }
 
   // Giữ tay ở CHỖ TRỐNG: đổi qua lại giữa bút và cục gôm. useInk lo toàn bộ

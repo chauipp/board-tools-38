@@ -19,7 +19,8 @@ import { HOLD_ERASE_MS, HOLD_SWAP_MS } from "../../lib/ink-session.js";
 import { BOARD_BGS, BOARD_GRIDS, COLOR_PACKS } from "../../lib/board-theme.js";
 import { MULTI_CLICK_MS } from "../../lib/multi-click.js";
 import { drawingsHitBy } from "../../lib/shape.js";
-import { mountBoard, mouse, setRangeValue } from "../harness.jsx";
+import { BADGE_PALETTE } from "../../lib/badges.js";
+import { mountBoard, mouse, pointer, setRangeValue } from "../harness.jsx";
 
 export async function run(log) {
   const root = await mountBoard();
@@ -1591,7 +1592,19 @@ export async function run(log) {
   const palBtn = Array.from(document.querySelectorAll(".hud-bottom .island-btn"))
     .find((b) => (b.title || "").includes("Bảng màu"));
   await act(async () => { palBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
-  const palSwatch = document.querySelector(".filter-panel .pal-swatch");
+  const defaultToggle = document.querySelector(".palette-default-toggle");
+  await act(async () => { defaultToggle.click(); });
+  if (defaultToggle.getAttribute("aria-expanded") !== "false" ||
+      document.querySelector(".pal-swatch-default") ||
+      !document.querySelector(".pal-swatch-custom") ||
+      !document.querySelector(".palette-custom .fb-add") ||
+      localStorage.getItem("boardtools.defaultColorsOpen") !== "off") {
+    throw new Error("thu gọn chỉ ẩn màu mặc định và ghi nhớ trạng thái");
+  }
+  await act(async () => { defaultToggle.click(); });
+  const basicSwatches = [...document.querySelectorAll(".filter-panel .pal-swatch-default")];
+  if (basicSwatches.length !== BADGE_PALETTE.length) throw new Error("Bảng màu phải luôn có đủ bộ màu mặc định");
+  const palSwatch = document.querySelector(".filter-panel .pal-swatch-custom");
   if (!palSwatch) throw new Error("không tìm thấy ô màu nào trong panel Bảng màu");
   await act(async () => {
     mouse("mousedown", 300, 900, palSwatch);
@@ -1602,6 +1615,36 @@ export async function run(log) {
   });
   log(`thả màu vào nét: color = ${inkNow().color}`);
   if (inkNow().color === "pen-red") throw new Error("thả màu vào nét mà màu không đổi");
+
+  const motionHit = document.querySelector(".edge-layer .edge .hit");
+  const motionEdgeId = Number(motionHit.dataset.edgeId);
+  const motionGroup = motionHit.closest(".edge");
+  const previousWireColor = motionGroup.querySelector(".visible").style.stroke;
+  const putsBeforeMotionColor = globalThis.__puts.length;
+  globalThis.__hitAt(motionHit);
+  await act(async () => {
+    pointer("pointerdown", 300, 900, basicSwatches[0]);
+    pointer("pointermove", 700, 500, window, { altKey: true });
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const preview = [...motionGroup.querySelectorAll(".edge-motion-dot")].map((dot) => dot.style.fill);
+  if (preview.length < 2 || preview.some((fill) => fill !== `var(--${BADGE_PALETTE[0]})`) ||
+      !document.querySelector(".chip-ghost")?.textContent.includes("Thả để đổi màu chấm chạy") ||
+      globalThis.__puts.length !== putsBeforeMotionColor) {
+    throw new Error("Alt + kéo màu phải xem trước màu chấm mà chưa lưu");
+  }
+  await act(async () => {
+    pointer("pointerup", 700, 500, window, { altKey: true });
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  globalThis.__hitAt(null);
+  const coloredEdge = lastPut().edges.find((edge) => edge.id === motionEdgeId);
+  if (!coloredEdge?.motionColor || preview[0] !== `var(--${coloredEdge.motionColor})` ||
+      motionGroup.querySelector(".visible").style.stroke !== previousWireColor ||
+      globalThis.__puts.length !== putsBeforeMotionColor + 1) {
+    throw new Error("Alt + thả màu phải lưu đúng màu chấm và giữ màu nét dây");
+  }
+  log("Alt + kéo màu lên dây: xem trước màu hai chấm, thả lưu một lần");
 
   // Vùng chọn hỗn hợp: quét trúng cả thẻ lẫn nét rồi kéo cái THẺ — nét phải đi
   // theo. Đây là chỗ dễ sai nhất: hai loại vật thể, hai đường kéo khác nhau.
@@ -2760,7 +2803,7 @@ export async function run(log) {
   // THẢ MÀU vào chỗ trống trong vùng chọn: cả cụm đổi màu, không phải nhắm vào
   // từng cái một.
   const selMid2 = (() => { const b = boxRect(); return toScreen(b.x + b.w / 2, b.y + b.h / 2); })();
-  const palSwatch2 = document.querySelector(".filter-panel .pal-swatch");
+  const palSwatch2 = document.querySelector(".filter-panel .pal-swatch-custom");
   if (!palSwatch2) throw new Error("panel Bảng màu không còn ô màu nào để kéo");
   const putsBeforeClusterColor = globalThis.__puts.length;
   await act(async () => {

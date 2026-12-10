@@ -54,6 +54,10 @@ export async function run(log) {
   for (const id of [1, 2, 3]) if (!card(id).classList.contains("in-work")) fail(`thẻ ${id} phải thuộc lớp Làm`);
   if (!card(1).classList.contains("in-play") || card(2).classList.contains("in-play")) fail("chỉ thẻ A thuộc lớp Chơi lúc đầu");
   if (document.querySelector(".play-badge")) fail("chưa có dây chơi thì không có vòng số");
+  const frameOff = () => document.querySelector(".frame-box").classList.contains("off-layer");
+  const lineOff = () => document.querySelector(".ink-layer path").classList.contains("off-layer");
+  const noteOff = () => document.querySelector(".ink-layer text").classList.contains("off-layer");
+  if (frameOff() || lineOff() || !noteOff()) fail("ở Làm chỉ ghi chú Chơi mờ");
 
   // ── 2. Chuyển sang chế độ Chơi: tuỳ chọn cá nhân, KHÔNG lưu vào board ────
   await click(layerBtn("play"));
@@ -61,6 +65,7 @@ export async function run(log) {
   if (localStorage.getItem("boardtools.layerMode") !== "play") fail("chế độ phải được ghi nhớ ở localStorage");
   if (putCount() !== 0) fail("chuyển lớp không được lưu gì lên board");
   if (!edgeG(1)?.classList.contains("off-layer") || !edgeG(2)?.classList.contains("off-layer")) fail("dây Làm phải hiện mờ ở chế độ Chơi");
+  if (!frameOff() || !lineOff() || noteOff()) fail("ở Chơi khung và nét Làm mờ, ghi chú Chơi hiện rõ");
   await hover(edgeHit(1));
   await click(edgeHit(1));
   if (putCount() !== 0 || hint() || edgeG(1).querySelector(".visible.hot, .visible.selected")) fail("dây mờ không được tương tác hay thêm sang lớp Chơi");
@@ -131,11 +136,13 @@ export async function run(log) {
   if (ab <= 2 || bc <= ab || put.edges.slice(0, 2).some((edge) => edge.layers !== undefined)) fail("dây Làm phải giữ nguyên khi tạo dây Chơi cùng chiều");
   if (put.playStartId !== 1 || badgeText(ab) !== "1" || badgeText(bc) !== "2") fail("dây Chơi mới phải lập luồng A→B→C");
   const motionOf = (id) => Array.from(edgeG(id).querySelectorAll(".edge-motion-dot animateMotion"));
-  const workMotion = motionOf(1);
-  const playMotion = motionOf(ab);
-  if (workMotion.length !== 1 || workMotion[0].getAttribute("dur") !== "2.8s") fail("dây Làm giữ một chấm với nhịp cũ");
-  if (playMotion.length !== 2 || playMotion[0].getAttribute("dur") === workMotion[0].getAttribute("dur") ||
-      playMotion[0].getAttribute("begin") === playMotion[1].getAttribute("begin")) fail("dây Chơi chạy hai chấm lệch nhịp");
+  const hasPairs = (id) => {
+    const motion = motionOf(id);
+    return motion.length >= 2 && motion.length % 2 === 0 &&
+      motion[0].getAttribute("begin") === "0s" && motion[1].getAttribute("begin") === "0.24s" &&
+      motion[0].getAttribute("dur") === motion[1].getAttribute("dur");
+  };
+  if (!hasPairs(1) || !hasPairs(ab)) fail("dây Làm và Chơi đều có cặp chấm cách nhau 0,24 giây");
   // ── 7. Tạo mới ở chế độ Chơi: thẻ và dây mới chỉ thuộc lớp Chơi ─────────
   const dot = card(3).querySelector(".connector-zone.right .connector-dot");
   await act(async () => { mouse("mousedown", 215, 355, dot); mouse("mouseup", 215, 355); await wait(80); });
@@ -224,7 +231,7 @@ export async function run(log) {
   if (!canvas().classList.contains("layer-work")) fail("bấm Làm phải về chế độ Làm");
   if (card(made.id).classList.contains("in-work")) fail("thẻ tạo ở chế độ Chơi phải mờ ở chế độ Làm");
   if (!edgeG(1) || !edgeG(2) || !edgeG(madeEdge.id)?.classList.contains("off-layer") || !badge(madeEdge.id)?.classList.contains("off-layer")) fail("dây Chơi và vòng số hiện mờ ở chế độ Làm");
-  if (motionOf(madeEdge.id).length !== 2 || motionOf(1).length !== 1) fail("đổi chế độ giữ kiểu chấm của dây chỉ thuộc một lớp");
+  if (!hasPairs(madeEdge.id) || !hasPairs(1)) fail("đổi chế độ giữ nhịp chấm của dây ở cả hai lớp");
   if (document.querySelector(".layer-banner, .qe-bar .qe-layer")) fail("điều khiển lớp Chơi phải ẩn ở chế độ Làm");
   await hover(card(made.id));
   if (hint() !== "Bấm để thêm vào lớp Làm") fail("gợi ý ở chế độ Làm sai");

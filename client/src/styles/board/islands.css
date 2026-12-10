@@ -162,6 +162,22 @@
   color: var(--ink-dim); white-space: nowrap;
 }
 .fb-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.palette-custom { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; }
+.palette-default-toggle {
+  display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px;
+  padding: 0; border: 1px solid var(--line); border-radius: 7px;
+  background: transparent; cursor: pointer;
+}
+.palette-default-toggle:hover { border-color: var(--ink-dim); }
+.palette-default-toggle[aria-expanded="true"] { background: var(--surface-2); }
+.palette-default-icon {
+  display: grid; grid-template-columns: repeat(2, 5px); grid-auto-rows: 5px; gap: 2px;
+}
+.palette-default-icon > span { border-radius: 1px; }
+.palette-default-icon > span:nth-child(1) { background: var(--dot-1); }
+.palette-default-icon > span:nth-child(2) { background: var(--dot-2); }
+.palette-default-icon > span:nth-child(3) { background: var(--dot-3); }
+.palette-default-icon > span:nth-child(4) { background: var(--dot-4); }
 /* Chip và ô màu kéo được lên thẻ (Pointer Events) — chạm kéo bằng tay không
    được biến thành cuộn/phóng trang giữa chừng. */
 .fb-chips .chip-toggle, .fb-chips .pal-swatch { touch-action: none; }

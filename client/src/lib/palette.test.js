@@ -2,6 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paletteCss, applyColorTo, applyColorToMany, removePaletteColor } from "./palette.js";
 
+test("màu chấm chạy độc lập với màu dây và được dọn khi xóa màu", () => {
+  const board = makeBoard();
+  const edge = board.edges[0];
+  const next = applyColorTo(board, { kind: "edge-motion", id: edge.id }, "pal-2");
+  assert.deepEqual(next.edges[0], { ...edge, motionColor: "pal-2" });
+  assert.equal(next.edges[1], board.edges[1]);
+  assert.equal(removePaletteColor(next, 2).edges[0].motionColor, null);
+});
+
 function makeBoard() {
   return {
     palette: [{ id: 1, hex: "#ff0000" }, { id: 2, hex: "#00ff00" }],

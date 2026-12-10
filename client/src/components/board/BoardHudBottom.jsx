@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { colorVar } from "../../lib/badges.js";
+import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
 import FilterPanel from "../FilterPanel.jsx";
 import { IconStatus, IconTag, IconPalette, IconStar } from "./icons.jsx";
 import { useBoard } from "../../lib/board-context.js";
@@ -36,6 +36,16 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const customTypes = board.cardTypes ?? [];
   // Popover tạo/sửa loại tự tạo: { mode: "create" | "edit", def?, x, y } | null.
   const [typeEditor, setTypeEditor] = useState(null);
+  const [defaultColorsOpen, setDefaultColorsOpen] = useState(() =>
+    window.localStorage.getItem("boardtools.defaultColorsOpen") !== "off"
+  );
+  const defaultColorsLabel = defaultColorsOpen ? t`Thu gọn bảng màu mặc định` : t`Mở bảng màu mặc định`;
+
+  function toggleDefaultColors() {
+    const open = !defaultColorsOpen;
+    setDefaultColorsOpen(open);
+    window.localStorage.setItem("boardtools.defaultColorsOpen", open ? "on" : "off");
+  }
 
   function openTypeEditor(e, def) {
     e.preventDefault();
@@ -211,11 +221,35 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
 
         {panels.palette && (
           <FilterPanel title={t`Bảng màu`}>
-            <div className="fb-chips">
+            <button
+              type="button"
+              className="palette-default-toggle"
+              aria-label={defaultColorsLabel}
+              aria-expanded={defaultColorsOpen}
+              title={defaultColorsLabel}
+              onClick={toggleDefaultColors}
+            >
+              <span className="palette-default-icon" aria-hidden="true">
+                <span /><span /><span /><span />
+              </span>
+            </button>
+            {defaultColorsOpen && <div className="fb-chips" role="group" aria-label={t`Mặc định`}>
+              {BADGE_PALETTE.map((token, index) => (
+                <button
+                  key={token}
+                  type="button"
+                  className="pal-swatch pal-swatch-default"
+                  style={{ background: colorVar(token) }}
+                  onPointerDown={(e) => handleColorMouseDown(e, token)}
+                  aria-label={t`Màu ${index + 1}`}
+                />
+              ))}
+            </div>}
+            <div className="fb-chips palette-custom">
               {board.palette.map((c) => (
                 <button
                   key={c.id}
-                  className="pal-swatch"
+                  className="pal-swatch pal-swatch-custom"
                   style={{ background: colorVar(`pal-${c.id}`) }}
                   onPointerDown={(e) => handleColorMouseDown(e, `pal-${c.id}`)}
                   onClick={(e) => openPaletteEditor(e, c)}
@@ -224,9 +258,6 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
               ))}
               <button className="fb-add" onClick={(e) => openPaletteEditor(e, null)} title={t`Thêm màu`}>+</button>
             </div>
-            {board.palette.length === 0 && (
-              <span className="fb-count"><Trans>Chưa có màu nào — bấm + để tạo.</Trans></span>
-            )}
           </FilterPanel>
         )}
         </div>

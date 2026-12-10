@@ -225,7 +225,7 @@ function eraserSession(e, start, ink) {
     for (const [id, entry] of partsRef.current) {
       ids.add(id);
       entry.parts.forEach((pts, i) => parts.push({
-        key: id + ":" + i, color: entry.d.color, w: entry.d.w, dashed: entry.d.dashed, pts
+        key: id + ":" + i, color: entry.d.color, w: entry.d.w, dashed: entry.d.dashed, layers: entry.d.layers, pts
       }));
     }
     return { ids, parts };

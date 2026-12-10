@@ -1,4 +1,4 @@
-/* Dùng độ mờ Play/Work cho thẻ và dây của lớp còn lại. */
+/* Dùng độ mờ Play/Work cho vật thuộc lớp còn lại. */
 
 /* ── Công tắc và thanh độ mờ trên đảo trên-trái ─────────────────────────── */
 .layer-switch {
@@ -31,7 +31,9 @@
 /* Giữ chỗ cho hàng nút để tiêu đề, chiều cao thẻ và điểm bám dây không đổi. */
 .canvas.layer-play .idea-card:not(.in-play) .card-actions,
 .canvas.layer-work .idea-card:not(.in-work) .card-actions { visibility: hidden; }
-.canvas .edge-layer .off-layer { opacity: var(--layer-dim, 0.22); }
+.canvas .edge-layer .off-layer,
+.canvas .frame-box.off-layer,
+.canvas .ink-layer .off-layer { opacity: var(--layer-dim, 0.22); }
 .canvas .edge-layer .edge.off-layer .hit { pointer-events: none; }
 
 /* Người chỉ xem không thêm vào lớp được. */
@@ -66,6 +68,7 @@
 .edge-layer .play-motion.play-back { --play-dot-fill: var(--danger); }
 .edge-layer .play-motion .edge-motion-dot { fill: var(--play-dot-fill); stroke: var(--surface); }
 .edge-layer .play-badges { pointer-events: none; }
+.edge-layer .play-badge.interactive rect { pointer-events: all; cursor: pointer; }
 .edge-layer .play-badge rect { fill: var(--surface); stroke: var(--play-wire); stroke-width: calc(var(--edge-w) * .85); }
 .edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--play-wire); }
 /* "?": dây chưa nối vào luồng (không tới được từ điểm bắt đầu). */

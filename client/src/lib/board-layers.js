@@ -7,8 +7,8 @@
 // nhập JSON, mỗi lần commit, kết quả ghép):
 // - Dây thuộc lớp nào thì hai thẻ đầu mút phải thuộc lớp đó. Khi thẻ rời lớp,
 //   dây nối với thẻ cũng rời lớp đó. Dây chỉ thuộc lớp đó sẽ bị xoá.
-// - Khung không có lớp: nó hiện ở cả hai chế độ, nhưng dây nối tới khung chỉ
-//   thuộc lớp Làm (dây chơi nối thẻ với thẻ).
+// - Khung và bản vẽ nhận lớp để hiển thị. Dây nối tới khung vẫn chỉ thuộc lớp
+//   Làm (dây chơi nối thẻ với thẻ).
 // - `playStartId` phải là một thẻ đang thuộc lớp Chơi, không thì là null.
 // - `edge.playBack` chỉ có trên dây thuộc lớp Chơi.
 
@@ -68,12 +68,18 @@ export function repairLayers(board) {
   const nodes = Array.isArray(board.nodes) ? board.nodes : [];
   /** @type {Item[]} */
   const edges = Array.isArray(board.edges) ? board.edges : [];
+  const groups = Array.isArray(board.groups) ? board.groups : [];
+  const drawings = Array.isArray(board.drawings) ? board.drawings : [];
   const hasLayerData = board.playStartId != null ||
     nodes.some((n) => n && n.layers !== undefined) ||
+    groups.some((g) => g && g.layers !== undefined) ||
+    drawings.some((d) => d && d.layers !== undefined) ||
     edges.some((e) => e && (e.layers !== undefined || e.playBack !== undefined));
   if (!hasLayerData) return board;
 
   const nextNodes = mapKeep(nodes, (n) => (n ? cleanLayers(n) : n));
+  const nextGroups = mapKeep(groups, cleanLayers);
+  const nextDrawings = mapKeep(drawings, cleanLayers);
   const nodeById = new Map(nextNodes.filter(Boolean).map((n) => [n.id, n]));
   // Đầu mút có thuộc lớp không. Thẻ không còn tồn tại thì KHÔNG phán ở đây:
   // dây mồ côi là việc của chỗ khác (pruneOrphans), đừng xoá nhầm.
@@ -99,11 +105,13 @@ export function repairLayers(board) {
   const startNode = Number.isFinite(start) ? nodeById.get(start) : null;
   const nextStart = startNode && inLayer(startNode, LAYER_PLAY) ? start : null;
   const startChanged = (start ?? null) !== nextStart;
-  if (nextNodes === nodes && nextEdges === edges && !startChanged) return board;
+  if (nextNodes === nodes && nextEdges === edges && nextGroups === groups && nextDrawings === drawings && !startChanged) return board;
   return /** @type {T} */ ({
     ...board,
     ...(nextNodes !== nodes ? { nodes: nextNodes } : {}),
     ...(nextEdges !== edges ? { edges: nextEdges } : {}),
+    ...(nextGroups !== groups ? { groups: nextGroups } : {}),
+    ...(nextDrawings !== drawings ? { drawings: nextDrawings } : {}),
     ...(startChanged ? { playStartId: nextStart } : {})
   });
 }
@@ -118,7 +126,7 @@ function withAutoPlayStart(board, edge) {
 }
 
 /**
- * Gắn lớp mặc định cho thẻ và dây VỪA TẠO trong một lần commit: ở chế độ Chơi
+ * Gắn lớp mặc định cho vật vừa tạo trong một lần commit: ở chế độ Chơi
  * chúng chỉ thuộc lớp Chơi (ở chế độ Làm không cần gắn gì — thiếu field là lớp
  * Làm). "Vừa tạo" = id chưa có ở `prev` và không thấp hơn bộ đếm của `prev`;
  * thứ đã mang sẵn `layers` (dán, nhân bản một thẻ chơi) thì giữ nguyên.
@@ -140,9 +148,17 @@ export function stampNewItems(next, prev, layer) {
   };
   const newNodes = fresh("nodes", "nextNodeId");
   const newEdges = fresh("edges", "nextEdgeId");
-  if (!newNodes && !newEdges) return next;
-  let out = { ...next };
-  if (newNodes) out.nodes = next.nodes.map((/** @type {Item} */ n) => (newNodes.has(n.id) ? { ...n, layers: [LAYER_PLAY] } : n));
+  const newGroups = fresh("groups", "nextGroupId");
+  const newDrawings = fresh("drawings", "nextDrawingId");
+  if (!newNodes && !newEdges && !newGroups && !newDrawings) return next;
+  const stamp = (/** @type {Item[]} */ items, /** @type {Set<number>} */ ids) =>
+    items.map((item) => (ids.has(item.id) ? { ...item, layers: [LAYER_PLAY] } : item));
+  let out = {
+    ...next,
+    ...(newNodes ? { nodes: stamp(next.nodes, newNodes) } : {}),
+    ...(newGroups ? { groups: stamp(next.groups, newGroups) } : {}),
+    ...(newDrawings ? { drawings: stamp(next.drawings, newDrawings) } : {})
+  };
   if (newEdges) {
     out.edges = next.edges.map((/** @type {Item} */ e) => (newEdges.has(e.id) ? { ...without(e, "relation"), layers: [LAYER_PLAY] } : e));
     for (const e of out.edges) if (newEdges.has(e.id)) out = withAutoPlayStart(out, e);
