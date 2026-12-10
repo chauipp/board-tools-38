@@ -12,6 +12,7 @@ test('lists every crossing of the hovered edge, including on curves', () => {
   const routes = new Map([[1, line(-40, -10, 40, -10)], [2, line(0, -40, 0, 40)], [3, curve()], [4, line(100, 0, 200, 0)]]);
   const sites = crossingsOf(2, routes);
   assert.deepEqual(sites.map(s => s.otherId).sort(), [1, 3]);
+  assert.deepEqual(crossingsOf(2, routes, new Set([2, 3])), sites.filter(({ otherId }) => otherId === 3));
   for (const { at } of sites) assert.ok(Math.abs(at.x) < 1e-6);
   assert.deepEqual(crossingsOf(4, routes), []);
   assert.deepEqual(crossingsOf(99, routes), []);

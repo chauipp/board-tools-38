@@ -5,9 +5,8 @@
 //
 // Luật nhất quán (repairLayers giữ ở mọi cửa: nạp board, bản của người khác,
 // nhập JSON, mỗi lần commit, kết quả ghép):
-// - Dây thuộc lớp nào thì HAI thẻ đầu mút phải thuộc lớp đó. Thêm dây vào một
-//   lớp vì vậy kéo theo hai thẻ (addEdgeToLayer); bỏ thẻ khỏi một lớp thì các
-//   dây của nó rời lớp đó theo — dây chỉ thuộc lớp đó thì mất.
+// - Dây thuộc lớp nào thì hai thẻ đầu mút phải thuộc lớp đó. Khi thẻ rời lớp,
+//   dây nối với thẻ cũng rời lớp đó. Dây chỉ thuộc lớp đó sẽ bị xoá.
 // - Khung không có lớp: nó hiện ở cả hai chế độ, nhưng dây nối tới khung chỉ
 //   thuộc lớp Làm (dây chơi nối thẻ với thẻ).
 // - `playStartId` phải là một thẻ đang thuộc lớp Chơi, không thì là null.
@@ -155,32 +154,6 @@ export function stampNewItems(next, prev, layer) {
 export function addNodeToLayer(board, nodeId, layer) {
   const nodes = mapKeep(board.nodes, (n) => (n.id === nodeId ? addLayer(n, layer) : n));
   return nodes === board.nodes ? board : { ...board, nodes };
-}
-
-/**
- * Dây này thêm vào `layer` được không: chưa thuộc lớp đó, và (với lớp Chơi)
- * phải nối thẻ với thẻ.
- * @param {Item | null | undefined} edge @param {string} layer
- */
-export function canAddEdgeToLayer(edge, layer) {
-  return !!edge && !inLayer(edge, layer) && (layer !== LAYER_PLAY || isCardEdge(edge));
-}
-
-/**
- * Thêm một dây vào lớp, KÈM hai thẻ đầu mút của nó.
- * @param {Board} board @param {number} edgeId @param {string} layer
- */
-export function addEdgeToLayer(board, edgeId, layer) {
-  const edge = board.edges.find((/** @type {Item} */ e) => e.id === edgeId);
-  if (!canAddEdgeToLayer(edge, layer)) return board;
-  const ends = new Set(["from", "to"].filter((end) => kindOf(edge, /** @type {"from" | "to"} */ (end)) === "node").map((end) => edge[end]));
-  const added = addLayer(edge, layer);
-  const out = {
-    ...board,
-    nodes: mapKeep(board.nodes, (n) => (ends.has(n.id) ? addLayer(n, layer) : n)),
-    edges: board.edges.map((/** @type {Item} */ e) => (e.id === edgeId ? added : e))
-  };
-  return layer === LAYER_PLAY ? withAutoPlayStart(out, added) : out;
 }
 
 /**

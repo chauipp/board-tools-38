@@ -45,12 +45,12 @@ function direction(route, index) {
 }
 
 // Các chỗ dây `edgeId` cắt dây khác (chỉ dây đang được rê chuột nên rẻ).
-export function crossingsOf(edgeId, routes) {
+export function crossingsOf(edgeId, routes, activeIds) {
   const route = routes.get(edgeId);
   if (!route) return [];
   const out = [];
   for (const [otherId, other] of routes) {
-    if (sameId(otherId, edgeId)) continue;
+    if (sameId(otherId, edgeId) || (activeIds && !activeIds.has(otherId))) continue;
     const b = other.bounds;
     const a = route.bounds;
     if (b.maxX < a.minX || b.minX > a.maxX || b.maxY < a.minY || b.minY > a.maxY) continue;

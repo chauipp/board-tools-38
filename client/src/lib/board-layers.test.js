@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  addEdgeToLayer, addNodeToLayer, canAddEdgeToLayer, layerClasses, removeEdgeFromLayer, removeNodeFromLayer,
+  addNodeToLayer, layerClasses, removeEdgeFromLayer, removeNodeFromLayer,
   repairLayers, setEdgePlayBack, setPlayStart, stampNewItems, workEdgesOf
 } from "./board-layers.js";
 import {
@@ -162,32 +162,6 @@ test("addNodeToLayer: chỉ thẻ đó, không kéo theo dây nào", () => {
   assert.equal(addNodeToLayer(board, 1, LAYER_PLAY), board);
 });
 
-test("addEdgeToLayer: thêm dây KÈM hai thẻ đầu mút", () => {
-  const board = sample();
-  // Dây 2 (1→3) thuộc lớp Làm; thẻ 1 đã ở cả hai lớp, thẻ 3 chưa.
-  const out = addEdgeToLayer(board, 2, LAYER_PLAY);
-  assert.deepEqual(out.edges[1], { id: 2, from: 1, to: 3, layers: BOTH });
-  assert.deepEqual(out.nodes[2], { id: 3, layers: BOTH });
-  assert.equal(out.nodes[0], board.nodes[0]);
-  assert.equal(repairLayers(out), out);
-  // Chiều ngược lại: dây chơi 3 (2→4) vào lớp Làm kéo cả thẻ 2 và 4.
-  const work = addEdgeToLayer(board, 3, LAYER_WORK);
-  assert.deepEqual(work.edges[2], { id: 3, from: 2, to: 4, layers: BOTH });
-  assert.deepEqual(work.nodes[1], { id: 2, layers: BOTH });
-  assert.deepEqual(work.nodes[3], { id: 4, layers: BOTH });
-  // Đã thuộc lớp rồi thì không đổi gì.
-  assert.equal(addEdgeToLayer(board, 1, LAYER_PLAY), board);
-});
-
-test("addEdgeToLayer: dây tới khung không vào được lớp Chơi; thêm dây vào lớp Chơi áp luật điểm bắt đầu", () => {
-  const board = { ...sample(), edges: [{ id: 9, from: 3, to: 1, toKind: "group" }, { id: 2, from: 3, to: 1 }], playStartId: null };
-  assert.equal(canAddEdgeToLayer(board.edges[0], LAYER_PLAY), false);
-  assert.equal(addEdgeToLayer(board, 9, LAYER_PLAY), board);
-  assert.equal(canAddEdgeToLayer(board.edges[1], LAYER_PLAY), true);
-  assert.equal(canAddEdgeToLayer(board.edges[1], LAYER_WORK), false);
-  assert.equal(addEdgeToLayer(board, 2, LAYER_PLAY).playStartId, 3);
-});
-
 test("removeNodeFromLayer: dây chơi của thẻ rời theo, điểm bắt đầu bị xoá khi thẻ Bắt đầu rời lớp Chơi", () => {
   const board = { ...sample(), edges: [...sample().edges, { id: 4, from: 1, to: 4, layers: BOTH }] };
   const fixed = repairLayers({ ...board, nodes: board.nodes.map((n) => (n.id === 4 ? { id: 4, layers: BOTH } : n)) });
@@ -257,8 +231,8 @@ test("rebase: mình thêm thẻ vào lớp Chơi, người kia dời thẻ đó 
 
 test("rebase: mình thêm dây vào lớp Chơi đúng lúc người kia bỏ thẻ đầu mút khỏi lớp Chơi — dây rời lớp Chơi", () => {
   const base = { ...sample(), edges: [...sample().edges, { id: 4, from: 1, to: 4 }], nodes: sample().nodes.map((n) => (n.id === 4 ? { id: 4, layers: BOTH } : n)), nextEdgeId: 5 };
-  const mine = addEdgeToLayer(base, 4, LAYER_PLAY);
-  assert.deepEqual(mine.edges[3].layers, BOTH);
+  // Bản lưu từ client cũ có thể đã thêm dây có sẵn vào cả hai lớp.
+  const mine = { ...base, edges: base.edges.map((edge) => (edge.id === 4 ? { ...edge, layers: BOTH } : edge)) };
   const server = removeNodeFromLayer(base, 4, LAYER_PLAY);
   const out = rebaseBoard(server, base, mine);
   assert.deepEqual(out.edges.find((e) => e.id === 4), { id: 4, from: 1, to: 4 });
@@ -292,7 +266,7 @@ test("rebase: board cũ không mọc thêm khoá playStartId", () => {
 
 test("hoàn tác: đặt điểm bắt đầu và thêm vào lớp đều lùi lại được", () => {
   const before = { ...sample(), playStartId: null };
-  const after = addEdgeToLayer({ ...before, playStartId: 2 }, 2, LAYER_PLAY);
+  const after = addNodeToLayer({ ...before, playStartId: 2 }, 3, LAYER_PLAY);
   const undone = applyStep(after, after, before);
   assert.equal(undone.playStartId, null);
   assert.deepEqual(undone.nodes[2], { id: 3 });

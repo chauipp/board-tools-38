@@ -74,11 +74,15 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   const canShowBranchButtons = branchButtonEnabled && mode === "select" && !linkMode;
   // Giao điểm của dây đang rê chuột (chỉ tính cho một dây nên rẻ), và các dây
   // đang có cầu với nó để tô khác chấm.
+  const activeEdgeIds = useMemo(() => {
+    const ids = new Set();
+    for (const edge of visibleEdges) if (inLayer(edge, layerMode)) ids.add(edge.id);
+    return ids;
+  }, [visibleEdges, layerMode]);
   const hoveredCrossings = useMemo(() => {
-    if (role === "viewer" || hoveredEdgeId == null || edgeDrag) return EMPTY_CROSSINGS;
-    const activeIds = new Set(visibleEdges.filter((edge) => inLayer(edge, layerMode)).map((edge) => edge.id));
-    return crossingsOf(hoveredEdgeId, edgeRoutes).filter(({ otherId }) => activeIds.has(otherId));
-  }, [role, hoveredEdgeId, edgeDrag, edgeRoutes, visibleEdges, layerMode]);
+    if (role === "viewer" || edgeDrag || !activeEdgeIds.has(hoveredEdgeId)) return EMPTY_CROSSINGS;
+    return crossingsOf(hoveredEdgeId, edgeRoutes, activeEdgeIds);
+  }, [role, hoveredEdgeId, edgeDrag, edgeRoutes, activeEdgeIds]);
   const bridgedWith = useMemo(
     () => (hoveredCrossings.length ? bridgePartnersOf(board.edges, hoveredEdgeId) : EMPTY_SET),
     [board.edges, hoveredEdgeId, hoveredCrossings]
