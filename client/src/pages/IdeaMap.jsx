@@ -226,12 +226,28 @@ export default function IdeaMap() {
     store, board, boardId, boardRef, roleRef, workspace, inspector, view, viewRef, setView, viewportSize, frameCardSize, saveNow, setSelectedIds, setFlashId, setSnapshots, setSnapshotsLoading, snapshotsOpen, pendingJumpRef, workspaceCameraRef, zoomToNodes
   });
 
+  // Hai lớp Làm / Chơi: chế độ đang xem + độ mờ (riêng từng người), số trên dây
+  // chơi, thêm/bỏ lớp — lib/useBoardLayers.js. Đổi chế độ thì lưu ô đang sửa và
+  // bỏ vùng chọn: thứ đang chọn có thể vừa thành mờ ở chế độ mới.
+  const layers = useBoardLayers({
+    store, board, role,
+    onModeChange: () => {
+      flushCardEdit();
+      setEditingId(null);
+      clearSelection();
+      setEdgeMenu(null);
+      setColorMenu(null);
+      setCommentsFor(null);
+      setHoveredEdgeId(null);
+    }
+  });
+
   const { geomOverlay, textOverlay, sendLiveText, publishGeom, finishGeom } =
     useLiveSync(socket, boardRef, lastUpdatedAtRef, applyRemoteBoard, store.remoteMirror);
   // Giá trị dẫn xuất từ board để vẽ (vị trí tạm của người khác, tra cứu theo id, đường dây, nét vẽ, minimap) — lib/useBoardDerived.js.
   const derived = useBoardDerived({
     board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds,
-    hiddenNodeIds, hiddenEdgeIds,
+    hiddenNodeIds, hiddenEdgeIds, layerMode: layers.mode,
     canCollapseIds: branchCollapse.canCollapseIds, collapsedIds: branchCollapse.collapsedIds
   });
   const {
@@ -285,21 +301,6 @@ export default function IdeaMap() {
     onEdgeEnter, onEdgeLeave, onEdgeContextMenu
   } = edgeLayer;
 
-  // Hai lớp Làm / Chơi: chế độ đang xem + độ mờ (riêng từng người), số trên dây
-  // chơi, thêm/bỏ lớp — lib/useBoardLayers.js. Đổi chế độ thì lưu ô đang sửa và
-  // bỏ vùng chọn: thứ đang chọn có thể vừa thành mờ ở chế độ mới.
-  const layers = useBoardLayers({
-    store, board, role,
-    onModeChange: () => {
-      flushCardEdit();
-      setEditingId(null);
-      clearSelection();
-      setEdgeMenu(null);
-      setColorMenu(null);
-      setCommentsFor(null);
-      setHoveredEdgeId(null);
-    }
-  });
   // Ở chế độ Chơi, bấm vào một dây quay lại thì mở luôn menu của nó (có mục
   // "Đổi thành đi tiếp"); các dây khác vẫn bấm trái để chọn, bấm phải mở menu.
   const layersIsPlay = layers.isPlay, playBackIds = layers.playFlow.backIds, baseEdgeClick = edgeLayer.onEdgeClick;

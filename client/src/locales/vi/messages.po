@@ -268,10 +268,6 @@ msgstr "Bấm để sửa màu — kéo thả vào thẻ / dây / badge để t�
 msgid "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 
-#: src/components/board/BoardCanvas.jsx:135
-msgid "Bấm để thêm dây và hai thẻ vào lớp {layerName}"
-msgstr "Bấm để thêm dây và hai thẻ vào lớp {layerName}"
-
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Bấm để thêm vào lớp {layerName}"
 msgstr "Bấm để thêm vào lớp {layerName}"
@@ -581,10 +577,6 @@ msgstr "Chấm"
 #: src/components/board/BoardTopBar.jsx:220
 msgid "Chấm chạy trên dây"
 msgstr "Chấm chạy trên dây"
-
-#: src/components/board/BoardCanvas.jsx:135
-msgid "Chạm lần nữa để thêm dây và hai thẻ vào lớp {layerName}"
-msgstr "Chạm lần nữa để thêm dây và hai thẻ vào lớp {layerName}"
 
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Chạm lần nữa để thêm vào lớp {layerName}"

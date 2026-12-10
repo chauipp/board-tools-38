@@ -1,9 +1,4 @@
-/* Hai lớp Làm / Chơi của board (shared/board-layers.js).
-   - .canvas mang class của chế độ đang xem (.layer-work / .layer-play) và biến
-     --layer-dim (độ đậm còn lại của lớp kia, tuỳ chọn riêng từng người).
-   - Mỗi thẻ và mỗi dây khai lớp của nó bằng .in-work / .in-play.
-   Làm mờ là việc của CSS trên hai thứ đó, nên đổi chế độ hay kéo thanh độ mờ
-   không dựng lại thẻ nào. */
+/* Thanh độ mờ của Play/Work chỉ áp dụng cho thẻ ở lớp còn lại. */
 
 /* ── Công tắc và thanh độ mờ trên đảo trên-trái ─────────────────────────── */
 .layer-switch {
@@ -34,27 +29,16 @@
 .canvas.layer-work .idea-card:not(.in-work) .card-actions,
 .canvas.layer-play .idea-card:not(.in-play) .branch-collapse-btn,
 .canvas.layer-work .idea-card:not(.in-work) .branch-collapse-btn { display: none; }
-.canvas.layer-play .edge-layer .edge:not(.in-play),
-.canvas.layer-work .edge-layer .edge:not(.in-work),
-.canvas .edge-layer .play-badge.off-layer { opacity: var(--layer-dim, 0.22); }
-.canvas.layer-play .edge-layer .edge:not(.in-play) .hit,
-.canvas.layer-work .edge-layer .edge:not(.in-work) .hit { cursor: copy; }
 /* Người chỉ xem không thêm vào lớp được. */
 .shell.readonly .canvas .idea-card { cursor: default; }
 
-/* Thẻ/dây mờ đang được nhắm (rê chuột, hoặc chạm lần đầu trên cảm ứng): nổi
-   lên, viền cam đứt. Thêm một dây là thêm cả hai thẻ đầu mút, nên cả ba cùng
-   nổi. */
-.canvas .idea-card.layer-hot {
+/* Thẻ mờ đang được nhắm khi rê chuột hoặc chạm lần đầu. */
+.canvas.layer-play .idea-card.layer-hot,
+.canvas.layer-work .idea-card.layer-hot {
   opacity: 1;
   outline: 2px dashed #f08c2e; outline-offset: 3px;
 }
-.canvas .edge-layer .edge.layer-hot,
-.canvas .edge-layer .play-badge.layer-hot { opacity: 1; }
-.canvas .edge-layer .edge.layer-hot .visible { stroke: #f08c2e; stroke-width: var(--edge-w-hot); stroke-dasharray: 6 5; opacity: 1; }
-
-/* Gợi ý "bấm để thêm vào lớp": điểm neo 0×0 ở góc thẻ / giữa dây, co giãn
-   ngược zoom quanh chính điểm đó. */
+/* Gợi ý thêm thẻ, đặt ở góc thẻ và co giãn ngược zoom. */
 .layer-add-hint { position: absolute; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; }
 .layer-add-plus {
   position: absolute; left: -11px; top: -11px; width: 22px; height: 22px;

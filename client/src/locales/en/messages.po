@@ -268,10 +268,6 @@ msgstr "Click to edit — drag onto a card / wire / badge to color it"
 msgid "Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Click to create a follow-up idea — hold and drag to link to another card"
 
-#: src/components/board/BoardCanvas.jsx:135
-msgid "Bấm để thêm dây và hai thẻ vào lớp {layerName}"
-msgstr "Click to add the connector and both cards to the {layerName} layer"
-
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Bấm để thêm vào lớp {layerName}"
 msgstr "Click to add to the {layerName} layer"
@@ -581,10 +577,6 @@ msgstr "Dots"
 #: src/components/board/BoardTopBar.jsx:220
 msgid "Chấm chạy trên dây"
 msgstr "Animate connectors"
-
-#: src/components/board/BoardCanvas.jsx:135
-msgid "Chạm lần nữa để thêm dây và hai thẻ vào lớp {layerName}"
-msgstr "Tap again to add the connector and both cards to the {layerName} layer"
 
 #: src/components/board/BoardCanvas.jsx:136
 msgid "Chạm lần nữa để thêm vào lớp {layerName}"

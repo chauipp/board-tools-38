@@ -10,18 +10,14 @@ import { PLAY_BADGE_R, placePlayBadges } from "../lib/play-badges.js";
 
 const EDGE_DASH = "6 5";
 
-// Dây này vẽ theo kiểu lớp Chơi (luôn có mũi tên, vòng số, dây quay lại) hay
-// kiểu lớp Làm (quan hệ Phụ thuộc / Mở khóa như trước giờ). Dây thuộc CẢ hai
-// lớp vẽ theo chế độ đang xem; dây chỉ thuộc một lớp luôn vẽ theo lớp của nó
-// (ở chế độ kia nó chỉ mờ đi, không đổi nghĩa).
+// Dây của lớp Chơi có mũi tên, vòng số và kiểu dây quay lại.
 function drawsAsPlay(edge, layerMode) {
-  if (edge.layers === undefined || !isCardEdge(edge)) return false;
-  return layerMode === LAYER_PLAY ? inLayer(edge, LAYER_PLAY) : !inLayer(edge, LAYER_WORK);
+  return layerMode === LAYER_PLAY && isCardEdge(edge) && inLayer(edge, LAYER_PLAY);
 }
 
 function EdgeLayer({
   edges, routes, bridges, focusEdgeId, nodeById, groupById, cardSize, sketch, edgeMotion,
-  gameDesign, cycleEdgeIds, layerMode = LAYER_WORK, playFlow = EMPTY_PLAY_FLOW, layerHotEdgeId = null,
+  gameDesign, cycleEdgeIds, layerMode = LAYER_WORK, playFlow = EMPTY_PLAY_FLOW,
   hoveredEdgeId, selectedEdgeIds, edgeDragId, snapGuides, linkDraft, edgeDraft,
   onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
 }) {
@@ -44,7 +40,7 @@ function EdgeLayer({
       // lớp, bản ghép chưa dọn xong) coi như chưa nối vào luồng.
       const label = playFlow.labels.has(edge.id) ? playFlow.labels.get(edge.id) : PLAY_UNKNOWN;
       if (label === null) continue;
-      items.push({ id: edge.id, route, label, off: !inLayer(edge, layerMode) });
+      items.push({ id: edge.id, route, label });
     }
     if (!items.length) return items;
     // Dây tạo trước giữ chỗ giữa dây của mình; dây tạo sau nhường.
@@ -93,10 +89,7 @@ function EdgeLayer({
         return (
           <g
             key={edge.id}
-            // "in-work" / "in-play": lớp của dây; .canvas quyết định lớp nào mờ
-            // (styles/board/layers.css). "layer-hot": dây mờ đang được nhắm để
-            // thêm vào lớp đang xem.
-            className={"edge " + layerClasses(edge) + (layerHotEdgeId === edge.id ? " layer-hot" : "")}
+            className={"edge " + layerClasses(edge)}
             onMouseEnter={() => onEdgeEnter(edge.id)}
             onMouseLeave={() => onEdgeLeave(edge.id)}
           >
@@ -159,12 +152,12 @@ function EdgeLayer({
           đứt). Không nhận chuột: bấm vào vòng số là bấm vào dây bên dưới. */}
       {playBadges.length > 0 && (
         <g className="play-badges">
-          {playBadges.map(({ id, at, label, off }) => {
+          {playBadges.map(({ id, at, label }) => {
             const w = Math.max(PLAY_BADGE_R * 2, 10 + label.length * 7);
             return (
               <g
                 key={id}
-                className={"play-badge" + (label === PLAY_UNKNOWN ? " unknown" : "") + (off ? " off-layer" : "") + (layerHotEdgeId === id ? " layer-hot" : "")}
+                className={"play-badge" + (label === PLAY_UNKNOWN ? " unknown" : "")}
                 data-play-badge={id}
                 transform={`translate(${at.x} ${at.y})`}
               >

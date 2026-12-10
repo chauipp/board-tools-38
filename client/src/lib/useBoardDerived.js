@@ -8,6 +8,7 @@ import { bridgesFor } from "./edge-crossings.js";
 import { applyGeomOverlay } from "./useLiveSync.js";
 import { applyInkMoves } from "./ink-live.js";
 import { CARD_W, EMPTY_ARRAY, EMPTY_MAP } from "./board-constants.js";
+import { inLayer } from "./board-layers.js";
 
 // Các giá trị DẪN XUẤT từ board để vẽ: thẻ/khung đã đắp vị trí tạm của người
 // khác, bảng tra theo id, đường đi của dây, định nghĩa trạng thái/nhãn, CSS bảng
@@ -16,7 +17,7 @@ import { CARD_W, EMPTY_ARRAY, EMPTY_MAP } from "./board-constants.js";
 // không ghi gì. Trước nằm trong IdeaMap.jsx.
 export function useBoardDerived({
   board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds,
-  hiddenNodeIds, hiddenEdgeIds, canCollapseIds, collapsedIds
+  hiddenNodeIds, hiddenEdgeIds, canCollapseIds, collapsedIds, layerMode
 }) {
   // Toạ độ dùng để VẼ: board thật + vị trí tạm của người khác đang kéo. Mọi thứ
   // hiển thị (thẻ, khung, dây, tay cầm dây) phải đọc từ đây, còn handler tương
@@ -46,9 +47,10 @@ export function useBoardDerived({
 
   // Router chỉ thấy phần đang hiện: thẻ trong nhánh thu gọn không làm vật cản
   // hay chiếm điểm nối. Cạnh phải của thẻ có nút thu gọn được chừa chỗ cho nút.
+  const layerEdges = useMemo(() => edges?.filter((edge) => inLayer(edge, layerMode)) ?? EMPTY_ARRAY, [edges, layerMode]);
   const routingInputs = useMemo(
-    () => projectRoutingInputs(edges || EMPTY_ARRAY, nodeById, hiddenNodeIds, hiddenEdgeIds),
-    [edges, nodeById, hiddenNodeIds, hiddenEdgeIds]
+    () => projectRoutingInputs(layerEdges, nodeById, hiddenNodeIds, hiddenEdgeIds),
+    [layerEdges, nodeById, hiddenNodeIds, hiddenEdgeIds]
   );
   const protectedRightIds = useMemo(
     () => protectedRightIdsOf(canCollapseIds, collapsedIds),
