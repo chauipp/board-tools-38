@@ -8,12 +8,14 @@ import PdfUsage from "../PdfUsage.jsx";
 import { IconSketch, IconMenu, IconSearch, IconBoardStyle } from "./icons.jsx";
 import TopMenu from "./TopMenu.jsx";
 import { useBoard } from "../../lib/board-context.js";
+import { BOARD_LAYERS, LAYER_PLAY } from "../../../../shared/board-layers.js";
+import { LAYER_DIM_MAX, LAYER_DIM_MIN } from "../../lib/layer-prefs.js";
 
 // Đảo to góc trên trái: menu ☰, tên board, tìm kiếm, menu Giao diện và số bộ
 // lọc đang bật. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardTopBar({ activeFilterCount, clearFilters, exportVersionedJson, goToMatch, matchCount, matchIdx, matches, openSnapshots, outlineOpen, search, searchInputRef, searchOpen, setBoardBg, setBoardGrid, setBoardPack, setIoMode, setIoOpen, setIoText, setOutlineOpen, setSearch, setTheme, setWheelMode, skin, startPresentation, theme, toggleSearch, toggleSkin, viewportSize, wheelMode, workspace, workspaceCameraRef }) {
-  const { store, camera, edgeMotion, setEdgeMotion } = useBoard();
+  const { store, camera, edgeMotion, setEdgeMotion, layers } = useBoard();
   const { board, boardName, role } = store;
   const { setView, view } = camera;
   const { t } = useLingui();
@@ -97,6 +99,37 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
               )}
             </div>
           )}
+
+          <div className="island-sep" />
+
+          {/* HAI LỚP của board (shared/board-layers.js): lớp Làm là board như
+              trước giờ, lớp Chơi là thứ tự người chơi đi qua. Công tắc và độ mờ
+              của lớp còn lại là tuỳ chọn RIÊNG từng người (localStorage, như
+              "Chấm chạy trên dây"), không ghi vào board — nên không mang
+              data-mutating và người chỉ xem vẫn đổi được. */}
+          <div className="layer-switch" role="group" aria-label={t`Lớp của board`}>
+            {BOARD_LAYERS.map((layer) => (
+              <button
+                key={layer}
+                type="button"
+                className={"layer-switch-btn" + (layers.mode === layer ? " on" : "")}
+                aria-pressed={layers.mode === layer}
+                data-layer={layer}
+                title={layer === LAYER_PLAY ? t`Chế độ chơi: thứ tự người chơi đi qua` : t`Chế độ làm: board làm việc`}
+                onClick={() => layers.setMode(layer)}
+              >{layer === LAYER_PLAY ? <Trans>Chơi</Trans> : <Trans>Làm</Trans>}</button>
+            ))}
+          </div>
+          <label className="layer-dim" title={t`Độ mờ của lớp còn lại`}>
+            <input
+              type="range"
+              min={LAYER_DIM_MIN} max={LAYER_DIM_MAX} step="1"
+              value={layers.dim}
+              aria-label={t`Độ mờ của lớp còn lại`}
+              onChange={(event) => layers.setDim(event.target.value)}
+            />
+            <span className="mono">{layers.dim}%</span>
+          </label>
 
           <div className="island-sep" />
 

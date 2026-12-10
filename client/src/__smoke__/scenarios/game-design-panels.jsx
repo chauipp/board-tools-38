@@ -468,7 +468,8 @@ export async function run(log) {
   const tbContext = {
     store: { board: { kind: "game-design", nodes: [], edges: [], groups: [] }, boardName: "B", role: "owner", lastUpdatedAtRef: { current: null } },
     selection: { setSelectedEdgeIds: () => {} },
-    camera: { setView: () => {}, view: { panX: 0, panY: 0, scale: 1 } }
+    camera: { setView: () => {}, view: { panX: 0, panY: 0, scale: 1 } },
+    layers: { mode: "work", dim: 22, setMode: () => {}, setDim: () => {} }
   };
   await act(async () => {
     tbRoot.render(withI18n(<MemoryRouter><BoardContext.Provider value={tbContext}>

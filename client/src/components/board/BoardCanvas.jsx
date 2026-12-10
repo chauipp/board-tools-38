@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { HANDLE_EDGE } from "../../lib/shape.js";
 import FrameBox from "../FrameBox.jsx";
@@ -15,6 +15,7 @@ import { bridgePartnersOf, crossingsOf } from "../../lib/edge-crossings.js";
 import { loadSketchFonts } from "../../lib/useSkin.js";
 import { customTypeMap } from "./card-type-ui.jsx";
 import { doneStatusIdsOf, gameProgress } from "../../lib/game-progress.js";
+import { LAYER_PLAY, inLayer } from "../../lib/board-layers.js";
 
 // Dưới mức này thẻ Màu mè vẽ bản nhẹ (styles/board/card-types.css, .ct-lod).
 const FANCY_LITE_SCALE = 0.5;
@@ -27,8 +28,14 @@ const EMPTY_SET = new Set();
 // toàn bộ thẻ khi kéo một thẻ vẫn là React.memo của IdeaCard/FrameBox/EdgeLayer
 // cùng các prop hàm ổn định (useStableHandlers) — giữ nguyên như trước. Trước là
 // một khối JSX trong IdeaMap.jsx; cây DOM và class giữ nguyên.
+// Phần tử gần nhất khớp selector, tính từ đích của một sự kiện. Đích có thể là
+// document hay nút văn bản (không có closest) nên kiểm tra bằng chính hàm đó.
+function closestOf(target, selector) {
+  return target && typeof target.closest === "function" ? target.closest(selector) : null;
+}
+
 function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
-  const { store, selection, camera, edgeMotion } = useBoard();
+  const { store, selection, camera, edgeMotion, layers } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
@@ -74,12 +81,107 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
     () => (hoveredCrossings.length ? bridgePartnersOf(board.edges, hoveredEdgeId) : EMPTY_SET),
     [board.edges, hoveredEdgeId, hoveredCrossings]
   );
+
+  // ── Lớp Làm / Chơi (lib/useBoardLayers.js) ───────────────────────────────
+  // Thẻ và dây KHÔNG thuộc lớp đang xem thì mờ (class trên .canvas + biến
+  // --layer-dim, styles/board/layers.css) và chỉ còn MỘT việc làm được với
+  // chúng trên bảng: thêm vào lớp đang xem. Không kéo, không sửa, không xoá,
+  // không mở menu — muốn sửa thì chuyển sang lớp của nó. Chặn ở pha capture của
+  // .canvas, trước mọi handler của thẻ và dây, nên không phải sửa từng handler.
+  // - Chuột: rê vào thì thẻ/dây nổi lên kèm gợi ý, bấm là thêm.
+  // - Cảm ứng/bút (không có hover): chạm lần đầu để nhắm (nổi lên như khi rê
+  //   chuột), chạm lần nữa để thêm; chạm chỗ khác thì thôi.
+  // Người chỉ xem thấy lớp mờ nhưng không nhắm và không thêm được gì.
+  const layerMode = layers.mode;
+  const canLayerEdit = role !== "viewer";
+  const edgeById = useMemo(() => new Map(boardEdges.map((edge) => [edge.id, edge])), [boardEdges]);
+  const [layerHoverId, setLayerHoverId] = useState(null); // thẻ mờ đang nằm dưới chuột
+  const pointerTypeRef = useRef("mouse");
+  const offLayerCardId = (target) => {
+    const el = closestOf(target, ".idea-card");
+    return el && !el.classList.contains("in-" + layerMode) ? Number(el.getAttribute("data-id")) : null;
+  };
+  const offLayerEdge = (target) => {
+    const el = closestOf(target, "[data-edge-id]");
+    const edge = el ? edgeById.get(Number(el.getAttribute("data-edge-id"))) : null;
+    return edge && !inLayer(edge, layerMode) ? edge : null;
+  };
+  // Thứ đang được nhắm: { kind, id } hoặc null. Ưu tiên thứ đã chạm (pick),
+  // rồi thẻ dưới chuột, rồi dây dưới chuột.
+  const layerTarget = (() => {
+    if (!canLayerEdit) return null;
+    const pick = layers.pick;
+    if (pick?.kind === "node") { const n = nodeById.get(pick.id); if (n && !inLayer(n, layerMode)) return pick; }
+    if (pick?.kind === "edge" && layers.canAddEdge(edgeById.get(pick.id))) return pick;
+    const hoverNode = layerHoverId != null ? nodeById.get(layerHoverId) : null;
+    if (hoverNode && !inLayer(hoverNode, layerMode)) return { kind: "node", id: layerHoverId };
+    if (hoveredEdgeId != null && layers.canAddEdge(edgeById.get(hoveredEdgeId))) return { kind: "edge", id: hoveredEdgeId };
+    return null;
+  })();
+  const layerHotEdge = layerTarget?.kind === "edge" ? edgeById.get(layerTarget.id) : null;
+  // Thêm dây là thêm cả hai thẻ đầu mút, nên cả hai cùng nổi lên với dây.
+  const isLayerHotNode = (id) => (layerTarget?.kind === "node"
+    ? layerTarget.id === id
+    : !!layerHotEdge && (layerHotEdge.from === id || layerHotEdge.to === id));
+  // Chỗ đặt gợi ý: góc trên phải của thẻ, hoặc giữa dây.
+  const layerHintAt = (() => {
+    if (!layerTarget) return null;
+    if (layerTarget.kind === "edge") return edgeRoutes.get(layerTarget.id)?.label ?? null;
+    const n = nodeById.get(layerTarget.id);
+    return n ? { x: n.x + (frameCardSize(n.id)?.w ?? n.w ?? 210), y: n.y } : null;
+  })();
+  const layerName = layerMode === LAYER_PLAY ? t`Chơi` : t`Làm`;
+  const layerHintText = layerTarget?.kind === "edge"
+    ? (layers.pick ? t`Chạm lần nữa để thêm dây và hai thẻ vào lớp ${layerName}` : t`Bấm để thêm dây và hai thẻ vào lớp ${layerName}`)
+    : (layers.pick ? t`Chạm lần nữa để thêm vào lớp ${layerName}` : t`Bấm để thêm vào lớp ${layerName}`);
+
+  function handleLayerPointerDownCapture(e) {
+    pointerTypeRef.current = e.pointerType || "mouse";
+    const onOffLayer = offLayerCardId(e.target) != null || !!offLayerEdge(e.target);
+    // Chạm ra chỗ khác: thôi nhắm.
+    if (!onOffLayer) { if (layers.pick) layers.setPick(null); return; }
+    // Chuột phải / giữa vẫn lia bảng như thường; chỉ chặn cú bấm chính.
+    if (e.button === 0) e.stopPropagation();
+  }
+  function handleLayerClickCapture(e) {
+    const cardId = offLayerCardId(e.target);
+    const edge = cardId == null ? offLayerEdge(e.target) : null;
+    if (cardId == null && !edge) return;
+    e.stopPropagation();
+    if (!canLayerEdit || (edge && !layers.canAddEdge(edge))) return;
+    const target = cardId != null ? { kind: "node", id: cardId } : { kind: "edge", id: edge.id };
+    const armed = layers.pick && layers.pick.kind === target.kind && layers.pick.id === target.id;
+    if (pointerTypeRef.current !== "mouse" && !armed) { layers.setPick(target); return; }
+    if (target.kind === "node") layers.addNode(target.id); else layers.addEdge(target.id);
+  }
+  // Nhấp đúp (sửa nhanh) và chuột phải (menu) trên thứ đang mờ: không làm gì.
+  function handleLayerBlockCapture(e) {
+    if (offLayerCardId(e.target) == null && !offLayerEdge(e.target)) return;
+    e.stopPropagation();
+    if (e.type === "contextmenu") e.preventDefault();
+  }
+  function handleLayerPointerOver(e) {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const id = offLayerCardId(e.target);
+    setLayerHoverId((cur) => (cur === id ? cur : id));
+  }
+  function handleLayerPointerOut(e) {
+    const to = e.relatedTarget;
+    if (closestOf(to, ".idea-card")) return;
+    setLayerHoverId(null);
+  }
   return (
     <>
       <div
-        className={"canvas" + (typeLite ? " ct-lod" : "")}
+        className={"canvas layer-" + layerMode + (typeLite ? " ct-lod" : "")}
         ref={canvasRef}
-        style={{ transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.scale})` }}
+        style={{ transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.scale})`, "--layer-dim": layers.dim / 100 }}
+        onPointerDownCapture={handleLayerPointerDownCapture}
+        onClickCapture={handleLayerClickCapture}
+        onDoubleClickCapture={handleLayerBlockCapture}
+        onContextMenuCapture={handleLayerBlockCapture}
+        onPointerOver={canLayerEdit ? handleLayerPointerOver : undefined}
+        onPointerOut={canLayerEdit ? handleLayerPointerOut : undefined}
       >
         {marquee && (
           <div className="marquee-box" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />
@@ -161,6 +263,9 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
 
         <EdgeLayer
           edgeMotion={edgeMotion}
+          layerMode={layerMode}
+          playFlow={layers.playFlow}
+          layerHotEdgeId={layerHotEdge ? layerHotEdge.id : null}
           edges={visibleEdges}
           routes={edgeRoutes}
           bridges={edgeBridges}
@@ -219,6 +324,8 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
               customType={customTypeById.get(liveNode.type) ?? null}
               customTypes={customTypes}
               palette={board.palette}
+              layerHot={isLayerHotNode(liveNode.id)}
+              playStart={layers.startId === liveNode.id}
               h={cardHandlers}
             />
           );
@@ -246,9 +353,25 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
             đúng chỗ connector-zone của thẻ (cả hai đều ở tâm cạnh), và thẻ
             luôn vẽ sau .edge-layer nên connector-zone sẽ che tay cầm nếu để
             chung lớp — chuột sẽ trúng connector-zone thay vì tay cầm. */}
+        {/* Gợi ý "bấm để thêm vào lớp": một phần tử duy nhất đặt cạnh thứ đang
+            nhắm, bù trừ zoom như các tay cầm. Không nhận chuột — cú bấm phải
+            rơi xuống thẻ/dây bên dưới. */}
+        {layerTarget && layerHintAt && (
+          <div
+            className="layer-add-hint"
+            role="status"
+            style={{ left: layerHintAt.x, top: layerHintAt.y, transform: `scale(${1 / view.scale})` }}
+          >
+            <span className="layer-add-plus" aria-hidden="true">+</span>
+            <span className="layer-add-text">{layerHintText}</span>
+          </div>
+        )}
+
         {role !== "viewer" && hoveredEdgeId != null && !edgeDrag && (() => {
           const edge = visibleEdges.find((e) => e.id === hoveredEdgeId);
-          if (!edge) return null;
+          // Dây mờ (không thuộc lớp đang xem) không có tay cầm đầu dây hay chấm
+          // giao điểm: nó chỉ thêm vào lớp được.
+          if (!edge || !inLayer(edge, layerMode)) return null;
           const route = edgeRoutes.get(edge.id);
           if (!route) return null;
           const p1 = route.start, p2 = route.end;

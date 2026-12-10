@@ -12,6 +12,7 @@ import SketchPaper from "./board/SketchPaper.jsx";
 import QuickEditBar from "./board/QuickEditBar.jsx";
 import { cardTypeColor, CardTypeDeco, CardTypeFieldInputs, CardTypeFacts, CardTypeHead, CardTypeLead } from "./board/card-type-ui.jsx";
 import { isInteractiveTarget } from "../lib/input-targets.js";
+import { layerClasses } from "../lib/board-layers.js";
 
 // Phân tích markdown rút gọn của mô tả là việc thuần tuý theo `text`; bọc memo
 // để kéo/zoom/di chuột không bắt nó chạy lại cho từng thẻ ở mỗi khung hình.
@@ -47,7 +48,8 @@ function IdeaCard({
   node, boardId, statusDef, tagDef, statuses, tags, currentUser,
   editing, dimmed, linkPending, dropTarget, selected, flash,
   branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
-  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, progressDone, progressTotal, h
+  observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, progressDone, progressTotal,
+  layerHot, playStart, h
 }) {
   const { t } = useLingui();
   // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
@@ -63,6 +65,13 @@ function IdeaCard({
   }, [el, node.id, observeCard]);
 
   const classNames = ["idea-card"];
+  // Lớp Làm / Chơi: thẻ chỉ khai nó thuộc lớp nào ("in-work" / "in-play"); việc
+  // làm mờ lớp còn lại do một class trên .canvas quyết định (styles/board/
+  // layers.css). Đổi chế độ vì vậy không đổi prop của thẻ nào, không thẻ nào
+  // phải dựng lại. `layerHot`: thẻ mờ đang được nhắm để thêm vào lớp.
+  classNames.push(layerClasses(node));
+  if (layerHot) classNames.push("layer-hot");
+  if (playStart) classNames.push("play-start");
   if (dimmed) classNames.push("dim");
   if (linkPending) classNames.push("link-pending");
   if (dropTarget) classNames.push("drop-target");
@@ -182,6 +191,9 @@ function IdeaCard({
     >
       {/* Nút nằm cùng hàng với tiêu đề, không absolute: absolute thì tiêu đề dài
           chạy xuống dưới ngôi sao và bị đè. Tiêu đề co lại, nút giữ nguyên. */}
+      {/* Thẻ Bắt đầu của lớp Chơi. Chỉ là cờ chữ, không phải số: số thứ tự chỉ
+          nằm trên dây. CSS ẩn nó ở chế độ Làm. */}
+      {playStart && <span className="play-start-flag">▶ <Trans>Bắt đầu</Trans></span>}
       {typed && <CardTypeDeco node={node} fancy={fancy} />}
       {typed && (
         <CardTypeHead

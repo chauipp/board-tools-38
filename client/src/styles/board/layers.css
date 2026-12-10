@@ -1,0 +1,116 @@
+/* Hai lớp Làm / Chơi của board (shared/board-layers.js).
+   - .canvas mang class của chế độ đang xem (.layer-work / .layer-play) và biến
+     --layer-dim (độ đậm còn lại của lớp kia, tuỳ chọn riêng từng người).
+   - Mỗi thẻ và mỗi dây khai lớp của nó bằng .in-work / .in-play.
+   Làm mờ là việc của CSS trên hai thứ đó, nên đổi chế độ hay kéo thanh độ mờ
+   không dựng lại thẻ nào. */
+
+/* ── Công tắc và thanh độ mờ trên đảo trên-trái ─────────────────────────── */
+.layer-switch {
+  display: flex; flex-shrink: 0; padding: 2px; gap: 2px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+.layer-switch-btn {
+  height: 22px; padding: 0 9px; border: none; border-radius: 6px;
+  background: none; color: var(--ink-dim); cursor: pointer;
+  font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap;
+}
+.layer-switch-btn:hover { color: var(--ink); }
+.layer-switch-btn.on { background: var(--accent); color: var(--accent-ink); }
+.layer-dim { display: flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--ink-dim); font-size: 10.5px; }
+.layer-dim input[type="range"] { width: 62px; margin: 0; accent-color: var(--accent); }
+.layer-dim .mono { min-width: 28px; text-align: right; }
+
+/* ── Lớp còn lại mờ đi ──────────────────────────────────────────────────── */
+.canvas.layer-play .idea-card:not(.in-play),
+.canvas.layer-work .idea-card:not(.in-work) {
+  opacity: var(--layer-dim, 0.22);
+  /* Thẻ mờ chỉ thêm vào lớp được: không có tay nắm kéo, chỉ có "bấm để thêm". */
+  cursor: copy;
+}
+.canvas.layer-play .idea-card:not(.in-play) .connector-zone,
+.canvas.layer-work .idea-card:not(.in-work) .connector-zone,
+.canvas.layer-play .idea-card:not(.in-play) .card-actions,
+.canvas.layer-work .idea-card:not(.in-work) .card-actions,
+.canvas.layer-play .idea-card:not(.in-play) .branch-collapse-btn,
+.canvas.layer-work .idea-card:not(.in-work) .branch-collapse-btn { display: none; }
+.canvas.layer-play .edge-layer .edge:not(.in-play),
+.canvas.layer-work .edge-layer .edge:not(.in-work),
+.canvas .edge-layer .play-badge.off-layer { opacity: var(--layer-dim, 0.22); }
+.canvas.layer-play .edge-layer .edge:not(.in-play) .hit,
+.canvas.layer-work .edge-layer .edge:not(.in-work) .hit { cursor: copy; }
+/* Người chỉ xem không thêm vào lớp được. */
+.shell.readonly .canvas .idea-card { cursor: default; }
+
+/* Thẻ/dây mờ đang được nhắm (rê chuột, hoặc chạm lần đầu trên cảm ứng): nổi
+   lên, viền cam đứt. Thêm một dây là thêm cả hai thẻ đầu mút, nên cả ba cùng
+   nổi. */
+.canvas .idea-card.layer-hot {
+  opacity: 1;
+  outline: 2px dashed #f08c2e; outline-offset: 3px;
+}
+.canvas .edge-layer .edge.layer-hot,
+.canvas .edge-layer .play-badge.layer-hot { opacity: 1; }
+.canvas .edge-layer .edge.layer-hot .visible { stroke: #f08c2e; stroke-width: var(--edge-w-hot); stroke-dasharray: 6 5; opacity: 1; }
+
+/* Gợi ý "bấm để thêm vào lớp": điểm neo 0×0 ở góc thẻ / giữa dây, co giãn
+   ngược zoom quanh chính điểm đó. */
+.layer-add-hint { position: absolute; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; }
+.layer-add-plus {
+  position: absolute; left: -11px; top: -11px; width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: #f08c2e; color: #fff;
+  font-size: 17px; font-weight: 700; line-height: 1; box-shadow: var(--shadow);
+}
+.layer-add-text {
+  position: absolute; left: 16px; top: -11px; white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px;
+  background: var(--surface); border: 1px solid #f08c2e; color: var(--ink);
+  font-size: 11px; line-height: 14px; box-shadow: var(--shadow);
+}
+
+/* ── Dây của lớp Chơi ───────────────────────────────────────────────────── */
+/* Màu và độ dày là dây xám bình thường của board (.visible). Dây quay lại
+   (đóng vòng lặp): nét đứt đỏ, không số. */
+.edge-layer .visible.play-back { stroke: var(--danger); opacity: 0.9; }
+/* Vòng số: nền của board, viền xám của dây, chữ màu mực. */
+.edge-layer .play-badges { pointer-events: none; }
+.edge-layer .play-badge rect { fill: var(--surface); stroke: var(--ink-dim); stroke-width: calc(var(--edge-w) * .85); }
+.edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--ink); }
+/* "?": dây chưa nối vào luồng (không tới được từ điểm bắt đầu). */
+.edge-layer .play-badge.unknown rect { stroke-dasharray: 3 3; }
+.edge-layer .play-badge.unknown text { fill: var(--ink-dim); }
+
+/* Cờ thẻ Bắt đầu: chữ, không phải số (số chỉ nằm trên dây). Chỉ hiện ở chế độ Chơi. */
+.play-start-flag {
+  display: none; position: absolute; left: 8px; top: -11px; z-index: 2;
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  background: var(--ink); color: var(--bg);
+  font-size: 10px; font-weight: 700; line-height: 14px; pointer-events: none;
+}
+.canvas.layer-play .idea-card.in-play > .play-start-flag { display: block; }
+
+/* Băng báo của lớp Chơi (chưa có điểm bắt đầu…): cùng dáng .focus-banner, đứng
+   ngay dưới nó. */
+.layer-banner {
+  position: absolute; top: 46px; left: 50%; transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 24px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 6px 14px; font-size: 11px; color: var(--ink-dim); box-shadow: var(--shadow);
+  z-index: 40; text-align: center; pointer-events: none;
+}
+.shell:has(.gd-tools-row) .layer-banner { top: 138px; }
+.shell.presenting .layer-banner { display: none; }
+
+/* Menu dây và thanh sửa nhanh ở chế độ Chơi. */
+.badge-editor .em-play-state { font-size: 11.5px; color: var(--ink); }
+.badge-editor .em-play-toggle, .badge-editor .em-leave-layer { align-self: flex-start; }
+.qe-btn.qe-layer { white-space: nowrap; }
+
+@media (max-width: 640px) {
+  /* Điện thoại: đảo trên-trái chật, thanh độ mờ thu lại còn thanh kéo. */
+  .layer-dim .mono { display: none; }
+  .layer-dim input[type="range"] { width: 44px; }
+  .layer-switch-btn { padding: 0 7px; }
+  .layer-banner { top: 96px; }
+}

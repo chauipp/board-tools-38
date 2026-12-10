@@ -5,6 +5,7 @@ import { rectsOverlap, screenToCanvas } from "./board-geometry.js";
 import { routeIntersectsRect } from "./edge-routing.js";
 import { drawingsInRect } from "./shape.js";
 import { EMPTY_SET } from "./board-constants.js";
+import { inLayer } from "../../../shared/board-layers.js";
 import { startDrag } from "./drag-session.js";
 
 function visibleSelection(prev, update, hiddenIds) {
@@ -112,9 +113,12 @@ export function useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenE
 
     function hitIdsFor(m) {
       const { hiddenNodeIds } = depsRef.current;
+      // Thẻ và dây không thuộc lớp đang xem (đang mờ) không quét chọn được:
+      // chúng chỉ thêm vào lớp được, xem BoardCanvas.
+      const layer = depsRef.current.layerModeRef.current;
       return boardRef.current.nodes
         .filter((n) => {
-          if (hiddenNodeIds.has(String(n.id))) return false;
+          if (hiddenNodeIds.has(String(n.id)) || !inLayer(n, layer)) return false;
           const { w, h } = frameCardSize(n.id);
           return rectsOverlap(m.x, m.y, m.w, m.h, n.x, n.y, w, h);
         })
@@ -132,8 +136,9 @@ export function useBoardSelection({ board, frameCardSize, hiddenNodeIds, hiddenE
 
     function edgeHitIdsFor(m) {
       const { hiddenEdgeIds } = depsRef.current;
+      const layer = depsRef.current.layerModeRef.current;
       return boardRef.current.edges
-        .filter((edge) => !hiddenEdgeIds.has(String(edge.id)) && routeIntersectsRect(edgeRoutesRef.current.get(edge.id), m))
+        .filter((edge) => !hiddenEdgeIds.has(String(edge.id)) && inLayer(edge, layer) && routeIntersectsRect(edgeRoutesRef.current.get(edge.id), m))
         .map((edge) => edge.id);
     }
 

@@ -15,6 +15,7 @@ import { useWorkspaceInspectors } from "../lib/useWorkspaceInspectors.js";
 import { useBoardUiState } from "../lib/useBoardUiState.js";
 import { useBoardRefs } from "../lib/useBoardRefs.js";
 import { useBoardDerived } from "../lib/useBoardDerived.js";
+import { useBoardLayers } from "../lib/useBoardLayers.js";
 import { useBoardSync } from "../lib/useBoardSync.js";
 import { usePresenceSync } from "../lib/usePresenceSync.js";
 import { useViewportGestures } from "../lib/useViewportGestures.js";
@@ -281,8 +282,33 @@ export default function IdeaMap() {
     role, setHoveredEdgeId, setColorMenu, setCommentsFor, setEdgeMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds
   });
   const {
-    onEdgeEnter, onEdgeLeave, onEdgeClick, onEdgeContextMenu
+    onEdgeEnter, onEdgeLeave, onEdgeContextMenu
   } = edgeLayer;
+
+  // Hai lớp Làm / Chơi: chế độ đang xem + độ mờ (riêng từng người), số trên dây
+  // chơi, thêm/bỏ lớp — lib/useBoardLayers.js. Đổi chế độ thì lưu ô đang sửa và
+  // bỏ vùng chọn: thứ đang chọn có thể vừa thành mờ ở chế độ mới.
+  const layers = useBoardLayers({
+    store, board, role,
+    onModeChange: () => {
+      flushCardEdit();
+      setEditingId(null);
+      clearSelection();
+      setEdgeMenu(null);
+      setColorMenu(null);
+      setCommentsFor(null);
+      setHoveredEdgeId(null);
+    }
+  });
+  // Ở chế độ Chơi, bấm vào một dây quay lại thì mở luôn menu của nó (có mục
+  // "Đổi thành đi tiếp"); các dây khác vẫn bấm trái để chọn, bấm phải mở menu.
+  const layersIsPlay = layers.isPlay, playBackIds = layers.playFlow.backIds, baseEdgeClick = edgeLayer.onEdgeClick;
+  const onEdgeClick = useMemo(() => (e, id) => {
+    baseEdgeClick(e, id);
+    if (layersIsPlay && role !== "viewer" && playBackIds.has(id) && !(e.ctrlKey || e.metaKey)) {
+      setEdgeMenu({ id, x: e.clientX, y: e.clientY });
+    }
+  }, [baseEdgeClick, layersIsPlay, playBackIds, role, setEdgeMenu]);
 
   // Những thứ store cần mà khai báo sau board (xem lib/useBoardStore.js).
   store.bind({
@@ -321,6 +347,7 @@ export default function IdeaMap() {
     jumpToCard, dropIdsFor, clientToCanvas, applyColorToSelection, createLinkedNode, enterMode, entityAtPoint, commitStroke,
     finishGeom, publishGeom, handleNodeMouseDown, startLockedTreeSwap, startPan, setCamera, eventToCanvas,
     movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, hiddenNodeIds, hiddenEdgeIds, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
+    layerModeRef: store.layerModeRef,
     armPlace, deleteSelection, zoomToSelection
   });
 
@@ -352,7 +379,7 @@ export default function IdeaMap() {
   const anyPanelOn = PANEL_KEYS.some((k) => panels[k]) || (isGameDesign && panels.type);
 
   return (
-    <BoardContext.Provider value={{ store, selection, camera, edgeMotion, setEdgeMotion }}>
+    <BoardContext.Provider value={{ store, selection, camera, edgeMotion, setEdgeMotion, layers }}>
     <div className={"shell" + (presentIndex != null ? " presenting" : "") + (role === "viewer" ? " readonly" : "")} style={{ visibility: workspace.ready ? "visible" : "hidden" }} onContextMenu={handlePageContextMenu} onPointerDownCapture={handleSecondaryPointerDownCapture}>
       {treeSwap && <div className="tree-swap-hint" role="status" style={{ left: Math.max(8, Math.min(treeSwap.x + 16, viewportSize.w - 240)), top: Math.max(8, Math.min(treeSwap.y + 18, viewportSize.h - 64)) }}>
         {treeSwap.target ? <Trans>Thả để đổi chỗ hai nhánh</Trans> : <Trans>Kéo lên card cùng cấp để đổi chỗ · Esc hủy</Trans>}
@@ -385,7 +412,7 @@ export default function IdeaMap() {
         <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
         <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, crossingPreviewId: crossingMenu?.preview ?? null, edgeBridges, edgeDrag, edgeRoutes, setCrossingMenu, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
 
-        <BoardHints {...{ board, focusSet, setFocusId }} />
+        <BoardHints {...{ board, focusSet, layers, setFocusId }} />
 
         <MiniMapIsland {...{ goToPoint, miniOpen, miniShapes, setMiniOpen, view, viewportSize }} />
 
