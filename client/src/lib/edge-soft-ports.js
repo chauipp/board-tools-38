@@ -25,6 +25,19 @@ export function preferredSides(a, b) {
   return dy < 0 ? ['top', 'bottom'] : ['bottom', 'top'];
 }
 
+export function facingSidePairs(job) {
+  const { a, b } = job;
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  const gapX = Math.abs(dx) - (a.w + b.w) / 2;
+  const gapY = Math.abs(dy) - (a.h + b.h) / 2;
+  const horizontal = dx < 0 ? ['left', 'right'] : ['right', 'left'];
+  const vertical = dy < 0 ? ['top', 'bottom'] : ['bottom', 'top'];
+  if (gapX <= 0 || gapY <= 0) return [jobSides(job)];
+  const mixed = [[horizontal[0], vertical[1]], [vertical[0], horizontal[1]]];
+  return gapY > gapX ? [vertical, horizontal, ...mixed.toReversed()] : [horizontal, vertical, ...mixed];
+}
+
 // Cặp cạnh ưu tiên của một job, tính một lần rồi dùng lại ở mọi phần router
 // (chia cổng, ứng viên, đường xuyên khe, chấm điểm).
 const sidesByJob = new WeakMap();

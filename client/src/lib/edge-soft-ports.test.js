@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeReviewJobs } from './edge-routing-fixtures.test-support.js';
-import { allocatePortBanks, portAt, preferredSides } from './edge-soft-ports.js';
+import { allocatePortBanks, facingSidePairs, portAt, preferredSides } from './edge-soft-ports.js';
 
 const rect = (cx, cy, w = 100, h = 60) => ({ cx, cy, w, h });
+
+test('ranks facing sides by clearance between card boundaries', () => {
+  const a = rect(0, 0, 300, 40);
+  assert.deepEqual(facingSidePairs({ a, b: rect(260, 160) }), [
+    ['bottom', 'top'], ['right', 'left'], ['bottom', 'left'], ['right', 'top'],
+  ]);
+  assert.deepEqual(facingSidePairs({ a, b: rect(500, 0) }), [['right', 'left']]);
+  assert.deepEqual(facingSidePairs({ a, b: rect(0, -300) }), [['top', 'bottom']]);
+});
 
 test('selects the legacy axis and reverses sides when the endpoints swap', () => {
   const center = rect(0, 0);

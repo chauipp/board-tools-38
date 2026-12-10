@@ -1,12 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeEdge, routeIntersectsRect } from './edge-routing.js';
-import { makeReviewJobs, makeRoutingCorpus } from './edge-routing-fixtures.test-support.js';
+import { makeDeepCJob, makeReviewJobs, makeRoutingCorpus } from './edge-routing-fixtures.test-support.js';
 import { routeSoftBatch } from './edge-soft-batch.js';
 import { routeConflicts } from './edge-soft-conflicts.js';
 
 const legacy = job => routeEdge(job.a, job.b, job.obstacles);
 const interior = r => ({ x: r.cx - r.w / 2 + 0.001, y: r.cy - r.h / 2 + 0.001, w: r.w - 0.002, h: r.h - 0.002 });
+
+test('DeepC uses the open horizontal corridor between the top and bottom anchors', () => {
+  let openPath;
+  for (const blocked of [false, true]) {
+    const job = makeDeepCJob(blocked);
+    const route = routeSoftBatch([job], legacy, routeIntersectsRect).get(job.edge.id);
+    if (!blocked) {
+      openPath = route.d;
+      assert.deepEqual(route.sides, { from: 'top', to: 'bottom' });
+      assert.equal(route.bends, 2);
+      assert.equal(route.segments.at(-1).to.x, route.end.x);
+      assert.ok(route.points.at(-2).y > route.end.y);
+    } else {
+      assert.notEqual(route.d, openPath);
+    }
+    for (const rect of [job.a, job.b, ...job.obstacles]) {
+      assert.equal(routeIntersectsRect(route, interior(rect)), false);
+    }
+  }
+});
 
 function jobsFor(board) {
   const rects = new Map(board.nodes.map(({ id, x, y, w, h }) => [id, { cx: x + w / 2, cy: y + h / 2, w, h }]));
