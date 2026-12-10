@@ -12,7 +12,7 @@ const EDGE_DASH = "6 5";
 
 // Dây của lớp Chơi có mũi tên, vòng số và kiểu dây quay lại.
 function drawsAsPlay(edge, layerMode) {
-  return layerMode === LAYER_PLAY && isCardEdge(edge) && inLayer(edge, LAYER_PLAY);
+  return isCardEdge(edge) && inLayer(edge, LAYER_PLAY) && (layerMode === LAYER_PLAY || !inLayer(edge, LAYER_WORK));
 }
 
 function EdgeLayer({
@@ -40,7 +40,7 @@ function EdgeLayer({
       // lớp, bản ghép chưa dọn xong) coi như chưa nối vào luồng.
       const label = playFlow.labels.has(edge.id) ? playFlow.labels.get(edge.id) : PLAY_UNKNOWN;
       if (label === null) continue;
-      items.push({ id: edge.id, route, label });
+      items.push({ id: edge.id, route, label, offLayer: !inLayer(edge, layerMode) });
     }
     if (!items.length) return items;
     // Dây tạo trước giữ chỗ giữa dây của mình; dây tạo sau nhường.
@@ -61,7 +61,8 @@ function EdgeLayer({
         if (!route) return null;
         // Sáng lên khi rê chuột vào dây, hoặc khi lựa chọn của dây này trong menu
         // giao điểm đang được rê chuột (focusEdgeId).
-        const hot = hoveredEdgeId === edge.id || focusEdgeId === edge.id;
+        const active = inLayer(edge, layerMode);
+        const hot = active && (hoveredEdgeId === edge.id || focusEdgeId === edge.id);
         const asPlay = drawsAsPlay(edge, layerMode);
         // Dây quay lại (đóng vòng lặp): nét đứt đỏ, không số.
         const playBack = asPlay && playFlow.labels.get(edge.id) === null;
@@ -81,7 +82,7 @@ function EdgeLayer({
           width: route.bounds.maxX - route.bounds.minX + 24, height: route.bounds.maxY - route.bounds.minY + 24
         };
         const arcs = edgeArcs?.length ? edgeArcs.map((bridge) => bridgeArc(bridge).d).join(" ") : null;
-        const visibleClass = "visible" + (hot ? " hot" : "") + (selectedEdgeIds.has(edge.id) ? " selected" : "") + relationClass + cycleClass + playClass;
+        const visibleClass = "visible" + (hot ? " hot" : "") + (active && selectedEdgeIds.has(edge.id) ? " selected" : "") + relationClass + cycleClass + playClass;
         const strokeStyle = edge.color && !playBack ? { stroke: colorVar(edge.color) } : undefined;
         const dash = playBack || edge.style === "dashed" ? EDGE_DASH : undefined;
         // Nhãn chữ của dây nhường chỗ giữa dây cho vòng số.
@@ -89,9 +90,9 @@ function EdgeLayer({
         return (
           <g
             key={edge.id}
-            className={"edge " + layerClasses(edge)}
-            onMouseEnter={() => onEdgeEnter(edge.id)}
-            onMouseLeave={() => onEdgeLeave(edge.id)}
+            className={"edge " + layerClasses(edge) + (active ? "" : " off-layer")}
+            onMouseEnter={active ? () => onEdgeEnter(edge.id) : undefined}
+            onMouseLeave={active ? () => onEdgeLeave(edge.id) : undefined}
           >
             {maskId && (
               <mask id={maskId} maskUnits="userSpaceOnUse" {...maskBox}>
@@ -115,8 +116,8 @@ function EdgeLayer({
               data-edge-id={edge.id}
               d={route.d}
               fill="none"
-              onClick={(e) => onEdgeClick(e, edge.id)}
-              onContextMenu={(e) => onEdgeContextMenu(e, edge.id)}
+              onClick={active ? (e) => onEdgeClick(e, edge.id) : undefined}
+              onContextMenu={active ? (e) => onEdgeContextMenu(e, edge.id) : undefined}
             />
             <path
               className={visibleClass}
@@ -152,12 +153,12 @@ function EdgeLayer({
           đứt). Không nhận chuột: bấm vào vòng số là bấm vào dây bên dưới. */}
       {playBadges.length > 0 && (
         <g className="play-badges">
-          {playBadges.map(({ id, at, label }) => {
+          {playBadges.map(({ id, at, label, offLayer }) => {
             const w = Math.max(PLAY_BADGE_R * 2, 10 + label.length * 7);
             return (
               <g
                 key={id}
-                className={"play-badge" + (label === PLAY_UNKNOWN ? " unknown" : "")}
+                className={"play-badge" + (label === PLAY_UNKNOWN ? " unknown" : "") + (offLayer ? " off-layer" : "")}
                 data-play-badge={id}
                 transform={`translate(${at.x} ${at.y})`}
               >

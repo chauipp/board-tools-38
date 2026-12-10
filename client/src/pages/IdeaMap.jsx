@@ -247,7 +247,7 @@ export default function IdeaMap() {
   // Giá trị dẫn xuất từ board để vẽ (vị trí tạm của người khác, tra cứu theo id, đường dây, nét vẽ, minimap) — lib/useBoardDerived.js.
   const derived = useBoardDerived({
     board, frameCardSize, geomOverlay, inkLive, textDrag, selectedIds, selectedGroupIds, selectedDrawingIds,
-    hiddenNodeIds, hiddenEdgeIds, layerMode: layers.mode,
+    hiddenNodeIds, hiddenEdgeIds,
     canCollapseIds: branchCollapse.canCollapseIds, collapsedIds: branchCollapse.collapsedIds
   });
   const {

@@ -64,8 +64,8 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   const { hiddenNodeIds, hiddenEdgeIds, collapsedIds, canCollapseIds, hiddenCountById, toggleCollapse } = branchCollapse;
   const layerMode = layers.mode;
   const visibleEdges = useMemo(
-    () => boardEdges.filter((edge) => inLayer(edge, layerMode) && !hiddenEdgeIds.has(String(edge.id))),
-    [boardEdges, hiddenEdgeIds, layerMode]
+    () => hiddenEdgeIds.size ? boardEdges.filter((edge) => !hiddenEdgeIds.has(String(edge.id))) : boardEdges,
+    [boardEdges, hiddenEdgeIds]
   );
   const visibleNodes = useMemo(
     () => hiddenNodeIds.size ? liveNodes.filter((node) => !hiddenNodeIds.has(String(node.id))) : liveNodes,
@@ -74,10 +74,11 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   const canShowBranchButtons = branchButtonEnabled && mode === "select" && !linkMode;
   // Giao điểm của dây đang rê chuột (chỉ tính cho một dây nên rẻ), và các dây
   // đang có cầu với nó để tô khác chấm.
-  const hoveredCrossings = useMemo(
-    () => (role !== "viewer" && hoveredEdgeId != null && !edgeDrag ? crossingsOf(hoveredEdgeId, edgeRoutes) : EMPTY_CROSSINGS),
-    [role, hoveredEdgeId, edgeDrag, edgeRoutes]
-  );
+  const hoveredCrossings = useMemo(() => {
+    if (role === "viewer" || hoveredEdgeId == null || edgeDrag) return EMPTY_CROSSINGS;
+    const activeIds = new Set(visibleEdges.filter((edge) => inLayer(edge, layerMode)).map((edge) => edge.id));
+    return crossingsOf(hoveredEdgeId, edgeRoutes).filter(({ otherId }) => activeIds.has(otherId));
+  }, [role, hoveredEdgeId, edgeDrag, edgeRoutes, visibleEdges, layerMode]);
   const bridgedWith = useMemo(
     () => (hoveredCrossings.length ? bridgePartnersOf(board.edges, hoveredEdgeId) : EMPTY_SET),
     [board.edges, hoveredEdgeId, hoveredCrossings]

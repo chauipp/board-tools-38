@@ -1,4 +1,4 @@
-/* Thanh độ mờ của Play/Work chỉ áp dụng cho thẻ ở lớp còn lại. */
+/* Dùng độ mờ Play/Work cho thẻ và dây của lớp còn lại. */
 
 /* ── Công tắc và thanh độ mờ trên đảo trên-trái ─────────────────────────── */
 .layer-switch {
@@ -29,6 +29,9 @@
 .canvas.layer-work .idea-card:not(.in-work) .card-actions,
 .canvas.layer-play .idea-card:not(.in-play) .branch-collapse-btn,
 .canvas.layer-work .idea-card:not(.in-work) .branch-collapse-btn { display: none; }
+.canvas .edge-layer .off-layer { opacity: var(--layer-dim, 0.22); }
+.canvas .edge-layer .edge.off-layer .hit { pointer-events: none; }
+
 /* Người chỉ xem không thêm vào lớp được. */
 .shell.readonly .canvas .idea-card { cursor: default; }
 
