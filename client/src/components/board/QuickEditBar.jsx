@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
@@ -7,6 +7,7 @@ import { customCardTypeId } from "../../../../shared/card-types.js";
 import { CARD_TYPE_UI, CardTypeIcon, IconCardType } from "./card-type-ui.jsx";
 import { IconStar, IconStatus, IconTag } from "./icons.jsx";
 import { useFollowCard } from "../../lib/useFollowCard.js";
+import { BoardContext } from "../../lib/board-context.js";
 
 // Thanh sửa nhanh của một thẻ: nhấp đúp (hoặc ✎) thì thẻ thành ô sửa tại chỗ và
 // thanh này nổi ngay trên nó. Mỗi nút bật ra một bảng chip ngay trên (hoặc ngay
@@ -56,6 +57,10 @@ export default function QuickEditBar({ node, cardEl, statuses, tags, palette, cu
   const { t, i18n } = useLingui();
   const [open, setOpen] = useState(null);
   const barRef = useRef(null);
+  // Lớp Làm / Chơi (lib/useBoardLayers.js). Đọc thẳng context, không qua
+  // useBoard(): thanh này cũng được dựng ở nơi không có board (thẻ mẫu).
+  const layers = useContext(BoardContext)?.layers ?? null;
+  const isPlayStart = !!layers && layers.startId === node.id;
 
   useFollowCard(barRef, cardEl);
 
@@ -180,6 +185,19 @@ export default function QuickEditBar({ node, cardEl, statuses, tags, palette, cu
         </button>
       ))}
       <button type="button" className={"qe-btn" + ((node.favorites ?? []).length ? " on" : "")} title={t`Yêu thích`} aria-label={t`Yêu thích`} onClick={() => h.toggleFavorite(node.id)}><IconStar /></button>
+      {/* Chế độ Chơi: đặt thẻ này làm điểm bắt đầu của luồng chơi (số trên dây
+          tính từ đây), hoặc bỏ nó khỏi lớp Chơi. Cả hai có hiệu lực ngay như
+          màu và bậc; "Bỏ khỏi lớp Chơi" lưu phần đang sửa rồi đóng ô sửa, vì
+          thẻ vừa rời lớp thì mờ đi và không sửa tại chỗ được nữa. */}
+      {layers?.isPlay && (
+        <>
+          <span className="float-sep" />
+          <button type="button" className={"qe-btn qe-layer" + (isPlayStart ? " on" : "")} aria-pressed={isPlayStart} onClick={() => layers.setStart(isPlayStart ? null : node.id)}>
+            ▶ {isPlayStart ? <Trans>Bỏ điểm bắt đầu</Trans> : <Trans>Đặt làm điểm bắt đầu</Trans>}
+          </button>
+          <button type="button" className="qe-btn qe-layer" onClick={() => { onDone(); layers.removeNode(node.id); }}><Trans>Bỏ khỏi lớp Chơi</Trans></button>
+        </>
+      )}
       <span className="float-sep" />
       <button type="button" className="qe-btn danger" title={t`Xoá`} aria-label={t`Xoá`} onClick={() => h.remove(node.id)}><Icon id="trash" /></button>
       <button type="button" className="float-done" onClick={onDone}><Trans>Xong</Trans></button>

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 // Thứ tự chạy. Tên phải khớp khoá trong `scenarios` của src/__smoke__/entry.jsx;
 // riêng "source-checks" chạy ngay trong file này (đọc file CSS/JSX nguồn).
-const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs", "viewer"];
+const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs", "viewer", "layers"];
 const SCENARIO = process.env.SMOKE_SCENARIO;
 
 if (!SCENARIO) {
@@ -78,6 +78,9 @@ if (SCENARIO === "workspace") {
   board.gameDesignFlow = { playerLoop: [{ id: "loop-1", title: "Phản công", action: "Đỡ đòn", outcome: "Mở sơ hở", note: "Thời gian ngắn", cardIds: ["1"] }], progressionMap: [] };
   board.gameDesignBalance = { metrics: [{ id: "metric-1", key: "cooldown", name: "Thời gian hồi", value: "2.5", min: "1", max: "4", unit: "giây", cardIds: ["1"] }], curves: [] };
 }
+// Kịch bản `layers` (hai lớp Làm / Chơi): thẻ A thuộc cả hai lớp, phần còn lại
+// là dữ liệu kiểu cũ (không field lớp = lớp Làm).
+if (SCENARIO === "layers") board.nodes[0].layers = ["work", "play"];
 // Kịch bản `viewer`: cùng board, người mở chỉ có quyền xem.
 if (SCENARIO === "viewer") board.role = "viewer";
 
@@ -96,6 +99,8 @@ globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window);
 globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 globalThis.MouseEvent = window.MouseEvent;
+// Code của bảng hỏi `el instanceof Element` (lib/useViewportInput.js) như ở trình duyệt.
+globalThis.Element = window.Element;
 globalThis.Event = window.Event;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

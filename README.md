@@ -67,7 +67,7 @@ cd client
 $env:SMOKE_ONLY="tree-panel"; node smoke-run.mjs
 ```
 
-Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `card-images`, `dialogs`, `viewer`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
+Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `card-images`, `dialogs`, `viewer`, `layers`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
 
 ## Code map
 
@@ -80,7 +80,13 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - Board plumbing hooks: `useWorkspaceInspectors` (panel/inspector flags from the per-user workspace state), `useBoardUiState` (plain UI state), `useBoardRefs` (shared refs), `useBoardDerived` (render-only derived values), `useBoardSync` (workspace camera/inspector sync, snapshots list, `?card=` jump), `usePresenceSync` (selection/edge-draft/camera broadcasts), `useViewportGestures` (page-level DOM listeners).
 - `lib/bind-all.js` - gives every domain hook the IdeaMap functions/refs it needs but that exist only after it is called.
 - `lib/drag-session.js` - `startDrag()` for every pointer drag (Pointer Events: mouse, pen and touch share one path; `pointercancel` ends the drag); `lib/useStableHandlers.js` - fixed-identity handler objects for memoized cards and frames.
-- `lib/board-context.js` - read-only `{ store, selection, camera }` context for the board components.
+- `lib/board-context.js` - read-only `{ store, selection, camera, edgeMotion, layers }` context for the board components.
+- Work / Play layers (data in `shared/board-layers.js`):
+  - `lib/board-layers.js` - pure board edits and the invariants `repairLayers` keeps (a connector in a layer needs both its cards in that layer; frames have no layer; `playStartId` is a Play card). `store.commit` runs it and stamps items created in Play mode.
+  - `lib/play-flow.js` - connector numbers of the Play layer (`computePlayFlow`: start card, back connectors, depth, `3a`/`3b` letters, `?`). Pure and memoized; numbers are never stored.
+  - `lib/play-badges.js` - where the number circles sit on the connectors so that they overlap neither each other nor the arrowheads.
+  - `lib/useBoardLayers.js` - the viewed layer and the other layer's opacity (personal, `lib/layer-prefs.js`, localStorage), plus the add/remove/start actions the board components call.
+  - Drawing: `components/EdgeLayer.jsx` (Play connectors, number circles), `components/board/BoardCanvas.jsx` (dimmed items can only be added to the viewed layer: hover + click, or two taps on touch), `styles/board/layers.css`.
 - `lib/game-design/` - game-design logic by domain; `lib/game-design.js` re-exports it.
 - `lib/api.js` - HTTP calls go through `request()` (exceptions: `logout`, which only needs the network round trip, and the PDF upload in `lib/useNodeMedia.js`).
 - `components/board/` - board UI pieces (top bar, canvas, docks, popovers, …).
@@ -108,6 +114,7 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
 - `sketch.js` - sketch cards: a normal card with `node.sketch` (`bg` + strokes in the sheet's own 320×200 coordinates, so moving/resizing the card moves/scales the drawing), limits, validation and `sketchPathD` (shared by the card SVG and PNG export). Drawing UI: `client/src/components/board/SketchPaper.jsx`.
 - `board-files.js` - files attached to cards (PDFs and card images): allowed image types, size limit, fileId format, file URL.
 - `board-diff.js` - `board:update` diff format (compute/apply). Server computes it, client (`client/src/lib/remote-mirror.js`) applies it onto its mirror of the server board and re-fetches the full board on a version gap.
+- `board-layers.js` - the two board layers, Work and Play: layer ids and the `layers` field of cards and connectors (missing = Work only, so boards from before the feature load and save unchanged). The Play start card is `board.playStartId`; `edge.playBack` overrides whether a Play connector goes back.
 - `board-fields.js` - board content fields and `BOARD_COLLECTIONS` (each list field paired with its id counter). The server re-exports it (`server/board-fields.js`); the client reads `MAX_RECENT_SAVE_IDS` (`client/src/lib/save-queue.js`) and the field lists that `client/src/lib/rebase.js` walks.
 - `game-design-limits.js` also holds `ISO_DATE_RE` (YYYY-MM-DD dates) and the follow-up limits.
 - `live-events.js` - Socket.IO event names (`SOCKET_EVENTS`); `live-limits.js` - live packet caps (moving strokes, coordinate range).

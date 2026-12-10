@@ -1,4 +1,5 @@
 import { nodesInFrame } from "./board-geometry.js";
+import { workEdgesOf } from "./board-layers.js";
 
 // Cây dựng từ dây nối, không phải từ toạ độ: một thẻ là con của thẻ nào phụ
 // thuộc vào đường đi ngắn nhất từ gốc, nên duyệt theo chiều rộng (BFS).
@@ -15,7 +16,8 @@ export function buildTree(edges, rootKey) {
     if (!neighbors.has(a)) neighbors.set(a, []);
     neighbors.get(a).push(b);
   }
-  edges.forEach((e) => {
+  // Dây chỉ thuộc lớp Chơi là thứ tự người chơi đi, không phải cha-con.
+  workEdgesOf(edges).forEach((e) => {
     if (e.arrow === "none") return;           // vô hướng: không thuộc cây
     const a = edgeKey(e.fromKind || "node", e.from);
     const b = edgeKey(e.toKind || "node", e.to);

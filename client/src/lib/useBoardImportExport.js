@@ -3,7 +3,7 @@ import { outlineToMarkdown } from "./outline.js";
 import { gridLayout } from "./layout.js";
 import { drawBoardToCanvas } from "./png-export.js";
 import { CARD_W } from "./board-constants.js";
-import { normalizeGameDesignBoard } from "./normalize-board.js";
+import { normalizeBoard } from "./normalize-board.js";
 import { parseBoardImport } from "./board-export.js";
 import { keepCounters } from "./rebase.js";
 import { newNode } from "./board-items.js";
@@ -74,7 +74,7 @@ export function useBoardImportExport({
     // Ngoài try: lỗi lúc ghép vào board là lỗi của app, không phải "JSON không
     // hợp lệ" — trước đây catch gộp cả hai (CQ-32).
     // Bộ đếm id không lùi (R5-7b): bản nhập có thể cũ hơn board đang có.
-    store.commit(keepCounters(normalizeGameDesignBoard(imported.content), board));
+    store.commit(keepCounters(normalizeBoard(imported.content), board), { layers: "keep" });
     setView(imported.view);
     setIoOpen(false);
   }

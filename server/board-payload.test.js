@@ -431,6 +431,42 @@ test("CQ-19: validate 5000 thẻ chạy tuyến tính (không dựng lại tập
   assert.ok(performance.now() - started < 150, "validate 5000 thẻ phải dưới 150ms");
 });
 
+test("lớp Làm / Chơi: layers, playBack và playStartId đúng dạng đi qua; thiếu field vẫn hợp lệ", () => {
+  const body = good();
+  assert.equal(validateBoardPayload(body), null);
+  body.nodes[0].layers = ["work", "play"];
+  body.nodes[1].layers = ["play"];
+  body.edges[0].layers = ["play"];
+  body.edges[0].playBack = true;
+  body.playStartId = 1;
+  assert.equal(validateBoardPayload(body), null);
+  body.edges[0].playBack = false;
+  body.playStartId = null;
+  assert.equal(validateBoardPayload(body), null);
+  // Trỏ tới thẻ không còn vẫn đi qua: client tự dọn, chặn ở đây là mất bài.
+  body.playStartId = 999;
+  assert.equal(validateBoardPayload(body), null);
+});
+
+test("lớp Làm / Chơi: dữ liệu lớp sai hình dạng bị chặn", () => {
+  for (const bad of [[], ["x"], ["play", "play"], ["work", "play", "work"], "play", null, { 0: "play" }, [1]]) {
+    const node = good();
+    node.nodes[0].layers = bad;
+    assert.match(validateBoardPayload(node), /node\.layers/, JSON.stringify(bad));
+    const edge = good();
+    edge.edges[0].layers = bad;
+    assert.match(validateBoardPayload(edge), /edge\.layers/, JSON.stringify(bad));
+  }
+  for (const bad of ["true", 1, null]) {
+    const body = good();
+    body.edges[0].playBack = bad;
+    assert.match(validateBoardPayload(body), /playBack/, JSON.stringify(bad));
+  }
+  for (const bad of ["1", NaN, Infinity, {}]) {
+    assert.match(validateBoardPayload({ ...good(), playStartId: bad }), /playStartId/, String(bad));
+  }
+});
+
 test("cầu vượt (edge.bridgeOver): mảng id số đi qua, kể cả id dây đã xóa", () => {
   const body = good();
   body.edges[0].bridgeOver = [2, 99];

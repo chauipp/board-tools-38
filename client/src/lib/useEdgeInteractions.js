@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { edgesMatch, screenToCanvas } from "./board-geometry.js";
 import { startDrag } from "./drag-session.js";
 import { clearBridge, setBridge, setBridgeStyle } from "./edge-crossings.js";
+import { LAYER_PLAY, addEdgeToLayer, inLayer, layersOf, removeEdgeFromLayer } from "./board-layers.js";
 
 // Dây nối giữa thẻ/khung: chế độ nối (linkMode/pendingSource), kéo dây mới từ
 // connector của thẻ hoặc khung, kéo đầu dây có sẵn sang chỗ khác, menu dây và
@@ -42,14 +43,16 @@ export function useEdgeInteractions({
   // - onClick()     có thì: chưa kéo quá `threshold` mà đã nhả là một cú bấm
   // pointercancel: bỏ dây nháp, không nối và không gọi onClick.
   // Trả false khi không phải chuột trái (không bắt đầu gì).
-  function startLinkDrag(e, { isSelf, showDraft, clearDraft, onDrop, onClick, threshold = 0 }) {
+  // - accepts(t)   đích có nhận được dây này không (mặc định: mọi thẻ/khung
+  //                 thuộc lớp đang xem, xem linkable)
+  function startLinkDrag(e, { isSelf, accepts = linkable, showDraft, clearDraft, onDrop, onClick, threshold = 0 }) {
     if (e.button !== 0) return false;
     e.preventDefault();
     e.stopPropagation();
     const rect = viewportRef.current.getBoundingClientRect();
     function targetAt(clientX, clientY) {
       const t = entityAtPoint(clientX, clientY);
-      return t && !isSelf(t) ? t : null;
+      return t && !isSelf(t) && accepts(t) ? t : null;
     }
     // rAF: mỗi nhịp gọi document.elementFromPoint — một phép hit-test buộc
     // trình duyệt tính lại layout. Ở tần số chuột thô đó là vài trăm lần/giây.
@@ -68,6 +71,17 @@ export function useEdgeInteractions({
     startDrag(e, { onMove, onEnd: onUp, onCancel: clear, release: "cancel", threshold });
     return true;
   }
+
+  // Lớp Làm / Chơi: dây chỉ nối được những thứ thuộc lớp đang xem. Thẻ đang mờ
+  // (thuộc lớp kia) không phải đích; khung không có lớp nên chỉ nối được ở chế
+  // độ Làm — dây chơi nối thẻ với thẻ.
+  const layerMode = () => store.layerModeRef.current;
+  function inLayers(t, layers) {
+    if (t.kind === "group") return layers.every((layer) => layer !== LAYER_PLAY);
+    const node = latest().nodes.find((n) => n.id === t.id);
+    return !!node && layers.every((layer) => inLayer(node, layer));
+  }
+  const linkable = (t) => inLayers(t, [layerMode()]);
 
   // Kéo từ connector của thẻ: thả lên thẻ/khung khác thì nối; chỉ bấm (chưa
   // kéo quá 5px) thì tạo thẻ nối tiếp theo hướng của connector.
@@ -98,6 +112,9 @@ export function useEdgeInteractions({
     const fixedId = end === "from" ? edge.to : edge.from;
     const started = startLinkDrag(e, {
       isSelf: (t) => t.id === fixedId && t.kind === fixedKind,
+      // Đầu mới phải thuộc MỌI lớp của dây: dây thuộc cả hai lớp mà cắm vào một
+      // thẻ chỉ thuộc lớp Làm thì nó rơi khỏi lớp Chơi mà không ai bảo.
+      accepts: (t) => inLayers(t, layersOf(edge)),
       showDraft: (p) => setEdgeDrag({ edgeId: edge.id, end, fixedKind, fixedId, x: p.x, y: p.y }),
       clearDraft: () => setEdgeDrag(null),
       onDrop: (t) => updateEdge(edge.id, end === "from" ? { from: t.id, fromKind: t.kind } : { to: t.id, toKind: t.kind })
@@ -111,11 +128,21 @@ export function useEdgeInteractions({
   // PUT là đè mất thay đổi của người kia. Cùng kỷ luật với commitStroke.
   const latest = () => store.boardRef.current ?? board;
 
+  // Nối hai thứ ở LỚP ĐANG XEM: đã có dây thuộc lớp này giữa chúng thì gỡ dây
+  // khỏi lớp (dây chỉ thuộc lớp này thì xoá); có dây đúng chiều nhưng chỉ thuộc
+  // lớp kia thì thêm nó vào lớp này (không vẽ thêm một dây trùng); không thì
+  // tạo dây mới — commit gắn lớp cho nó (lib/board-layers.js: stampNewItems).
   function toggleEdge(a, aKind, b, bKind) {
     const current = latest();
-    const existing = current.edges.find((e) => edgesMatch(e, a, aKind, b, bKind));
+    const layer = layerMode();
+    if (!linkable({ id: a, kind: aKind }) || !linkable({ id: b, kind: bKind })) return;
+    const between = current.edges.filter((e) => edgesMatch(e, a, aKind, b, bKind));
+    const existing = between.find((e) => inLayer(e, layer));
+    const sameWay = between.find((e) => e.from === a && (e.fromKind || "node") === aKind && e.to === b && (e.toKind || "node") === bKind);
     if (existing) {
-      store.commit({ ...current, edges: current.edges.filter((e) => e.id !== existing.id) }, { from: current });
+      store.commit(removeEdgeFromLayer(current, existing.id, layer), { from: current });
+    } else if (sameWay) {
+      store.commit(addEdgeToLayer(current, sameWay.id, layer), { from: current });
     } else {
       const edge = { id: current.nextEdgeId, from: a, fromKind: aKind, to: b, toKind: bKind, ...(current.kind === "game-design" ? { relation: "depends-on" } : {}) };
       store.commit({ ...current, edges: [...current.edges, edge], nextEdgeId: current.nextEdgeId + 1 }, { from: current });

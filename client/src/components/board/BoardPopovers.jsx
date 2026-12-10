@@ -13,12 +13,14 @@ import { useBoard } from "../../lib/board-context.js";
 import { copyText } from "../../lib/clipboard.js";
 import { CARD_TYPE_UI, CardTypeIcon } from "./card-type-ui.jsx";
 import { customCardTypeNumber } from "../../../../shared/card-types.js";
+import { LAYER_PLAY, inLayer, isCardEdge, layersOf } from "../../lib/board-layers.js";
+import { PLAY_UNKNOWN } from "../../lib/play-flow.js";
 
 // Mọi popover nổi trên bảng: bóng chip/màu đang kéo, menu màu của thẻ và khung,
 // trình sửa badge, trình sửa màu, menu dây, bình luận. Trước là một khối JSX
 // trong IdeaMap.jsx; cây DOM và class giữ nguyên.
 export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, restyleBridge, setCrossingMenu, unbridgeEdges, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }) {
-  const { store, selection } = useBoard();
+  const { store, selection, layers } = useBoard();
   const { board } = store;
   const { selectedGroupIds, selectedIds, setSelectedIds } = selection;
   const { t, i18n } = useLingui();
@@ -178,14 +180,28 @@ export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, r
       {edgeMenu && (() => {
         const edge = board.edges.find((e) => e.id === edgeMenu.id);
         if (!edge) return null;
+        // Lớp Làm / Chơi: ở chế độ Chơi, dây thuộc lớp Chơi có thêm phần đổi
+        // quay lại ↔ đi tiếp; dây thuộc cả hai lớp bỏ được khỏi lớp đang xem.
+        const playEdge = layers.isPlay && inLayer(edge, LAYER_PLAY) && isCardEdge(edge);
+        const flow = layers.playFlow;
+        const inBoth = layersOf(edge).length > 1 && inLayer(edge, layers.mode);
         return (
           <EdgeMenu
             key={edge.id}
             x={edgeMenu.x} y={edgeMenu.y}
             edge={edge}
+            play={playEdge ? {
+              label: flow.labels.get(edge.id) ?? PLAY_UNKNOWN,
+              back: flow.backIds.has(edge.id),
+              onToggleBack: (back) => layers.setEdgeBack(edge.id, back)
+            } : null}
+            layerName={layers.isPlay ? t`Chơi` : t`Làm`}
+            onLeaveLayer={inBoth ? () => { layers.removeEdge(edge.id); setEdgeMenu(null); } : undefined}
             onStyleToggle={() => updateEdge(edge.id, { style: (edge.style === "dashed" ? "solid" : "dashed") })}
             onArrowToggle={() => updateEdge(edge.id, { arrow: edge.arrow === "none" ? undefined : "none" })}
-            onReverse={() => updateEdge(edge.id, { from: edge.to, fromKind: edge.toKind, to: edge.from, toKind: edge.fromKind })}
+            // Đảo chiều một dây chơi là đổi hẳn vai trò của nó trong luồng: cờ
+            // quay lại / đi tiếp cũ không còn nghĩa, để phép duyệt quyết lại.
+            onReverse={() => updateEdge(edge.id, { from: edge.to, fromKind: edge.toKind, to: edge.from, toKind: edge.fromKind, playBack: undefined })}
             onLabel={(label) => updateEdge(edge.id, { label: label.trim() || undefined })}
             onColorChange={(color) => updateEdge(edge.id, { color: color || undefined })}
             onDelete={() => deleteEdge(edge.id)}

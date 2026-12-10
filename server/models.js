@@ -62,6 +62,9 @@ const boardSchema = new mongoose.Schema(
     bg: { type: String, default: null },
     grid: { type: String, default: null },
     pack: { type: String, default: null },
+    // Lớp Chơi: id thẻ Bắt đầu (shared/board-layers.js). Thẻ và dây mang lớp
+    // của chúng trong `layers`; board cũ không có gì trong số này.
+    playStartId: { type: Number, default: null },
     drawings: { type: Array, default: [] },
     nextNodeId: { type: Number, default: 1 },
     nextEdgeId: { type: Number, default: 1 },

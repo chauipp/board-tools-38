@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { workEdgesOf } from './board-layers.js';
 import {
   getBranchHiddenIds,
   getCollapsibleBranchIds,
@@ -32,7 +33,10 @@ export function useBranchCollapse(boardId, nodes, edges, editingId) {
     });
   }, [boardId]);
 
-  const graph = useMemo(() => indexBranchGraphById(nodeIds, edges), [nodeIds, edges]);
+  // Nhánh đi theo dây của lớp Làm; dây chỉ thuộc lớp Chơi không tạo nhánh
+  // (nhưng vẫn ẩn theo thẻ của nó — projectIndexedBranchCollapse nhận mọi dây).
+  const workEdges = useMemo(() => workEdgesOf(edges), [edges]);
+  const graph = useMemo(() => indexBranchGraphById(nodeIds, workEdges), [nodeIds, workEdges]);
   const canCollapseIds = useMemo(() => getCollapsibleBranchIds(graph), [graph]);
   const projection = useMemo(
     () => projectIndexedBranchCollapse(graph, nodes, edges, collapsedIds),
