@@ -8,7 +8,7 @@ import boardsRouter from "./routes/boards.js";
 import boardSnapshotsRouter from "./routes/board-snapshots.js";
 import boardMembersRouter from "./routes/board-members.js";
 import {
-  BOARD_LIST_FIELDS, BOARD_COUNTER_FIELDS, BOARD_THEME_FIELDS, BOARD_GAME_DESIGN_FIELDS, pickBoardContent,
+  BOARD_LIST_FIELDS, BOARD_COUNTER_FIELDS, BOARD_THEME_FIELDS, BOARD_GAME_DESIGN_FIELDS, BOARD_PLAY_FIELDS, pickBoardContent,
   boardPayload, safeNextStatusId
 } from "./board-fields.js";
 
@@ -18,6 +18,8 @@ import {
 const CONTENT_KEYS = [
   "kind", "gameDesignBrief", "gameDesignFlow", "gameDesignBalance",
   "nodes", "edges", "groups", "statuses", "tags", "palette", "bg", "grid", "pack", "drawings", "cardTypes",
+  // Lớp Chơi (shared/board-layers.js): id thẻ Bắt đầu.
+  "playStartId",
   "nextNodeId", "nextEdgeId", "nextGroupId", "nextStatusId", "nextTagId", "nextPaletteId", "nextDrawingId", "nextCardTypeId"
 ];
 // `recentSaveIds` (R5-1): mã của các lần lưu gần nhất, để client biết một cú
@@ -58,6 +60,7 @@ function fullBoard() {
     bg: "dots",
     grid: true,
     pack: "default",
+    playStartId: null,
     drawings: [],
     nextNodeId: 2,
     nextEdgeId: 1,
@@ -203,20 +206,48 @@ test("board-fields: các danh sách field khớp hợp đồng đã chụp", () 
   ]);
   assert.deepEqual(BOARD_THEME_FIELDS, ["bg", "grid", "pack"]);
   assert.deepEqual(BOARD_GAME_DESIGN_FIELDS, ["gameDesignBrief", "gameDesignFlow", "gameDesignBalance"]);
+  assert.deepEqual(BOARD_PLAY_FIELDS, ["playStartId"]);
   assert.deepEqual(
-    sorted(["kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS]),
+    sorted(["kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_PLAY_FIELDS, ...BOARD_COUNTER_FIELDS]),
     sorted(CONTENT_KEYS)
   );
 });
 
 test("board-fields: pickBoardContent chỉ lấy field nội dung, luôn đủ key", () => {
   const picked = pickBoardContent({ nodes: [1], bg: "dots", view: { x: 1 }, kind: "idea", gameDesignBrief: {}, clientId: "x" });
-  assert.deepEqual(sorted(Object.keys(picked)), sorted([...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS]));
+  assert.deepEqual(sorted(Object.keys(picked)), sorted([...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_PLAY_FIELDS, ...BOARD_COUNTER_FIELDS]));
   assert.deepEqual(picked.nodes, [1]);
   assert.equal(picked.bg, "dots");
   assert.equal(picked.edges, undefined);
   assert.equal(Object.hasOwn(picked, "view"), false);
   assert.equal(Object.hasOwn(picked, "kind"), false);
+});
+
+// Lớp Làm / Chơi: client cũ (tab mở từ trước) không biết `playStartId` và
+// không gửi nó. Thiếu field phải là "không đổi", không phải "xoá điểm bắt đầu".
+test("lớp Chơi: PUT thiếu playStartId không ghi đè, PUT có thì ghi và phát kèm; thẻ/dây giữ nguyên layers", async (t) => {
+  const { request, calls } = await fixture(t);
+  const old = await request("PUT", `/api/boards/${ID}`, { nodes: [] });
+  assert.equal(old.status, 200);
+  assert.equal(calls.updates[0].playStartId, undefined);
+  const nodes = [{ id: 1, x: 0, y: 0, layers: ["work", "play"] }, { id: 2, x: 0, y: 0, layers: ["play"] }, { id: 3, x: 0, y: 0 }];
+  const edges = [{ id: 1, from: 1, to: 2, layers: ["play"], playBack: false }, { id: 2, from: 1, to: 3 }];
+  const res = await request("PUT", `/api/boards/${ID}`, { nodes, edges, playStartId: 1 });
+  assert.equal(res.status, 200);
+  assert.equal(calls.updates[1].playStartId, 1);
+  assert.deepEqual(calls.updates[1].nodes, nodes);
+  assert.deepEqual(calls.updates[1].edges, edges);
+  assert.equal(calls.emits[1].payload.playStartId, 1);
+  // null là yêu cầu xoá tường minh.
+  await request("PUT", `/api/boards/${ID}`, { nodes, edges, playStartId: null });
+  assert.equal(calls.updates[2].playStartId, null);
+});
+
+test("lớp Chơi: boardPayload trả playStartId; board cũ không có field vẫn đọc được", () => {
+  assert.equal(boardPayload({ nodes: [], playStartId: 4 }).playStartId, 4);
+  const legacy = boardPayload({ nodes: [{ id: 1 }], edges: [{ id: 1, from: 1, to: 1 }] });
+  assert.equal(legacy.playStartId, undefined);
+  assert.deepEqual(legacy.nodes, [{ id: 1 }]);
 });
 
 // Review PR #5: board game-design cũ lưu nextStatusId = 9 trong khi đã có id 9.

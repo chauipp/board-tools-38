@@ -9,6 +9,8 @@
 // id ngăn bởi dấu phẩy). Chưa chọn thì đoán theo tên: Done, Approved, Xong,
 // Hoàn thành, Đã duyệt…
 
+import { workEdgesOf } from "./board-layers.js";
+
 const DONE_NAMES = ["done", "approved", "xong", "hoàn thành", "đã xong", "đã duyệt", "duyệt", "complete", "completed", "finished"];
 
 export function parseStatusIds(text) {
@@ -32,7 +34,9 @@ export function gameProgress(board, gameId, doneIds) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   if (!byId.has(gameId)) return { done: 0, total: 0 };
   const adj = new Map();
-  for (const e of board.edges ?? []) {
+  // Chỉ dây của lớp Làm: dây chỉ thuộc lớp Chơi là thứ tự người chơi đi qua,
+  // không nói thẻ nào thuộc Game nào.
+  for (const e of workEdgesOf(board.edges ?? [])) {
     if ((e.fromKind || "node") !== "node" || (e.toKind || "node") !== "node") continue;
     if (!adj.has(e.from)) adj.set(e.from, []);
     if (!adj.has(e.to)) adj.set(e.to, []);

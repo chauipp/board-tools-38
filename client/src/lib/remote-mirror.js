@@ -1,6 +1,6 @@
 import { applyBoardDiff, isBoardDiff } from "../../../shared/board-diff.js";
 import {
-  BOARD_LIST_FIELDS, BOARD_THEME_FIELDS, BOARD_COUNTER_FIELDS, BOARD_GAME_DESIGN_FIELDS
+  BOARD_LIST_FIELDS, BOARD_THEME_FIELDS, BOARD_PLAY_FIELDS, BOARD_COUNTER_FIELDS, BOARD_GAME_DESIGN_FIELDS
 } from "../../../shared/board-fields.js";
 
 // Bản "gương" của board trên server, để dựng lại board đầy đủ từ gói
@@ -24,7 +24,7 @@ import {
 // Field server ghi từ thân PUT (routes/boards.js: pickBoardContent +
 // resolveGameDesignFields).
 const MIRROR_FIELDS = [
-  "kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS
+  "kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_PLAY_FIELDS, ...BOARD_COUNTER_FIELDS
 ];
 const NON_CONTENT = new Set(["id", "name", "role", "view", "recentSaveIds", "recentSaveFrom", "updatedAt"]);
 // Gói lệch mốc đang chờ (chờ PUT của mình về, chờ tải lại). Quá số này thì

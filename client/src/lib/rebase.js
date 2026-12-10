@@ -16,7 +16,8 @@
 // — vì đây là đường dữ liệu, chỗ mà một lỗi tinh vi nghĩa là mất việc của người
 // dùng chứ không phải một khung hình xấu.
 
-import { BOARD_COLLECTIONS, BOARD_GAME_DESIGN_FIELDS, BOARD_THEME_FIELDS } from "../../../shared/board-fields.js";
+import { BOARD_COLLECTIONS, BOARD_GAME_DESIGN_FIELDS, BOARD_PLAY_FIELDS, BOARD_THEME_FIELDS } from "../../../shared/board-fields.js";
+import { repairLayers } from "./board-layers.js";
 import { customCardTypeId, customCardTypeNumber } from "../../../shared/card-types.js";
 
 // Mọi bộ sưu tập trong board đều là mảng các đối tượng có `id`, mỗi bộ đi kèm
@@ -25,7 +26,7 @@ import { customCardTypeId, customCardTypeNumber } from "../../../shared/card-typ
 export const COLLECTIONS = BOARD_COLLECTIONS;
 
 // Thiết lập cấp bảng: không có id, nên chỉ có luật "ai đổi thì người đó thắng".
-export const SCALARS = [...BOARD_THEME_FIELDS, "kind", ...BOARD_GAME_DESIGN_FIELDS];
+export const SCALARS = [...BOARD_THEME_FIELDS, "kind", ...BOARD_GAME_DESIGN_FIELDS, ...BOARD_PLAY_FIELDS];
 
 function listOf(board, key) {
   const v = board ? board[key] : null;
@@ -232,6 +233,14 @@ function remapCardIds(value, plan) {
 // tham chiếu thẻ đi qua nguyên vẹn.
 export const CARD_REF_SCALARS = BOARD_GAME_DESIGN_FIELDS;
 
+// Field cấp bảng là MỘT id thẻ dạng số: điểm bắt đầu của lớp Chơi.
+export const CARD_ID_SCALARS = BOARD_PLAY_FIELDS;
+
+// Dời một field id thẻ của MÌNH theo bản đồ đổi id.
+function remapCardId(value, plan) {
+  return Number.isFinite(value) ? remapped(plan, "nodes", value) : value;
+}
+
 // Khoá cây (`treeLayoutLock`, lib/locked-tree.js) trỏ tới thẻ và khung theo id
 // (R4-3, review vòng 4): `groupMembers` là { <id khung>: [id thẻ] },
 // `siblingOrder` và `branchDirections` dùng khoá dạng "node:<id>" / "group:<id>"
@@ -413,7 +422,7 @@ export function rebaseBoardDetailed(server, base, next, inherit = null, guards =
   // trỏ theo thẻ vừa bị cấp lại id (R3-4) — không thì nó trỏ vào thẻ của người
   // kia. Phần mình không đổi giữ nguyên bản của server, kể cả tham chiếu.
   for (const [k, v] of Object.entries(delta.scalars)) {
-    out[k] = CARD_REF_SCALARS.includes(k) ? remapCardIds(v, plan) : v;
+    out[k] = CARD_REF_SCALARS.includes(k) ? remapCardIds(v, plan) : CARD_ID_SCALARS.includes(k) ? remapCardId(v, plan) : v;
   }
 
   // Bước hoàn tác/làm lại có trong bản này: xét lại trên `server` (R12-1),
@@ -499,6 +508,15 @@ function pruneOrphans(out) {
   };
   out.nodes = mapCardIds(listOf(out, "nodes"), prune);
   for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = mapCardIds(out[k], prune);
+  // Lớp Làm / Chơi, cùng lý do: mình thêm một dây vào lớp Chơi đúng lúc người
+  // kia bỏ thẻ đầu mút khỏi lớp đó, hay người kia xoá thẻ Bắt đầu. Chỉ gán khi
+  // có gì đổi, để board không có dữ liệu lớp không mọc thêm khoá nào.
+  const fixed = repairLayers(out);
+  if (fixed !== out) {
+    out.nodes = fixed.nodes;
+    out.edges = fixed.edges;
+    if (fixed.playStartId !== out.playStartId) out.playStartId = fixed.playStartId;
+  }
 }
 
 const counterOf = (board, counter) => (Number.isFinite(board?.[counter]) ? board[counter] : 1);
@@ -782,6 +800,7 @@ export function remapBoard(board, plan) {
     out[counter] = Math.max(counterOf(board, counter), maxTarget(plan[key]) + 1, maxId(out[key]) + 1);
   }
   for (const k of CARD_REF_SCALARS) if (out[k]) out[k] = remapCardIds(out[k], plan);
+  for (const k of CARD_ID_SCALARS) if (Number.isFinite(out[k])) out[k] = remapCardId(out[k], plan);
   return out;
 }
 

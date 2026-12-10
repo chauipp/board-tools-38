@@ -19,6 +19,7 @@
 import { isImageFileId } from "../../shared/board-files.js";
 import { BRIDGE_OVER_PER_EDGE, isBridgeEntry } from "../../shared/edge-bridges.js";
 import { isBoardKind } from "../../shared/board-kinds.js";
+import { isLayerList } from "../../shared/board-layers.js";
 import { CUSTOM_CARD_TYPE_LIMITS, customCardTypeError, typeFieldsError } from "../../shared/card-types.js";
 import { sketchError } from "../../shared/sketch.js";
 import { GAME_DESIGN_DETAIL_LIMITS, GAME_DESIGN_TECHNICAL_NOTES_LIMIT, RELATION_IDS } from "../../shared/game-design-limits.js";
@@ -105,6 +106,9 @@ export function validateBoardPayload(body) {
   for (const field of COUNTER_FIELDS) {
     if (badNumber(body[field])) return `${field} không phải số dùng được`;
   }
+  // Điểm bắt đầu của lớp Chơi: id thẻ, hoặc null. Trỏ tới thẻ đã xoá vẫn hợp
+  // lệ (client bỏ qua và tự dọn), chỉ cần là số.
+  if (badNumber(body.playStartId)) return "playStartId không phải số dùng được";
 
   // Dựng một lần cho cả board: dựng trong vòng lặp là O(n²), 5000 thẻ mất
   // khoảng 700ms chặn event loop ở mỗi cú autosave.
@@ -121,6 +125,8 @@ export function validateBoardPayload(body) {
     if (node.type !== undefined && (typeof node.type !== "string" || node.type.length > 80)) {
       return "node.type không hợp lệ";
     }
+    // Lớp Làm / Chơi (shared/board-layers.js). Thiếu field = lớp Làm.
+    if (node.layers !== undefined && !isLayerList(node.layers)) return "node.layers không hợp lệ";
     const typeFieldsInvalid = typeFieldsError(node.typeFields);
     if (typeFieldsInvalid) return typeFieldsInvalid;
     const sketchInvalid = sketchError(node.sketch);
@@ -189,6 +195,9 @@ export function validateBoardPayload(body) {
       return "dây nối có id/from/to không phải số dùng được";
     }
     if (edge.relation !== undefined && !RELATION_IDS.has(edge.relation)) return "relation không hợp lệ";
+    if (edge.layers !== undefined && !isLayerList(edge.layers)) return "edge.layers không hợp lệ";
+    // Ghi đè dây quay lại / đi tiếp của lớp Chơi.
+    if (edge.playBack !== undefined && typeof edge.playBack !== "boolean") return "edge.playBack phải là boolean";
     // Cầu vượt người dùng chọn: id các dây mà dây này vượt lên. Id trỏ tới dây
     // đã xóa vẫn hợp lệ (client bỏ qua), chỉ cần là số và không quá dài.
     if (edge.bridgeOver !== undefined) {

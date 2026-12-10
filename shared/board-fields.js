@@ -31,11 +31,14 @@ export const BOARD_COLLECTIONS = [
   { key: "cardTypes", counter: "nextCardTypeId" }
 ];
 export const BOARD_THEME_FIELDS = ["bg", "grid", "pack"];
+// Lớp Chơi (shared/board-layers.js): id thẻ Bắt đầu. null = chưa có. Số trên
+// dây chơi không lưu, nên đây là field cấp board duy nhất của lớp Chơi.
+export const BOARD_PLAY_FIELDS = ["playStartId"];
 // `kind` và các field game-design không nằm trong pickBoardContent: chúng đi
 // qua resolveGameDesignFields (thiếu field là giữ giá trị cũ, không phải xoá).
 export const BOARD_GAME_DESIGN_FIELDS = ["gameDesignBrief", "gameDesignFlow", "gameDesignBalance"];
 
-const CONTENT_FIELDS = [...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_COUNTER_FIELDS];
+const CONTENT_FIELDS = [...BOARD_LIST_FIELDS, ...BOARD_THEME_FIELDS, ...BOARD_PLAY_FIELDS, ...BOARD_COUNTER_FIELDS];
 
 /** Board hoặc thân PUT: một object có các field nội dung (đều tuỳ chọn). @typedef {Record<string, any>} BoardLike */
 

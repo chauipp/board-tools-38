@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBoardSnapshot, getBoard, restoreBoardSnapshot, saveBoard } from "./api.js";
-import { normalizeGameDesignBoard } from "./normalize-board.js";
+import { normalizeBoard } from "./normalize-board.js";
 import { arrangeLockedTrees } from "./locked-tree.js";
+import { repairLayers, stampNewItems } from "./board-layers.js";
+import { DEFAULT_LAYER } from "../../../shared/board-layers.js";
 import { mergeRemoteBoard } from "./useLiveSync.js";
 import { rebaseBoardDetailed, hasRemap } from "./rebase.js";
 import { createSaveQueue } from "./save-queue.js";
@@ -16,8 +18,9 @@ import { emptyHistory, record as recordStep, undo as undoStep, redo as redoStep,
 // - preview(next)                     đặt board + boardRef cùng lúc; không lưu,
 //                                     không ghi lịch sử (dùng trong lúc kéo).
 // - commit(next, { historical, from }) ghi lịch sử (bản trước = `from`, mặc định
-//                                     là `board` của lượt render này), xếp lại
-//                                     cây khoá, đặt board + boardRef, lưu.
+//                                     là `board` của lượt render này), gắn lớp
+//                                     cho thứ vừa tạo, xếp lại cây khoá, đặt
+//                                     board + boardRef, lưu.
 // - undo(), redo().
 //
 // Những thứ của IdeaMap mà store cần nhưng được khai báo SAU board (inkLive,
@@ -34,6 +37,9 @@ export function useBoardStore(boardId) {
   const depsRef = useRef({});
   const deps = () => depsRef.current;
 
+  // Chế độ Làm / Chơi đang chọn (riêng từng người, lib/useBoardLayers.js gán ở
+  // mỗi lượt render). commit đọc nó để gắn lớp cho thẻ và dây vừa tạo.
+  const layerModeRef = useRef(DEFAULT_LAYER);
   const boardRef = useRef(null);
   // Gán ngay trong lúc render, không qua useEffect: các handler kéo đọc
   // boardRef.current để biết trạng thái MỚI NHẤT, mà effect thì chạy sau khi
@@ -80,7 +86,7 @@ export function useBoardStore(boardId) {
         lastUpdatedAtRef.current = updatedAt;
         // Board cũ chưa có palette → mặc định rỗng, để mọi chỗ đọc board.palette
         // không phải ?? [] khắp nơi.
-        const loaded = normalizeGameDesignBoard({ kind: "idea", palette: [], nextPaletteId: 1, cardTypes: [], nextCardTypeId: 1, drawings: [], nextDrawingId: 1, bg: null, grid: null, pack: null, ...boardData });
+        const loaded = normalizeBoard({ kind: "idea", palette: [], nextPaletteId: 1, cardTypes: [], nextCardTypeId: 1, drawings: [], nextDrawingId: 1, bg: null, grid: null, pack: null, playStartId: null, ...boardData });
         setBoard(loaded);
         // Gán ngay (như preview): gói phần chênh tới trước lúc tải xong được
         // gương đắp ngay dưới đây, và handleBoardUpdate bỏ gói khi boardRef rỗng.
@@ -150,8 +156,8 @@ export function useBoardStore(boardId) {
     // giữ riêng: chữ nằm trong state của IdeaCard (xem mergeRemoteBoard).
     merge: (rebased) => {
       const local = boardRef.current;
-      if (!local) return normalizeGameDesignBoard(rebased);
-      return normalizeGameDesignBoard(mergeRemoteBoard(local, rebased));
+      if (!local) return normalizeBoard(rebased);
+      return normalizeBoard(mergeRemoteBoard(local, rebased));
     },
     adopt: (merged, plan) => {
       // Bản local ngay trước khi nhận phần của người khác: đó là bản "ngay sau"
@@ -231,7 +237,16 @@ export function useBoardStore(boardId) {
   }
 
   function commit(next, opts) {
-    if (!opts || opts.historical !== false) recordHistory(opts && "from" in opts ? opts.from : board);
+    const from = opts && "from" in opts ? opts.from : board;
+    if (!opts || opts.historical !== false) recordHistory(from);
+    // Lớp Làm / Chơi (lib/board-layers.js): thẻ và dây vừa tạo ở chế độ Chơi chỉ
+    // thuộc lớp Chơi — gắn ở đây một lần cho MỌI đường tạo (đặt thẻ, dán, thẻ nối
+    // tiếp, kéo dây…) thay vì sửa từng chỗ. `layers: "keep"`: bản thay cả board
+    // (nhập JSON) giữ lớp của chính nó. Hoàn tác/làm lại không đi qua commit.
+    // Sau đó giữ dữ liệu lớp nhất quán: thẻ rời lớp Chơi thì dây chơi của nó và
+    // điểm bắt đầu rời theo.
+    if (!opts || opts.layers !== "keep") next = stampNewItems(next, from, layerModeRef.current);
+    next = repairLayers(next);
     next = arrangeLockedTrees(next, deps().treeSizeRef.current);
     setBoard(next);
     boardRef.current = next;
@@ -286,7 +301,7 @@ export function useBoardStore(boardId) {
   // Overlay nào đã được board thật bắt kịp phải bỏ NGAY. Giữ lại nghĩa là tiếp
   // tục vẽ một bản tạm đè lên dữ liệu thật vừa nhận — nét nhấp nháy.
   const applyRemoteBoard = useCallback((next) => {
-    const normalized = normalizeGameDesignBoard(next);
+    const normalized = normalizeBoard(next);
     // Đang có PUT bay: chưa biết bản này đã gồm cú đó chưa, nên hàng đợi giữ nó
     // lại và tự đưa lên màn hình khi PUT có kết quả (R3-1, Codex vòng 3).
     if (saveQueueRef.current.deferRemote(normalized)) return;
@@ -297,7 +312,7 @@ export function useBoardStore(boardId) {
     // người nhích hai thẻ gần như đồng thời).
     let plan = null;
     const queued = saveQueueRef.current.rebaseQueued(normalized, (p) => { plan = p; });
-    const shown = queued ? normalizeGameDesignBoard(queued) : normalized;
+    const shown = queued ? normalizeBoard(queued) : normalized;
     // Chốt bước lịch sử mới nhất bằng bản local trước khi nhận bản của người
     // khác (R5-3): sau lúc này bản local không còn chỉ là việc của mình.
     sealHistory();
@@ -337,7 +352,7 @@ export function useBoardStore(boardId) {
     try {
       const result = await restoreBoardSnapshot(boardId, snapshotId);
       const { view: _savedView, ...content } = result.board;
-      const restored = normalizeGameDesignBoard(content);
+      const restored = normalizeBoard(content);
       // Board bị thay hẳn: bản đang chờ lưu dựng trên board cũ, bỏ đi.
       saveQueueRef.current.discardQueued();
       setBoard(restored);
@@ -361,7 +376,7 @@ export function useBoardStore(boardId) {
     serverBaseRef, lastUpdatedAtRef, remoteMirror: remoteMirrorRef.current,
     past, future, nudgeTimerRef,
     bind: (d) => { depsRef.current = d; },
-    preview, commit, undo, redo,
+    preview, commit, undo, redo, layerModeRef,
     saveNow, saveDebounced, recordHistory, flushNudgeBurst, beginNudge,
     applyRemoteBoard, createSnapshot, restoreSnapshot
   };
