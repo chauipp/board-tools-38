@@ -59,6 +59,24 @@ export default function QuickEditBar({ node, cardEl, statuses, tags, palette, cu
 
   useFollowCard(barRef, cardEl);
 
+  // Bấm ra nền bảng: đang mở bảng chọn thì đóng bảng, không thì coi như bấm Xong
+  // (lưu rồi thoát). Chỉ nền trống — bấm sang thẻ khác, nút ✎, Thêm ý tưởng… đã có
+  // đường riêng tự lưu phần đang sửa, thêm một cú lưu nữa ở đây là đua với chúng.
+  // Pha capture vì thẻ và bảng gọi stopPropagation trên pointerdown; đọc
+  // open/onDone qua ref để listener chỉ gắn một lần.
+  const latest = useRef({});
+  latest.current = { open, onDone };
+  useEffect(() => {
+    const onDown = (e) => {
+      const { classList } = e.target;
+      if (e.button !== 0 || !(classList?.contains("viewport") || classList?.contains("canvas"))) return;
+      if (latest.current.open) setOpen(null);
+      else latest.current.onDone();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [cardEl]);
+
   const status = statuses.find((s) => s.id === statusId);
   const tag = tags.find((tg) => tg.id === tagId);
   const custom = customTypes.find((c) => customCardTypeId(c.id) === type);
