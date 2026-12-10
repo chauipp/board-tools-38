@@ -19,12 +19,15 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
   const { store, camera, edgeMotion, setEdgeMotion, edgeMotionPrefs, setEdgeMotionPrefs, layers } = useBoard();
   const { board, boardName, role } = store;
   const { setView, view } = camera;
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const motionLabels = {
     speed: t`Tốc độ chấm (đơn vị canvas/giây)`,
     gap: t`Chấm lớn đến chấm nhỏ (giây)`,
     interval: t`Giữa hai chấm lớn (giây)`
   };
+  function updateMotionPref(key, value) {
+    setEdgeMotionPrefs((prefs) => prefs[key] === value ? prefs : { ...prefs, [key]: value });
+  }
   // Tên preset nằm ở đây chứ không ở lib/board-theme.js: module đó là dữ liệu
   // thuần, test bằng node:test, không kéo được `t` của lingui vào.
   const BG_LABEL = {
@@ -229,20 +232,40 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
             {edgeMotion && (
               <div className="edge-motion-settings">
                 {Object.entries(EDGE_MOTION_LIMITS).map(([key, limits]) => (
-                  <label className="edge-motion-setting" key={key}>
+                  <div className="edge-motion-setting" key={key}>
                     <span>{motionLabels[key]}</span>
-                    <span aria-hidden="true">{i18n.number(edgeMotionPrefs[key])}</span>
-                    <input
-                      type="range"
-                      aria-label={motionLabels[key]}
-                      {...limits}
-                      value={edgeMotionPrefs[key]}
-                      onChange={(event) => {
-                        const value = event.target.valueAsNumber;
-                        setEdgeMotionPrefs((prefs) => ({ ...prefs, [key]: value }));
-                      }}
-                    />
-                  </label>
+                    <div className="edge-motion-controls">
+                      <input
+                        type="range"
+                        aria-label={motionLabels[key]}
+                        {...limits}
+                        value={edgeMotionPrefs[key]}
+                        onChange={(event) => updateMotionPref(key, event.target.valueAsNumber)}
+                      />
+                      <input
+                        key={edgeMotionPrefs[key]}
+                        type="number"
+                        aria-label={motionLabels[key]}
+                        {...limits}
+                        defaultValue={edgeMotionPrefs[key]}
+                        onBlur={(event) => {
+                          const field = event.currentTarget;
+                          const entered = field.valueAsNumber;
+                          const value = Number.isFinite(entered)
+                            ? Math.max(limits.min, Math.min(limits.max, Math.round(entered / limits.step) * limits.step))
+                            : edgeMotionPrefs[key];
+                          const rounded = Number(value.toFixed(2));
+                          field.value = String(rounded);
+                          updateMotionPref(key, rounded);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          event.currentTarget.blur();
+                        }}
+                      />
+                    </div>
+                  </div>
                 ))}
                 <button className="btn ghost" type="button" onClick={() => setEdgeMotionPrefs(DEFAULT_EDGE_MOTION)}>
                   <Trans>Khôi phục nhịp mặc định</Trans>

@@ -87,8 +87,13 @@
 /* Panel Giao diện: hai hàng "nhãn — dãy nút", mỗi hàng một việc. */
 .theme-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .edge-motion-settings { display: grid; gap: 8px; justify-items: start; }
-.edge-motion-setting { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; width: 100%; }
-.edge-motion-setting input { grid-column: 1 / -1; width: 100%; margin: 0; }
+.edge-motion-setting { display: grid; gap: 3px; width: 100%; }
+.edge-motion-controls { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
+.edge-motion-controls input { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; }
+.edge-motion-controls input[type="number"] {
+  padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--surface); color: var(--ink); font: inherit; text-align: end;
+}
 /* Nhãn năm hàng của bảng Giao diện phải thẳng cột thì mới đọc được thành bảng.
    72px vừa đủ cho nhãn dài nhất ("Ngôn ngữ" / "Nền bảng" ở 10.5px). */
 .theme-row .fb-count { min-width: 72px; }
