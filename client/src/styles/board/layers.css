@@ -59,13 +59,15 @@
 }
 
 /* ── Dây của lớp Chơi ───────────────────────────────────────────────────── */
-/* Màu và độ dày là dây xám bình thường của board (.visible). Dây quay lại
-   (đóng vòng lặp): nét đứt đỏ, không số. */
+/* Dây Chơi có nét xanh và hai chấm nối đuôi. Dây quay lại dùng nét đứt đỏ. */
+.edge-layer .visible.play { stroke: var(--play-wire); }
 .edge-layer .visible.play-back { stroke: var(--danger); opacity: 0.9; }
-/* Vòng số: nền của board, viền xám của dây, chữ màu mực. */
+.edge-layer .play-motion { --play-dot-fill: var(--play-wire); }
+.edge-layer .play-motion.play-back { --play-dot-fill: var(--danger); }
+.edge-layer .play-motion .edge-motion-dot { fill: var(--play-dot-fill); stroke: var(--surface); }
 .edge-layer .play-badges { pointer-events: none; }
-.edge-layer .play-badge rect { fill: var(--surface); stroke: var(--ink-dim); stroke-width: calc(var(--edge-w) * .85); }
-.edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--ink); }
+.edge-layer .play-badge rect { fill: var(--surface); stroke: var(--play-wire); stroke-width: calc(var(--edge-w) * .85); }
+.edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--play-wire); }
 /* "?": dây chưa nối vào luồng (không tới được từ điểm bắt đầu). */
 .edge-layer .play-badge.unknown rect { stroke-dasharray: 3 3; }
 .edge-layer .play-badge.unknown text { fill: var(--ink-dim); }

@@ -130,6 +130,12 @@ export async function run(log) {
   put = lastPut();
   if (ab <= 2 || bc <= ab || put.edges.slice(0, 2).some((edge) => edge.layers !== undefined)) fail("dây Làm phải giữ nguyên khi tạo dây Chơi cùng chiều");
   if (put.playStartId !== 1 || badgeText(ab) !== "1" || badgeText(bc) !== "2") fail("dây Chơi mới phải lập luồng A→B→C");
+  const motionOf = (id) => Array.from(edgeG(id).querySelectorAll(".edge-motion-dot animateMotion"));
+  const workMotion = motionOf(1);
+  const playMotion = motionOf(ab);
+  if (workMotion.length !== 1 || workMotion[0].getAttribute("dur") !== "2.8s") fail("dây Làm giữ một chấm với nhịp cũ");
+  if (playMotion.length !== 2 || playMotion[0].getAttribute("dur") === workMotion[0].getAttribute("dur") ||
+      playMotion[0].getAttribute("begin") === playMotion[1].getAttribute("begin")) fail("dây Chơi chạy hai chấm lệch nhịp");
   // ── 7. Tạo mới ở chế độ Chơi: thẻ và dây mới chỉ thuộc lớp Chơi ─────────
   const dot = card(3).querySelector(".connector-zone.right .connector-dot");
   await act(async () => { mouse("mousedown", 215, 355, dot); mouse("mouseup", 215, 355); await wait(80); });
@@ -218,6 +224,7 @@ export async function run(log) {
   if (!canvas().classList.contains("layer-work")) fail("bấm Làm phải về chế độ Làm");
   if (card(made.id).classList.contains("in-work")) fail("thẻ tạo ở chế độ Chơi phải mờ ở chế độ Làm");
   if (!edgeG(1) || !edgeG(2) || !edgeG(madeEdge.id)?.classList.contains("off-layer") || !badge(madeEdge.id)?.classList.contains("off-layer")) fail("dây Chơi và vòng số hiện mờ ở chế độ Làm");
+  if (motionOf(madeEdge.id).length !== 2 || motionOf(1).length !== 1) fail("đổi chế độ giữ kiểu chấm của dây chỉ thuộc một lớp");
   if (document.querySelector(".layer-banner, .qe-bar .qe-layer")) fail("điều khiển lớp Chơi phải ẩn ở chế độ Làm");
   await hover(card(made.id));
   if (hint() !== "Bấm để thêm vào lớp Làm") fail("gợi ý ở chế độ Làm sai");

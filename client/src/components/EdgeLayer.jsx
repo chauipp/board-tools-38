@@ -131,10 +131,15 @@ function EdgeLayer({
             />
             {arcs && <path className={visibleClass + " bridge-arc"} d={arcs} fill="none" style={strokeStyle} strokeDasharray={dash} />}
             {edgeMotion && (
-              <g aria-hidden="true" pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
-                <circle className="edge-motion-dot" r="3.5">
-                  <animateMotion path={route.d} dur="2.8s" repeatCount="indefinite" />
+              <g className={asPlay ? "play-motion" + (playBack ? " play-back" : "") : undefined} aria-hidden="true" pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
+                <circle className="edge-motion-dot" r={asPlay ? 4 : 3.5}>
+                  <animateMotion path={route.d} dur={asPlay ? "1.8s" : "2.8s"} begin={asPlay ? "-0.24s" : undefined} repeatCount="indefinite" />
                 </circle>
+                {asPlay && (
+                  <circle className="edge-motion-dot" r="2.5">
+                    <animateMotion path={route.d} dur="1.8s" begin="0s" repeatCount="indefinite" />
+                  </circle>
+                )}
               </g>
             )}
             {edge.label && (
