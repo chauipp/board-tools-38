@@ -67,7 +67,7 @@ cd client
 $env:SMOKE_ONLY="tree-panel"; node smoke-run.mjs
 ```
 
-Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `card-images`, `dialogs`, `viewer`, `layers`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
+Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `pointer-input`, `tree-panel`, `workspace`, `card-images`, `dialogs`, `viewer`, `layers`, `onboarding`. `source-checks` reads CSS/JSX source files and runs directly in `client/smoke-run.mjs`; the others are files in `client/src/__smoke__/scenarios/`. Add a new one as `client/src/__smoke__/scenarios/<name>.jsx` exporting `async function run(log)`, then register it in `client/src/__smoke__/entry.jsx` and in `SCENARIOS` in `client/smoke-run.mjs`.
 
 ## Code map
 
@@ -87,6 +87,14 @@ Scenarios: `source-checks`, `board`, `concurrent-nudge`, `game-design-panels`, `
   - `lib/play-badges.js` - where the number circles sit on the connectors so that they overlap neither each other nor the arrowheads.
   - `lib/useBoardLayers.js` - the viewed layer and the other layer's opacity (personal, `lib/layer-prefs.js`, localStorage), plus the add/remove/start actions the board components call.
   - Drawing: `components/EdgeLayer.jsx` (Play connectors, number circles), `components/board/BoardCanvas.jsx` (dimmed items can only be added to the viewed layer: hover + click, or two taps on touch), `styles/board/layers.css`.
+- Help for first-time users:
+  - `components/board/BoardHints.jsx` (empty-board block with the "add first card" button), `components/board/ModeHint.jsx` (what the active tool expects next, with an exit button), `components/board/HelpSheet.jsx` (shortcuts and gestures, `?`; its key list is hand-copied from `lib/useBoardKeyboard.js`).
+  - `components/TipLayer.jsx` - app-wide tooltip that reads the existing `title` attributes (hover, keyboard focus, long-press on touch); `lib/tip-text.js` splits the trailing shortcut and places the tip. `data-tip-side` on a container picks the side.
+  - `components/board/CardSelectBar.jsx` - action bar above the one selected card (Edit, Connect, Color, Status, `⋯` = the context menu); `BoardCanvas.jsx` decides which card is `solo`.
+  - `lib/coach-tips.js` (pure rules), `lib/useCoachTips.js`, `components/board/CoachTip.jsx` - contextual tips, each shown once when the board crosses a milestone during the session. Seen tips, the "off" switch and the tool-rail labels (`lib/rail-prefs.js`) are per device in localStorage, not in the per-board workspace state.
+  - Sample boards: the create dialog in `pages/BoardList.jsx` offers a blank board or a sample for the chosen board kind. Sample ids per kind live in `shared/board-kinds.js` (`BOARD_TEMPLATE_IDS`); their content (cards, connectors, frames, in Vietnamese and English) is in `server/board-templates.js`, checked by `server/board-templates.test.js`.
+- `lib/dialogs.js` + `components/DialogHost.jsx` - the app's own confirm dialog, copy dialog and self-dismissing notices (`confirmDialog`, `copyDialog`, `notify`), callable from components, hooks and plain functions. Use these instead of `window.confirm` / `alert` / `prompt`. The host is mounted once in `main.jsx` (and in the smoke harness).
+- UI wording (Vietnamese / English): thẻ / card, dây nối / connector, khung / frame, bảng / board, bản lưu / snapshot. Use one term per thing in both catalogs.
 - `lib/game-design/` - game-design logic by domain; `lib/game-design.js` re-exports it.
 - `lib/api.js` - HTTP calls go through `request()` (exceptions: `logout`, which only needs the network round trip, and the PDF upload in `lib/useNodeMedia.js`).
 - `components/board/` - board UI pieces (top bar, canvas, docks, popovers, …).

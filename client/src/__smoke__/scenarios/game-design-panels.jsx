@@ -447,10 +447,10 @@ export async function run(log) {
   try {
     await act(async () => { activateLocale("en"); renderLocale(); });
     expectText("en", ["Design details", "Mechanic / System", "Player goal", "Save details", "Examples", "+ Add example", "Mismatched parentheses.", "Save Balance sheet", "Create snapshot"]);
-    if (/Chi tiết thiết kế|Lưu chi tiết|Ngoặc không khớp|Tạo snapshot/.test(localeHost.textContent)) throw new Error("i18n en: panel Game Design còn chữ tiếng Việt");
+    if (/Chi tiết thiết kế|Lưu chi tiết|Ngoặc không khớp|Tạo bản lưu/.test(localeHost.textContent)) throw new Error("i18n en: panel Game Design còn chữ tiếng Việt");
     if (localeHost.querySelector(".gd-add-criterion")?.textContent.trim() !== "+ Add criterion") throw new Error("i18n en: nút thêm tiêu chí chưa dịch");
     await act(async () => { activateLocale("vi"); });
-    expectText("vi", ["Chi tiết thiết kế", "Mechanic / System", "Mục tiêu người chơi", "Lưu chi tiết", "Examples", "+ Thêm ví dụ", "Ngoặc không khớp.", "Lưu Balance sheet", "Tạo snapshot"]);
+    expectText("vi", ["Chi tiết thiết kế", "Mechanic / System", "Mục tiêu người chơi", "Lưu chi tiết", "Examples", "+ Thêm ví dụ", "Ngoặc không khớp.", "Lưu Balance sheet", "Tạo bản lưu"]);
   } finally {
     await act(async () => { activateLocale(startLocale); });
   }

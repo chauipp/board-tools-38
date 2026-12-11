@@ -4,7 +4,7 @@ import { useStableHandlers } from "./useStableHandlers.js";
 // mỗi khoá gọi xuyên tới bản mới nhất của hàm xử lý qua useStableHandlers. Trước
 // nằm trong IdeaMap.jsx.
 export function useBoardItemHandlers({
-  applyImageToNode, applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+  applyImageToNode, applyNodeColor, applyNodeLevel, applyNodeStatus, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, startLinkFrom, toggleFavorite, trackCardEdit
 }) {
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
   // lib/useStableHandlers.js): mỗi khoá gọi xuyên tới bản mới nhất của hàm.
@@ -24,6 +24,10 @@ export function useBoardItemHandlers({
     // Sửa nhanh (QuickEditBar): màu và bậc có hiệu lực ngay, như menu chuột phải.
     applyColor: (id, color) => applyNodeColor(id, color),
     applyLevel: (id, level) => applyNodeLevel(id, level),
+    // Thanh của thẻ đang chọn (CardSelectBar): gán trạng thái ngay, và bắt đầu
+    // nối từ chính thẻ này.
+    applyStatus: (id, statusId) => applyNodeStatus(id, statusId),
+    linkFrom: (id) => startLinkFrom(id),
     openComments: (e, id) => { setColorMenu(null); setEdgeMenu(null); setCommentsFor({ id, x: e.clientX, y: e.clientY }); },
     liveText: (id, field, value) => sendLiveText({ nodeId: id, field, value }),
     save: (id, fields) => saveNodeEdit(id, fields),

@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { copyDialog, notify } from "../../lib/dialogs.js";
 import { BADGE_PALETTE, colorVar, statusById, tagById } from "../../lib/badges.js";
 import BadgeEditor from "../BadgeEditor.jsx";
 import ColorMenu from "../ColorMenu.jsx";
@@ -91,9 +92,13 @@ export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, r
               const url = new URL(window.location.href);
               url.searchParams.set("card", String(node.id));
               setColorMenu(null);
-              // Không có clipboard (HTTP qua IP LAN) hoặc bị từ chối quyền: đưa
-              // link ra hộp thoại để người dùng tự chép, đừng im lặng như đã chép.
-              copyText(url.toString()).then((ok) => { if (!ok) window.prompt(t`Chép link thẻ này:`, url.toString()); });
+              // Chép được thì nói là đã chép (trước đây không có gì xảy ra trên
+              // màn hình). Không có clipboard (HTTP qua IP LAN) hoặc bị từ chối
+              // quyền: đưa liên kết ra hộp thoại để người dùng tự chép.
+              copyText(url.toString()).then((ok) => {
+                if (ok) notify(t`Đã chép liên kết tới thẻ này.`, { tone: "info" });
+                else copyDialog({ title: t`Chép liên kết tới thẻ này`, message: t`Trình duyệt không cho chép tự động. Bấm Ctrl+C (hoặc ⌘C) để chép dòng dưới đây.`, value: url.toString() });
+              });
             })}
             onDelete={() => { setColorMenu(null); multi ? deleteSelection() : deleteNode(node.id); }}
             onClose={() => setColorMenu(null)}

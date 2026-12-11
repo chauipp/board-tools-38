@@ -8,6 +8,7 @@ import { CARD_TYPE_UI, CardTypeIcon, IconCardType } from "./card-type-ui.jsx";
 import CardTypeEditor from "./CardTypeEditor.jsx";
 import { addCustomCardType, removeCustomCardType, updateCustomCardType } from "../../lib/custom-card-types.js";
 import { customCardTypeId } from "../../../../shared/card-types.js";
+import { useCoarsePointer } from "../../lib/useCoarsePointer.js";
 
 // Thanh đáy: đảo nút bật panel lọc (trạng thái, nhãn, bảng màu, yêu thích) và
 // đảo nội dung của panel đang mở. Trước là một khối JSX trong IdeaMap.jsx; cây
@@ -17,6 +18,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const { board, role } = store;
   const { t, i18n } = useLingui();
   const hudRef = useRef(null);
+  const coarse = useCoarsePointer();
   // Màn hẹp: thanh đáy (đảo nút + bảng lọc mở phía trên) đứng ngay dưới thanh
   // công cụ trái, cao thấp tuỳ số chip. Ghi chiều cao thật lên .shell
   // (--hud-bottom-h) để responsive.css cắt thanh công cụ dừng trên nó thay vì
@@ -61,19 +63,22 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
       {/* THANH ĐÁY — đảo nút bật panel, và ngay cạnh nó là đảo nội dung của panel
           đang bật. Panel chỉ sống ở đúng chỗ này: không neo, không nổi, không kéo
           đi đâu được. Đổi lại thì cũng không còn cách nào làm mất nó. */}
-      <div className="hud-bottom" ref={hudRef}>
+      <div className="hud-bottom" data-tip-side="top" ref={hudRef}>
         <div className="island">
           <div className="island-row">
             {/* Đứng đầu: trên board Game Design, loại thẻ là thứ lọc và gán nhiều nhất. */}
-            {typesOn && <button type="button" className={"island-btn" + (panels.type ? " on" : "")} title={t`Loại thẻ`} onClick={() => togglePanel("type")}><IconCardType /></button>}
-            <button type="button" className={"island-btn" + (panels.status ? " on" : "")} title={t`Trạng thái`} onClick={() => togglePanel("status")}><IconStatus /></button>
-            <button type="button" className={"island-btn" + (panels.tag ? " on" : "")} title={t`Nhãn`} onClick={() => togglePanel("tag")}><IconTag /></button>
-            <button type="button" className={"island-btn" + (panels.palette ? " on" : "")} title={t`Bảng màu`} onClick={() => togglePanel("palette")}><IconPalette /></button>
+            {/* Mỗi nút có tên cạnh icon (.island-label); màn hẹp thì CSS ẩn tên đi
+                và nút về lại ô vuông chỉ có icon (islands.css). `title` giữ nguyên
+                cho tooltip và cho trình đọc màn hình ở dạng chỉ có icon. */}
+            {typesOn && <button type="button" className={"island-btn" + (panels.type ? " on" : "")} aria-pressed={!!panels.type} title={t`Loại thẻ`} onClick={() => togglePanel("type")}><IconCardType /><span className="island-label"><Trans>Loại thẻ</Trans></span></button>}
+            <button type="button" className={"island-btn" + (panels.status ? " on" : "")} aria-pressed={!!panels.status} title={t`Trạng thái`} onClick={() => togglePanel("status")}><IconStatus /><span className="island-label"><Trans>Trạng thái</Trans></span></button>
+            <button type="button" className={"island-btn" + (panels.tag ? " on" : "")} aria-pressed={!!panels.tag} title={t`Nhãn`} onClick={() => togglePanel("tag")}><IconTag /><span className="island-label"><Trans>Nhãn</Trans></span></button>
+            <button type="button" className={"island-btn" + (panels.palette ? " on" : "")} aria-pressed={!!panels.palette} title={t`Bảng màu`} onClick={() => togglePanel("palette")}><IconPalette /><span className="island-label"><Trans>Bảng màu</Trans></span></button>
             {/* ★ xuống đây theo ba nút kia: nó cũng là BỘ LỌC. Ở lại đảo trên trái
                 thì nó đứng lẫn giữa menu, tên board và tìm kiếm — đúng kiểu trộn
                 mà cả nhóm này vừa được dọn cho hết. Khác ba nút bên trái ở chỗ nó
                 không mở ra khối nội dung nào, bật là ăn ngay. */}
-            <button type="button" className={"island-btn" + (filterFav ? " on" : "")} title={t`Chỉ hiện thẻ yêu thích`} onClick={() => setFilterFav((v) => !v)}><IconStar /></button>
+            <button type="button" className={"island-btn" + (filterFav ? " on" : "")} aria-pressed={!!filterFav} title={t`Chỉ hiện thẻ yêu thích`} onClick={() => setFilterFav((v) => !v)}><IconStar /><span className="island-label"><Trans>Yêu thích</Trans></span></button>
           </div>
         </div>
 
@@ -219,7 +224,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
                   style={{ background: colorVar(`pal-${c.id}`) }}
                   onPointerDown={(e) => handleColorMouseDown(e, `pal-${c.id}`)}
                   onClick={(e) => openPaletteEditor(e, c)}
-                  title={t`Bấm để sửa màu — kéo thả vào thẻ / dây / badge để tô màu`}
+                  title={t`Bấm để sửa màu — kéo thả vào thẻ / dây nối / badge để tô màu`}
                 />
               ))}
               <button className="fb-add" onClick={(e) => openPaletteEditor(e, null)} title={t`Thêm màu`}>+</button>
@@ -229,6 +234,21 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
             )}
           </FilterPanel>
         )}
+        {/* Một dòng cố định nói ba việc làm được với chip. Trước đây chúng chỉ
+            nằm trong tooltip của từng chip: phải rê chuột lên mới biết chip
+            kéo được vào thẻ, và màn cảm ứng thì không bao giờ biết. */}
+        <p className="fb-hint">
+          {((typesOn && panels.type) || panels.status || panels.tag) && (
+            <span>
+              {!canEdit ? <Trans>Bấm chip để lọc thẻ.</Trans>
+                : coarse ? <Trans>Chip: chạm để lọc · kéo vào thẻ để gán.</Trans>
+                : <Trans>Chip: bấm để lọc · kéo vào thẻ để gán · chuột phải để sửa.</Trans>}
+            </span>
+          )}
+          {panels.palette && canEdit && (
+            <span><Trans>Ô màu: bấm để sửa · kéo vào thẻ hoặc dây nối để tô.</Trans></span>
+          )}
+        </p>
         </div>
         </div>
         )}

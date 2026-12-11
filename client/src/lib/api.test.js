@@ -90,11 +90,15 @@ test("listBoards: ok trả JSON; lỗi → BOARDS_LOAD_FAILED", async () => {
   await rejectsWith(api.listBoards(), "BOARDS_LOAD_FAILED");
 });
 
-test("createBoard: gửi name/kind/template; mã lỗi lấy từ server, rơi về BOARD_CREATE_FAILED", async () => {
+test("createBoard: gửi name/kind/template/locale; mã lỗi lấy từ server, rơi về BOARD_CREATE_FAILED", async () => {
   respond(200, { id: "b1" });
   await api.createBoard("Tên");
   assert.equal(calls[0].init.method, "POST");
-  assert.deepEqual(JSON.parse(calls[0].init.body), { name: "Tên", kind: "idea", template: "" });
+  // Mặc định: Bảng thường, bảng trống, chữ có sẵn bằng tiếng Việt.
+  assert.deepEqual(JSON.parse(calls[0].init.body), { name: "Tên", kind: "idea", template: "", locale: "vi" });
+  respond(200, { id: "b2" });
+  await api.createBoard("Game", "game-design", "level", "en");
+  assert.deepEqual(JSON.parse(calls.at(-1).init.body), { name: "Game", kind: "game-design", template: "level", locale: "en" });
   respond(400, { error: "board_limit_reached" });
   await rejectsWith(api.createBoard("x"), "board_limit_reached");
   respond(500, {});

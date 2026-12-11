@@ -46,7 +46,7 @@ export default function EdgeMenu({ x, y, edge, play, layerName, onLeaveLayer, on
         type="text"
         autoFocus
         defaultValue={edge.label ?? ""}
-        placeholder={t`Nhãn edge…`}
+        placeholder={t`Nhãn dây nối…`}
         onKeyDown={(e) => { if (e.key === "Enter") commitLabel(e.currentTarget.value); }}
         onBlur={(e) => commitLabel(e.target.value)}
       />
@@ -55,7 +55,7 @@ export default function EdgeMenu({ x, y, edge, play, layerName, onLeaveLayer, on
         <div className="em-section em-play">
           <div className="eyebrow"><Trans>Lớp Chơi</Trans></div>
           <div className="em-play-state">
-            {play.back ? <Trans>Dây quay lại (không đánh số)</Trans>
+            {play.back ? <Trans>Dây nối quay lại (không đánh số)</Trans>
               : play.label === PLAY_UNKNOWN ? <Trans>Chưa nối vào luồng</Trans>
                 : <Trans>Bước {play.label}</Trans>}
           </div>
@@ -97,7 +97,7 @@ export default function EdgeMenu({ x, y, edge, play, layerName, onLeaveLayer, on
       </div>
 
       <div className="em-section">
-        <div className="eyebrow"><Trans>Màu dây</Trans></div>
+        <div className="eyebrow"><Trans>Màu dây nối</Trans></div>
         <div className="be-swatches">
           <button className={"be-swatch dot-empty" + (!edge.color ? " on" : "")} onClick={() => onColorChange(null)} title={t`Mặc định`} />
           {BADGE_PALETTE.map((token, index) => (
@@ -107,7 +107,7 @@ export default function EdgeMenu({ x, y, edge, play, layerName, onLeaveLayer, on
       </div>
 
       {onLeaveLayer && <button type="button" className="btn ghost small em-leave-layer" onClick={onLeaveLayer}><Trans>Bỏ khỏi lớp {layerName}</Trans></button>}
-      <button className="em-delete" onClick={onDelete}>🗑 <Trans>Xoá cạnh</Trans></button>
+      <button className="em-delete" onClick={onDelete}>🗑 <Trans>Xoá dây nối</Trans></button>
     </div>
   );
 }

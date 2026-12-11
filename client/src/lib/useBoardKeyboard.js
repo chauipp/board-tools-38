@@ -8,7 +8,7 @@ import { isEditableTarget } from "./input-targets.js";
 // deleteSelection, enterMode, movingPayload, zoomToSelection gắn qua bind() mỗi
 // lượt render.
 export function useBoardKeyboard({
-  store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
+  store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, helpOpen, setHelpOpen, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
 }) {
   const depsRef = useRef({});
   const armPlace = (...a) => depsRef.current.armPlace(...a);
@@ -25,6 +25,9 @@ export function useBoardKeyboard({
   useEffect(() => {
     onKeyDownRef.current = function onKeyDown(e) {
       if (isEditableTarget(e.target)) return;
+      // Bảng trợ giúp đang mở: nó tự lo phím Esc; mọi phím tắt của bảng tạm tắt,
+      // kẻo vừa đọc danh sách phím vừa bấm thử là bảng phía sau đổi công cụ.
+      if (helpOpen) return;
       const key = e.key.toLowerCase();
       // Đang trình chiếu: ←/→/Esc được ưu tiên, mọi phím tắt khác tạm tắt.
       if (presentIndex != null) {
@@ -59,7 +62,9 @@ export function useBoardKeyboard({
         else if (key === "d") { e.preventDefault(); duplicateSelection(); }
         return;
       }
-      if (key === "delete" || key === "backspace") {
+      // `?` mở bảng trợ giúp và phím tắt. Không ghi gì: người chỉ xem vẫn dùng.
+      if (key === "?") { e.preventDefault(); setHelpOpen(true); }
+      else if (key === "delete" || key === "backspace") {
         if (role === "viewer") return;
         e.preventDefault();
         deleteSelection();

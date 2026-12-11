@@ -55,6 +55,7 @@ export async function run(log) {
   for (const id of [1, 2, 3]) if (!card(id).classList.contains("in-work")) fail(`thẻ ${id} phải thuộc lớp Làm`);
   if (!card(1).classList.contains("in-play") || card(2).classList.contains("in-play")) fail("chỉ thẻ A thuộc lớp Chơi lúc đầu");
   if (document.querySelector(".play-badge")) fail("chưa có dây chơi thì không có vòng số");
+  if (document.querySelector(".layer-dim")) fail("ở chế độ Làm không có gì bị mờ nên không được hiện thanh độ mờ");
 
   // ── 2. Chuyển sang chế độ Chơi: tuỳ chọn cá nhân, KHÔNG lưu vào board ────
   await click(layerBtn("play"));
@@ -112,7 +113,7 @@ export async function run(log) {
   if (!edgeG(1).classList.contains("layer-hot")) fail("rê vào dây mờ thì dây phải nổi lên");
   if (!card(1).classList.contains("layer-hot") || !card(2).classList.contains("layer-hot")) fail("rê vào dây mờ thì hai thẻ đầu mút phải nổi lên");
   if (card(3).classList.contains("layer-hot")) fail("thẻ không phải đầu mút không được nổi lên");
-  if (hint() !== "Bấm để thêm dây và hai thẻ vào lớp Chơi") fail(`gợi ý dây sai: "${hint()}"`);
+  if (hint() !== "Bấm để thêm dây nối và hai thẻ vào lớp Chơi") fail(`gợi ý dây sai: "${hint()}"`);
   if (document.querySelector(".edge-handle-layer")) fail("dây mờ không được có tay cầm đầu dây");
   await click(edgeHit(1));
   put = lastPut();
@@ -134,7 +135,7 @@ export async function run(log) {
   await click(edgeHit(2), touch);
   if (putCount() !== before) fail("chạm lần đầu chỉ nhắm, chưa thêm");
   if (!edgeG(2).classList.contains("layer-hot")) fail("chạm vào dây mờ phải làm nó nổi lên (không cần hover)");
-  if (hint() !== "Chạm lần nữa để thêm dây và hai thẻ vào lớp Chơi") fail(`gợi ý cảm ứng sai: "${hint()}"`);
+  if (hint() !== "Chạm lần nữa để thêm dây nối và hai thẻ vào lớp Chơi") fail(`gợi ý cảm ứng sai: "${hint()}"`);
   // Chạm ra chỗ khác thì thôi nhắm.
   await click(card(1), touch);
   if (edgeG(2).classList.contains("layer-hot") || hint()) fail("chạm chỗ khác phải thôi nhắm");
@@ -236,9 +237,10 @@ export async function run(log) {
   if (!badge(madeEdge.id)?.classList.contains("off-layer")) fail("vòng số của dây chơi mờ theo dây ở chế độ Làm");
   if (document.querySelector(".layer-banner")) fail("băng báo của lớp Chơi chỉ hiện ở chế độ Chơi");
   if (document.querySelector(".qe-bar .qe-layer")) fail("nút lớp Chơi không hiện ở chế độ Làm");
+  if (!document.querySelector(".layer-dim")) fail("chế độ Làm đang có thẻ chỉ thuộc lớp Chơi (bị mờ) thì thanh độ mờ phải hiện");
   // Rê + bấm dây chơi ở chế độ Làm: thêm dây và hai thẻ vào lớp Làm.
   await hover(edgeHit(madeEdge.id));
-  if (hint() !== "Bấm để thêm dây và hai thẻ vào lớp Làm") fail(`gợi ý ở chế độ Làm sai: "${hint()}"`);
+  if (hint() !== "Bấm để thêm dây nối và hai thẻ vào lớp Làm") fail(`gợi ý ở chế độ Làm sai: "${hint()}"`);
   await click(edgeHit(madeEdge.id));
   put = lastPut();
   if (JSON.stringify(put.edges.find((e) => e.id === madeEdge.id).layers) !== '["work","play"]') fail("thêm dây chơi vào lớp Làm");

@@ -66,7 +66,7 @@ export default function EditDock({ applyColorToSelection, applyToSelection, crea
           )}
           {selectedIds.size >= 2 && (
             <>
-              <button className="bb-clear" onClick={groupSelectedCards}><Trans>Gom nhóm</Trans></button>
+              <button className="bb-clear" onClick={groupSelectedCards}><Trans>Gom vào khung</Trans></button>
               <button className="bb-clear" onClick={tidySelection}><Trans>Xếp gọn</Trans></button>
               <button className="bb-clear" onClick={duplicateSelection}><Trans>Nhân bản</Trans></button>
             </>

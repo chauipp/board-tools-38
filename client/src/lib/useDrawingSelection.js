@@ -41,7 +41,7 @@ export function useDrawingSelection({
   const canGrabShapeHandles = mode === "select" || (mode === "draw" && tool === "pen");
   // Nhường đường cho lia bảng TRƯỚC khi nghĩ tới việc vẽ — đúng thứ tự
   // handleViewportMouseDown đang dùng, nên chuột phải và Space+trái vẫn lia
-  // bảng bình thường ở mode Sửa.
+  // bảng bình thường ở mode Vẽ.
   // Tay cầm sửa hình nằm gần chỗ bấm tới mức nào thì coi là bấm trúng nó, tính
   // bằng pixel MÀN HÌNH: tay cầm được bù trừ zoom nên trên màn hình nó luôn to
   // 11px, bất kể bảng đang phóng bao nhiêu. Rộng hơn cỡ thật một chút cho dễ tóm.
@@ -193,7 +193,7 @@ export function useDrawingSelection({
     return null;
   }
 
-  // Bấm trúng nét bút / hình khối / chữ ở mode Sửa: chọn nó (Ctrl để cộng dồn),
+  // Bấm trúng nét bút / hình khối / chữ ở mode Vẽ: chọn nó (Ctrl để cộng dồn),
   // rồi cùng cú bấm đó kéo luôn được cả cụm đang chọn — đúng lối của thẻ, không
   // cần bấm chọn xong mới được kéo.
   function handleDrawingMouseDown(e, id) {

@@ -27,17 +27,26 @@
    rời chứ không một dải liền, cùng lối chia khung của .tool-rail bên trái.
    Bao ngoài trong suốt và pointer-events: none để khe 8px giữa hai đảo không nuốt
    cú bấm xuống canvas; từng đảo bật lại pointer-events.
-   Căn giữa nên đảo nội dung phình ra là cả cụm giãn đều hai bên. Trần bề rộng
-   phải tính theo bên CHẬT hơn: cụm căn giữa nên trần trừ đi 2×N là chừa N mỗi
-   bên, mà nút zoom bên phải rộng ~180 + mép 12 = 192, còn đảo hoàn tác bên trái
-   chỉ ~88. Lấy 210 mỗi bên → trừ 420.
+   Cụm đứng giữa MÀN HÌNH khi còn chỗ, nhưng chỗ của nó không cân: bên trái chỉ
+   có đảo hoàn tác (~88px), bên phải là nút zoom (~237px, có cả nút bản đồ thu
+   nhỏ và nút trợ giúp). Nên khung của cụm đi từ 100px tới cách mép phải 262px,
+   và hai miếng đệm ::before / ::after canh nó vào giữa màn hình: miếng trái dài
+   hơn miếng phải đúng 162px (= 262 - 100). Cụm rộng ra thì miếng trái co lại
+   trước, tức cụm lấn sang bên trái — nơi còn trống — trước khi chip phải xuống
+   dòng. Căn bằng left: 50% + translate thì không được: chỗ để co giãn khi đó
+   chỉ còn nửa màn hình.
    align-items: flex-end để đảo nút (thấp) và đảo nội dung (cao) đứng chung một
    đường chân, không phải một cái lửng lơ giữa cái kia. */
 .hud-bottom {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  position: absolute; left: 100px; right: 262px; bottom: 12px;
   z-index: 50; display: flex; align-items: flex-end; gap: 8px;
-  max-width: calc(100vw - 420px); pointer-events: none;
+  pointer-events: none;
 }
+/* Hệ số co của miếng trái rất lớn để NÓ nhận trọn phần thiếu trước: cùng hệ số
+   với đảo nội dung thì hai bên chia nhau phần thiếu, đảo nội dung hẹp đi vài
+   pixel và chip xuống dòng trong khi miếng đệm vẫn còn nguyên trăm pixel. */
+.hud-bottom::before { content: ""; flex: 1 1000000 162px; }
+.hud-bottom::after { content: ""; flex: 1 1 0; }
 .hud-bottom > .island { pointer-events: auto; }
 /* Đảo nút (đảo đầu) không được co: đảo nội dung bên cạnh co được tới 0 nên
    khi nó rộng (nhiều nhãn), flex ép đảo nút hẹp hơn 4 nút của nó, nút tràn ra
@@ -71,6 +80,15 @@
 .island-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
 .island-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .island-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+/* Tên cạnh icon của các nút thanh đáy (BoardHudBottom.jsx). Chỉ hiện khi màn đủ
+   rộng: thanh đáy bị kẹp giữa đảo hoàn tác và nút zoom (max-width ở trên), năm
+   nút có chữ rộng ~370px. Dưới 1440px thì phần còn lại không đủ cho hai bảng
+   chip mặc định (trạng thái + nhãn) nằm một hàng, thanh đáy cao gấp đôi. */
+.island-label { display: none; }
+@media (min-width: 1440px) {
+  .hud-bottom .island-btn { width: auto; padding: 0 9px 0 7px; gap: 6px; }
+  .hud-bottom .island-label { display: inline; font-size: 12px; white-space: nowrap; }
+}
 
 /* Nút ☰ mang nhãn là icon chứ không phải chữ như ba menu cũ, nên phải bỏ dáng
    nút-chữ của .menubar-trigger (padding 7×11, chữ hoa 11.5px) và mặc dáng
@@ -165,6 +183,13 @@
 /* Chip và ô màu kéo được lên thẻ (Pointer Events) — chạm kéo bằng tay không
    được biến thành cuộn/phóng trang giữa chừng. */
 .fb-chips .chip-toggle, .fb-chips .pal-swatch { touch-action: none; }
+
+/* Dòng hướng dẫn dưới các chip: luôn chiếm trọn một hàng của đảo nội dung. */
+/* width: 0 + min-width: 100%: dòng này KHÔNG được góp vào bề rộng tự nhiên của
+   đảo (đảo co theo nội dung) — không thì một câu dài kéo đảo rộng ra hết cỡ. Nó
+   chỉ lấp đầy bề rộng mà các chip đã định, dài hơn thì xuống dòng. */
+.fb-hint { width: 0; min-width: 100%; box-sizing: border-box; margin: 5px 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 10.5px; line-height: 1.35; color: var(--ink-dim); }
+.fb-hint:empty { display: none; }
 
 .fb-tail { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 0 2px; }
 .fb-count { font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; }

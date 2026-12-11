@@ -18,7 +18,7 @@ export async function run(log) {
   };
   const openSnapshots = async () => {
     await click(document.querySelector('button[title="Menu"]'));
-    const snapshotsButton = Array.from(document.querySelectorAll(".menubar-dropdown button")).find((button) => button.textContent.trim() === "Snapshots");
+    const snapshotsButton = Array.from(document.querySelectorAll(".menubar-dropdown button")).find((button) => button.textContent.trim() === "Bản lưu");
     await click(snapshotsButton);
     if (!document.querySelector(".snapshot-panel")) throw new Error("Snapshots không mở");
   };
@@ -42,7 +42,7 @@ export async function run(log) {
   await click(document.querySelector(".tree-panel .op-close"));
   if (document.querySelector(".tree-panel")) throw new Error("không đóng được bảng cây");
   await openSnapshots();
-  await click(document.querySelector('.snapshot-panel button[aria-label="Đóng Snapshots"]'));
+  await click(document.querySelector('.snapshot-panel button[aria-label="Đóng Bản lưu"]'));
   if (document.querySelector(".snapshot-panel")) throw new Error("không đóng được Snapshots");
   await openTree();
   await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });

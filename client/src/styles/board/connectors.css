@@ -45,6 +45,12 @@
 .idea-card:hover .connector-dot,
 .frame-box:hover .connector-dot,
 .connector-dot:hover { opacity: 1; transform: scale(1); }
+/* Thẻ đang được chọn một mình (IdeaCard `solo`) cũng hiện sẵn bốn dấu +: bấm
+   vào thẻ là thấy ngay lối nối, không phải tình cờ rê chuột mới biết — và màn
+   cảm ứng thì không có rê chuột. Chỉ khi chọn MỘT thẻ: quét chọn hai chục thẻ
+   mà mỗi thẻ bốn dấu + thì bảng thành một rừng dấu cộng. Bọc :where() để không
+   thắng luật tô đặc của chấm đang rê chuột ở dưới. */
+:where(.idea-card.solo) .connector-dot { opacity: 1; transform: scale(1); }
 /* Đã vào hẳn trong chấm: tô đặc + nở ra, để phân biệt rõ "đang ở trên nó" với
    "mới ở gần nó" — hai trạng thái này trước đây trông y hệt nhau.
    Hai selector đầu trông thừa nhưng KHÔNG được bỏ: rê vào chấm thì thẻ/khung

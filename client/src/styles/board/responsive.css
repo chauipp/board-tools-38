@@ -25,10 +25,11 @@
    (132 + 4*2 đệm + 2 viền = 142, cộng khe 8). */
 @media (max-width: 640px) {
   .hud-bottom {
-    left: 12px; bottom: 62px; transform: none;
+    left: 12px; right: auto; bottom: 62px;
     max-width: calc(100vw - 24px);
     flex-direction: column-reverse; align-items: flex-start;
   }
+  .hud-bottom::before, .hud-bottom::after { display: none; }
   .shell:has(.minimap) .hud-bottom { max-width: calc(100vw - 24px - 142px - 8px); }
   .hud-bottom > .island:not(:first-child) { max-width: 100%; }
   .filter-dock { max-height: 26vh; }
@@ -42,6 +43,49 @@
      cộng khe 10. Khai trên .shell chứ không trên :root: biến đo được ghi lên
      .shell, khai ở :root thì var() tính ở :root và luôn rơi về giá trị dự phòng. */
   .shell { --rail-bottom-clear: calc(62px + var(--hud-bottom-h, 48px) + 10px); }
+  /* Dòng trạng thái công cụ: đáy màn hẹp đã có hai tầng (xem trên) và minimap,
+     nên nó lên trên, dưới đảo trên-trái (cùng mốc 96px với .layer-banner) và
+     bên phải thanh công cụ + khu 4 (66 + 62px, cộng khe 8). Có băng báo của lớp
+     Chơi thì đứng dưới băng đó. */
+  .mode-hint {
+    top: 96px; bottom: auto; left: 136px; right: 12px; transform: none;
+    max-width: none; border-radius: 12px; justify-content: space-between;
+  }
+  .shell:has(.layer-banner) .mode-hint { top: 150px; }
+  /* Khung mẹo: cùng lý do, lên trên và đứng bên phải thanh công cụ (58 + khe 8). */
+  .coach-tip { top: 96px; bottom: auto; left: 66px; right: 12px; transform: none; width: auto; }
+  .shell:has(.layer-banner) .coach-tip { top: 150px; }
+  /* Khối chào của board trống: canh giữa phần bảng còn trống giữa đảo trên-trái
+     (~58px + khe) và tầng 2 của thanh đáy, không phải giữa màn hình — bảng lọc
+     đang mở thì giữa màn hình nằm dưới nó. Bỏ dòng chỉ tới thanh công cụ cho vừa
+     chiều cao của điện thoại. */
+  .empty-hint { top: calc(70px + (100% - 70px - var(--rail-bottom-clear, 120px)) / 2); }
+  .empty-hint .eh-alt { display: none; }
+}
+/* Điện thoại xoay ngang: giữa đảo trên và thanh đáy chỉ còn ~240px, đủ cho tiêu
+   đề và nút, không đủ cho bảng cử chỉ. */
+@media (max-height: 500px) {
+  .empty-hint .eh-alt, .empty-hint .eh-gestures { display: none; }
+  /* Canh giữa phần còn trống trên thanh đáy (đáy 12px, cao --hud-bottom-h), cùng
+     lý do với màn hẹp ở trên. */
+  .empty-hint { top: calc(60px + (100% - 60px - 12px - var(--hud-bottom-h, 42px)) / 2); }
+}
+/* Bảng trợ giúp: màn hẹp xếp một cột. */
+@media (max-width: 700px) {
+  .hs-cols { grid-template-columns: minmax(0, 1fr); }
+  .help-sheet { padding: 14px 16px 16px; }
+}
+/* Thanh của thẻ đang chọn rộng ~360px, màn 375px chỉ còn 359px sau hai mép:
+   thiếu đúng một pixel là nút ⋯ rơi xuống hàng thứ hai. Bỏ hai vạch chia. */
+@media (max-width: 420px) {
+  .sel-bar .float-sep { display: none; }
+}
+/* Màn cảm ứng không có phím Esc; nút thoát thì phải đủ lớn cho ngón tay. */
+@media (pointer: coarse) {
+  .mode-hint kbd { display: none; }
+  .mode-hint button { padding: 7px 14px; }
+  .coach-tip .ct-ok { padding: 7px 16px; }
+  .coach-tip .ct-off { padding: 7px 0; }
 }
 
 /* Màn cảm ứng: không có hover nên nút × của minimap (chỉ hiện khi rê chuột)

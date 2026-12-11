@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 // Thứ tự chạy. Tên phải khớp khoá trong `scenarios` của src/__smoke__/entry.jsx;
 // riêng "source-checks" chạy ngay trong file này (đọc file CSS/JSX nguồn).
-const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs", "viewer", "layers"];
+const SCENARIOS = ["source-checks", "board", "concurrent-nudge", "game-design-panels", "pointer-input", "tree-panel", "workspace", "card-images", "dialogs", "viewer", "layers", "onboarding"];
 const SCENARIO = process.env.SMOKE_SCENARIO;
 
 if (!SCENARIO) {
@@ -83,6 +83,8 @@ if (SCENARIO === "workspace") {
 if (SCENARIO === "layers") board.nodes[0].layers = ["work", "play"];
 // Kịch bản `viewer`: cùng board, người mở chỉ có quyền xem.
 if (SCENARIO === "viewer") board.role = "viewer";
+// Kịch bản `onboarding`: board TRỐNG, như lúc người mới vừa tạo xong.
+if (SCENARIO === "onboarding") Object.assign(board, { nodes: [], edges: [], groups: [], nextNodeId: 1, nextEdgeId: 1, nextGroupId: 1 });
 
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
   url: "http://localhost/",
@@ -351,7 +353,8 @@ if (SCENARIO === "source-checks") {
     ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận"],
     ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"],
     // Điện thoại (đo bằng Chromium 375×740 / 360×640 / 740×360 lúc sửa).
-    ["điện thoại", /\.hud-bottom \{ left: 12px; bottom: 62px; transform: none;/, "thanh đáy căn giữa có trần 100vw - 420px, âm dưới ~430px: đảo lọc bị ép còn vài px, đè lên minimap/nút zoom"],
+    ["điện thoại", /\.hud-bottom \{ left: 12px; right: auto; bottom: 62px;/, "khung thanh đáy ở màn rộng đi từ 100px tới cách mép phải 262px, tức chỉ còn vài px ở điện thoại: đảo lọc bị ép lại, đè lên minimap/nút zoom"],
+    ["điện thoại", /\.hud-bottom::before, \.hud-bottom::after \{ display: none; \}/, "hai miếng đệm canh giữa của thanh đáy còn nằm trong cột ở điện thoại, đẩy đảo lọc lệch khỏi mép trái"],
     ["điện thoại", /\.shell \{ --rail-bottom-clear: calc\(62px \+ var\(--hud-bottom-h, 48px\) \+ 10px\); \}/, "bảng lọc mở ở thanh đáy che các nút cuối của thanh công cụ trái (mode Vẽ)"],
     ["điện thoại", /\.float-bar \{[^}]*max-width: calc\(100vw - 16px\); flex-wrap: wrap;/, "thanh sửa nhanh rộng ~445px tràn khỏi màn 375px, bị đẩy ra ngoài mép trái"],
     ["màn thấp", /\.menubar-dropdown \{ max-height: calc\(100vh - 66px\); overflow-y: auto;/, "menu Giao diện cao ~516px bị màn 360px (điện thoại xoay ngang) cắt mất nửa dưới"]

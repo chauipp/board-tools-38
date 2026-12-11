@@ -47,7 +47,7 @@ export default function ColorMenu({ x, y, color, count = 1, kind = "card", onPic
   // chữ vỡ dòng, nút cao thấp so le, khung phình quá cỡ của chính nó.
   const items = [
     onEdit && { label: t`Sửa`, run: onEdit },
-    onGroup && { label: t`Gom nhóm`, run: onGroup },
+    onGroup && { label: t`Gom vào khung`, run: onGroup },
     onTidy && { label: t`Xếp gọn`, run: onTidy },
     onFocus && { label: t`Chỉ xem thẻ liên quan`, run: onFocus },
     onToggleLock && { label: locked ? t`Mở khoá` : t`Khoá`, run: onToggleLock },

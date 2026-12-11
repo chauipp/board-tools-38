@@ -11,7 +11,7 @@ export default function HistoryIsland({ future, past, redo, saveError, undo }) {
           cả hai đều là thao tác lên TRẠNG THÁI khung nhìn/bảng chứ không tạo ra
           nội dung, nên chúng thuộc về đáy màn hình, không phải mặt tiền.
           Chỗ này trước đây trống hoàn toàn. */}
-      <div className="island bl">
+      <div className="island bl" data-tip-side="top">
         <div className="island-row">
           <button type="button" className="island-btn" data-mutating onClick={undo} disabled={past.length === 0} title={t`Hoàn tác (Ctrl+Z)`}><IconUndo /></button>
           <button type="button" className="island-btn" data-mutating onClick={redo} disabled={future.length === 0} title={t`Làm lại (Ctrl+Shift+Z)`}><IconRedo /></button>

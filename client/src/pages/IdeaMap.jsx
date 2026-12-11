@@ -39,6 +39,7 @@ import { useTreeLayout } from "../lib/useTreeLayout.js";
 import { usePresentation } from "../lib/usePresentation.js";
 import { useBoardKeyboard } from "../lib/useBoardKeyboard.js";
 import { usePageTitle } from "../lib/usePageTitle.js";
+import { useCoachTips } from "../lib/useCoachTips.js";
 import { bindAll } from "../lib/bind-all.js";
 import { eraseCursorFor } from "../lib/erase-cursor.js";
 import { BoardContext } from "../lib/board-context.js";
@@ -66,6 +67,9 @@ import TreeDock from "../components/board/TreeDock.jsx";
 import OutlinePanel from "../components/board/OutlinePanel.jsx";
 import MiniMapIsland from "../components/board/MiniMapIsland.jsx";
 import BoardHints from "../components/board/BoardHints.jsx";
+import ModeHint from "../components/board/ModeHint.jsx";
+import HelpSheet from "../components/board/HelpSheet.jsx";
+import CoachTip from "../components/board/CoachTip.jsx";
 import ViewportOverlays from "../components/board/ViewportOverlays.jsx";
 import "../styles/board/index.css";
 
@@ -86,7 +90,7 @@ export default function IdeaMap() {
     window.localStorage.setItem("boardtools.edgeMotion", edgeMotion ? "on" : "off");
   }, [edgeMotion]);
   const {
-    editingId, setEditingId, ioOpen, setIoOpen, ioMode, setIoMode, ioText, setIoText, captureOpen, setCaptureOpen, captureText, setCaptureText, isPanning, setIsPanning, dropTargetId, setDropTargetId, mode, setMode, tool, setTool, placeTool, setPlaceTool, penPrefs, setPenPrefs, laserPrefs, setLaserPrefs, wheelMode, setWheelMode, cardLevelPref, setCardLevelPref, snapGuides, setSnapGuides, colorMenu, setColorMenu, hoveredEdgeId, setHoveredEdgeId, commentsFor, setCommentsFor, flashId, setFlashId, spotlightPeerId, setSpotlightPeerId, snapshots, setSnapshots, snapshotsLoading, setSnapshotsLoading, inviteOpen, setInviteOpen, initialCardParam, viewportSize, setViewportSize
+    editingId, setEditingId, ioOpen, setIoOpen, ioMode, setIoMode, ioText, setIoText, captureOpen, setCaptureOpen, captureText, setCaptureText, isPanning, setIsPanning, dropTargetId, setDropTargetId, mode, setMode, tool, setTool, placeTool, setPlaceTool, penPrefs, setPenPrefs, laserPrefs, setLaserPrefs, wheelMode, setWheelMode, cardLevelPref, setCardLevelPref, railLabels, setRailLabels, helpOpen, setHelpOpen, snapGuides, setSnapGuides, colorMenu, setColorMenu, hoveredEdgeId, setHoveredEdgeId, commentsFor, setCommentsFor, flashId, setFlashId, spotlightPeerId, setSpotlightPeerId, snapshots, setSnapshots, snapshotsLoading, setSnapshotsLoading, inviteOpen, setInviteOpen, initialCardParam, viewportSize, setViewportSize
   } = ui;
   const { theme, setTheme } = useTheme();
   const { skin, toggle: toggleSkin } = useSkin();
@@ -152,7 +156,7 @@ export default function IdeaMap() {
   // Dây nối: chế độ nối, kéo từ connector/đầu dây, menu dây — lib/useEdgeInteractions.js.
   const edgeUI = useEdgeInteractions({ store, board, setSelectedEdgeIds, setDropTargetId, viewRef, viewportRef });
   const {
-    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
+    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, toggleLinkMode, startLinkFrom, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge
   } = edgeUI;
   const branchButtonEnabled = editingId == null && edgeDrag == null && linkDraft == null;
   useEffect(() => {
@@ -183,7 +187,7 @@ export default function IdeaMap() {
     store, board, user, view, setView, viewRef, viewportRef, cardDragClickGuardRef, cardLevelPref, editingId, setEditingId, frameCardSize, layoutOwners, linkMode, pendingSource, setPendingSource, toggleEdge, recordHistory, saveNow, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, setBoard, setColorMenu, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setSnapGuides, spacePanRef
   });
   const {
-    placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, trackCardEdit, flushCardEdit, beginCardEdit, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment
+    placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, trackCardEdit, flushCardEdit, beginCardEdit, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, applyNodeStatus, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment
   } = nodeUI;
   // Ảnh và PDF trên thẻ: dán, thả, tải lên, co giãn — lib/useNodeMedia.js.
   const media = useNodeMedia({
@@ -271,7 +275,7 @@ export default function IdeaMap() {
     store.commit({ ...current, nodes: current.nodes.map((n) => (n.id === id ? { ...n, sketch } : n)) }, { from: current });
   };
   const itemHandlers = useBoardItemHandlers({
-    applyImageToNode, applyNodeColor, applyNodeLevel, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, toggleFavorite, trackCardEdit
+    applyImageToNode, applyNodeColor, applyNodeLevel, applyNodeStatus, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, startLinkFrom, toggleFavorite, trackCardEdit
   });
   const {
     cardHandlers, groupHandlers
@@ -340,7 +344,7 @@ export default function IdeaMap() {
 
   // Phím tắt toàn cục và nhích bằng phím mũi tên — lib/useBoardKeyboard.js.
   const keyboard = useBoardKeyboard({
-    store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
+    store, board, boardRef, role, mode, setTool, setPlaceTool, undo, redo, saveDebounced, flushNudgeBurst, nudgeTimerRef, setBoard, inkLive, editingId, selectedIds, selectedEdgeIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, linkMode, setLinkMode, setPendingSource, toggleLinkMode, colorMenu, setColorMenu, badgeUI, setBadgeUI, edgeMenu, setEdgeMenu, commentsFor, setCommentsFor, focusId, setFocusId, helpOpen, setHelpOpen, setSearchOpen, searchInputRef, setCardLevelPref, presentIndex, stepPresentation, exitPresentation, createLinkedNode, createSiblingNode, duplicateSelection, publishGeom, finishGeom
   });
   // Hàm/ref mà các hook theo miền cần nhưng chỉ có sau khi gọi chúng (lib/bind-all.js).
   bindAll([filters, badges, edgeUI, groupUI, nodeUI, media, presentation, textUI, selection, drawUI, keyboard], {
@@ -349,6 +353,13 @@ export default function IdeaMap() {
     movingPayload, viewportRef, viewRef, boardRef, edgeRoutesRef, hiddenNodeIds, hiddenEdgeIds, handleViewportMouseDown, handleTextMouseDown, startTextDrag,
     layerModeRef: store.layerModeRef,
     armPlace, deleteSelection, zoomToSelection
+  });
+
+  // Mẹo theo ngữ cảnh cho người mới — lib/useCoachTips.js. Mẹo đợi khi đang cầm
+  // một công cụ, đang nối, đang sửa thẻ, đang mở bảng trợ giúp hay đang trình chiếu.
+  const coach = useCoachTips({
+    board, canEdit: role !== "viewer", statusPanelOpen: !!panels.status, editingId,
+    busy: mode !== "select" || linkMode || editingId != null || helpOpen || presentIndex != null
   });
 
   if (loadError) {
@@ -378,14 +389,21 @@ export default function IdeaMap() {
 
   const anyPanelOn = PANEL_KEYS.some((k) => panels[k]) || (isGameDesign && panels.type);
 
+  // Nút "Thêm thẻ đầu tiên" của board trống (BoardHints.jsx): đặt thẻ ngay giữa
+  // khung nhìn, cùng đường với cú bấm lên bảng ở mode Thêm — thẻ mở sẵn ô gõ tên.
+  const addFirstCard = () => {
+    const r = viewportRef.current?.getBoundingClientRect();
+    if (r) placeNodeAt(r.left + r.width / 2, r.top + r.height / 2);
+  };
+
   return (
     <BoardContext.Provider value={{ store, selection, camera, edgeMotion, setEdgeMotion, layers }}>
     <div className={"shell" + (presentIndex != null ? " presenting" : "") + (role === "viewer" ? " readonly" : "")} style={{ visibility: workspace.ready ? "visible" : "hidden" }} onContextMenu={handlePageContextMenu} onPointerDownCapture={handleSecondaryPointerDownCapture}>
       {treeSwap && <div className="tree-swap-hint" role="status" style={{ left: Math.max(8, Math.min(treeSwap.x + 16, viewportSize.w - 240)), top: Math.max(8, Math.min(treeSwap.y + 18, viewportSize.h - 64)) }}>
-        {treeSwap.target ? <Trans>Thả để đổi chỗ hai nhánh</Trans> : <Trans>Kéo lên card cùng cấp để đổi chỗ · Esc hủy</Trans>}
+        {treeSwap.target ? <Trans>Thả để đổi chỗ hai nhánh</Trans> : <Trans>Kéo lên thẻ cùng cấp để đổi chỗ · Esc hủy</Trans>}
       </div>}
       {role === "viewer" && (
-        <div className="readonly-banner"><Trans>Chỉ xem — bạn không có quyền chỉnh sửa board này.</Trans></div>
+        <div className="readonly-banner"><Trans>Chỉ xem — bạn không có quyền chỉnh sửa bảng này.</Trans></div>
       )}
       {/* Khai báo màu tự tạo trong cây React: sửa hex là mọi card/dây/badge dùng
           var(--pal-N) repaint ngay, không cần đi ghi lại từng chỗ tham chiếu. */}
@@ -409,14 +427,18 @@ export default function IdeaMap() {
         onDrop={handleViewportImageDrop}
         onPointerMove={handlePresenceMouseMove}
       >
-        <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
+        <ViewportOverlays {...{ armPlace, cardLevelPref, commitText, enterMode, eraseCursor, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown, handleLaserMouseDown, handleLaserMouseMove, handleLaserMouseUp, handlePlaceCaptureMouseDown, ink, inkLive, laserPrefs, linkMode, measureTextWidth, mode, penPrefs, placeTool, railLabels, setCaptureOpen, setCardLevelPref, setLaserPrefs, setPenPrefs, setRailLabels, setTextEdit, setTool, textEdit, toggleLinkMode, tool }} />
         <BoardCanvas cardKeys={cardKeysRef.current} {...{ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, currentUser, dropTargetId, crossingPreviewId: crossingMenu?.preview ?? null, edgeBridges, edgeDrag, edgeRoutes, setCrossingMenu, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }} />
 
-        <BoardHints {...{ board, focusSet, layers, setFocusId }} />
+        <BoardHints {...{ board, canEdit: role !== "viewer", focusSet, layers, onAddFirstCard: addFirstCard, quiet: mode !== "select" || linkMode, setFocusId, wheelMode }} />
+
+        <ModeHint {...{ enterMode, linkMode, mode, pendingSource, placeTool, toggleLinkMode, tool }} />
+
+        <CoachTip tip={coach.tip} step={coach.step} total={coach.total} dismiss={coach.dismiss} turnOff={coach.turnOff} />
 
         <MiniMapIsland {...{ goToPoint, miniOpen, miniShapes, setMiniOpen, view, viewportSize }} />
 
-        <ZoomControl {...{ fitToView, miniOpen, setMiniOpen, view, zoomButton }} />
+        <ZoomControl {...{ fitToView, miniOpen, setHelpOpen, setMiniOpen, view, zoomButton }} />
 
         <OutlinePanel {...{ board, exportMarkdown, exportPng, frameCardSize, jumpToCard, jumpToGroup, outlineOpen, setOutlineOpen }} />
 
@@ -432,6 +454,7 @@ export default function IdeaMap() {
 
       <BoardPopovers {...{ addComment, bridgeEdges, crossingMenu, restyleBridge, setCrossingMenu, unbridgeEdges, applyColorToSelection, applyGroupColor, applyNodeColor, applyNodeDashed, applyNodeLevel, applyNodeShape, applyToSelection, arrangeAsTree, badgeUI, beginCardEdit, chipDrag, colorDrag, colorMenu, commentsFor, createBadge, createPaletteColor, deleteBadge, deleteComment, deleteEdge, deleteGroup, deleteNode, deletePaletteColor, deleteSelection, dropIdsFor, dropTargetId, duplicateNodes, duplicateSelection, edgeMenu, groupSelectedCards, openTreePanel, paletteUI, setBadgeUI, setColorMenu, setCommentsFor, setEdgeMenu, setFocusId, setPaletteUI, tidySelection, toggleGroupLock, toggleNodeLock, updateBadge, updateEdge, updatePaletteColor }} />
       <CaptureOverlay {...{ captureOpen, captureText, confirmCapture, setCaptureOpen, setCaptureText }} />
+      {helpOpen && <HelpSheet canEdit={role !== "viewer"} onClose={() => setHelpOpen(false)} onReplayTips={() => { setHelpOpen(false); coach.replay(); }} tipsOff={coach.off} wheelMode={wheelMode} />}
 
       {inviteOpen && role === "owner" && (
         <InviteModal boardId={boardId} onClose={() => setInviteOpen(false)} />

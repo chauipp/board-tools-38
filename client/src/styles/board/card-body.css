@@ -47,9 +47,74 @@
 .edit-form .save-btn { background: var(--accent); color: var(--accent-ink); border: none; }
 .edit-form .cancel-btn { background: transparent; color: var(--ink-dim); border: 1px solid var(--line); }
 
+/* Khối chào của board trống (BoardHints.jsx). Không nhận chuột: kéo ngang qua
+   nó vẫn là quét chọn hay lia bảng; chỉ nút "Thêm thẻ đầu tiên" là bấm được.
+   Bề ngang chừa thanh công cụ trái (12 + 46px) ở cả hai bên trên màn hẹp. */
 .empty-hint {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  color: var(--ink-dim); font-size: 13px; text-align: center; pointer-events: none; width: 280px;
+  width: min(360px, calc(100vw - 132px));
+  display: grid; gap: 10px; justify-items: center;
+  color: var(--ink-dim); font-size: 13px; line-height: 1.45; text-align: center; pointer-events: none;
+}
+.empty-hint p { margin: 0; }
+.empty-hint .eh-title { font-size: 17px; font-weight: 600; color: var(--ink); }
+.empty-hint .eh-add { pointer-events: auto; margin: 4px 0; padding: 10px 18px; font-size: 12.5px; }
+.empty-hint .eh-alt { font-size: 11.5px; }
+.eh-gestures {
+  width: 100%; margin: 6px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
+  display: grid; gap: 6px; font-size: 12px; text-align: left;
+}
+.eh-gestures > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+.eh-gestures dt { font-weight: 600; color: var(--ink); }
+.eh-gestures dd { margin: 0; }
+
+/* Dòng trạng thái của công cụ đang bật (ModeHint.jsx): đứng ngay trên thanh
+   đáy, cao thấp theo --hud-bottom-h mà BoardHudBottom.jsx đo (gồm cả bảng lọc
+   đang mở). Dưới thanh đáy và các đảo (z-index 50), trên các lớp bắt chuột của
+   mode Vẽ / Thêm / Laser (z-index 8). */
+.mode-hint {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + var(--hud-bottom-h, 42px) + 10px);
+  z-index: 45; display: flex; align-items: center; gap: 10px;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 5px 6px 5px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+  font-size: 12px; color: var(--ink);
+}
+/* Khung mẹo theo ngữ cảnh (CoachTip.jsx): cùng chỗ với dòng trạng thái công cụ
+   ở trên — hai thứ không hiện cùng lúc. Vạch accent bên trái để mắt nhận ra đây
+   là lời nhắc chứ không phải một đảo điều khiển. */
+.coach-tip {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + var(--hud-bottom-h, 42px) + 10px);
+  z-index: 45; width: min(440px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 10px 12px 10px 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  box-shadow: var(--shadow); color: var(--ink);
+  /* .shell chặn bôi đen; lời mẹo thì chép được. */
+  user-select: text; -webkit-user-select: text;
+}
+.coach-tip .ct-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+}
+.coach-tip p { margin: 3px 0 8px; font-size: 12.5px; line-height: 1.45; }
+.coach-tip .ct-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.coach-tip button { font: inherit; font-size: 12px; cursor: pointer; }
+.coach-tip .ct-off { padding: 3px 0; border: 0; background: none; color: var(--ink-dim); text-decoration: underline; }
+.coach-tip .ct-off:hover { color: var(--ink); }
+.coach-tip .ct-ok {
+  padding: 4px 14px; border-radius: 999px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-ink); font-weight: 600;
+}
+.mode-hint button {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer;
+}
+.mode-hint button:hover { border-color: var(--accent); }
+.mode-hint kbd {
+  font: inherit; font-size: 10px; color: var(--ink-dim);
+  padding: 0 4px; border: 1px solid var(--line); border-radius: 4px;
 }
 
 .focus-banner {
@@ -98,7 +163,21 @@
   width: max-content; max-width: 340px; padding: 6px; white-space: normal;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow);
 }
-.qe-bar[data-above="1"] .qe-pop { top: auto; bottom: calc(100% + 10px); }
+.qe-bar[data-above="1"] .qe-pop, .sel-bar[data-above="1"] .qe-pop { top: auto; bottom: calc(100% + 10px); }
+/* Thanh của thẻ đang chọn (CardSelectBar.jsx). Thấp hơn thanh sửa nhanh và các
+   popover một bậc: menu chuột phải mở từ nút ⋯ phải nằm trên nó. */
+.sel-bar { z-index: 84; }
+.sel-bar .qe-btn svg { flex-shrink: 0; }
+/* Màn cảm ứng: nút 28px và chip 25px là quá nhỏ cho ngón tay (đo ở bài 5 việc
+   trên điện thoại). Chỉ nới thanh thao tác của thẻ đang chọn; thanh sửa nhanh
+   dùng chung .qe-btn thì giữ nguyên. */
+@media (pointer: coarse) {
+  .sel-bar .qe-btn { height: 36px; min-width: 36px; }
+  .sel-bar .qe-opt { padding: 9px 12px; }
+  .sel-bar .qe-sw { width: 30px; height: 30px; }
+}
+/* Trình chiếu: không sửa gì, thanh ở lớp body nên .shell.presenting không tự ẩn nó. */
+body:has(.shell.presenting) .sel-bar { display: none; }
 .qe-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
 .qe-chips.nowrap { flex-wrap: nowrap; }
 .qe-opt { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-dim); font-size: 11.5px; cursor: pointer; white-space: nowrap; }

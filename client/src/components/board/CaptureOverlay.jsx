@@ -16,13 +16,13 @@ export default function CaptureOverlay({ captureOpen, captureText, confirmCaptur
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={t`Nhập nhanh nhiều ý tưởng`}
+            aria-label={t`Nhập nhanh nhiều thẻ`}
             className="capture-modal"
             onKeyDown={(e) => {
               if (e.key === "Escape") { e.stopPropagation(); setCaptureOpen(false); }
             }}
           >
-            <div className="cm-note"><Trans>Mỗi dòng một ý tưởng — xác nhận để tạo hàng loạt thẻ.</Trans></div>
+            <div className="cm-note"><Trans>Mỗi dòng thành một thẻ — xác nhận để tạo hàng loạt thẻ.</Trans></div>
             <textarea
               autoFocus
               value={captureText}

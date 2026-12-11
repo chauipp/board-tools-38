@@ -57,16 +57,43 @@ function IconLaser() {
   );
 }
 
+// Mũi tên của nút thu gọn / mở rộng thanh: chỉ sang trái khi đang hiện tên (bấm
+// là thu lại), sang phải khi chỉ còn icon.
+function IconChevron({ left }) {
+  return <svg viewBox="0 0 12 12" width="10" height="10"><path d={left ? "M7.5 2.5 L4 6 L7.5 9.5" : "M4.5 2.5 L8 6 L4.5 9.5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+// `labels`: hiện tên công cụ và phím tắt cạnh icon (lib/rail-prefs.js, mặc định
+// bật). Tên dài hơn — việc nút làm và phím tắt — vẫn nằm ở `title`, do tooltip
+// chung (TipLayer.jsx) hiện ra. Màn hẹp thì CSS ẩn tên đi dù `labels` đang bật:
+// thanh rộng 164px là gần nửa bề ngang của điện thoại.
 export default function ToolRail({
-  mode, tool, placeTool, canEdit, linkMode,
+  mode, tool, placeTool, canEdit, linkMode, labels, onToggleLabels,
   onMode, onTool, onPlace, onToggleLink, onCapture
 }) {
   const { t } = useLingui();
+  const lab = (text, key) => labels && (
+    <>
+      <span className="tool-label">{text}</span>
+      {key && <kbd className="tool-key">{key}</kbd>}
+    </>
+  );
   return (
     // Bấm vào thanh không được lọt xuống canvas thành một cú quét chọn. Handler
     // đặt ở đây chứ không ở từng khung: sự kiện từ nút vẫn nổi bọt qua bao ngoài
     // dù bao ngoài trong suốt và không nhận chuột (xem .tool-rail trong CSS).
-    <div className="tool-rail" onPointerDown={(e) => e.stopPropagation()}>
+    <div className={"tool-rail" + (labels ? " labeled" : "")} data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
+      {/* Nút nhỏ ở góc thanh, không phải một nút công cụ: nó không thêm chiều cao
+          cho thanh (mode Vẽ đã có 12 nút, màn laptop thấp không còn chỗ). */}
+      {onToggleLabels && (
+        <button
+          type="button"
+          className="rail-toggle"
+          aria-pressed={!!labels}
+          title={labels ? t`Thu gọn thanh công cụ, chỉ hiện icon` : t`Hiện tên công cụ`}
+          onClick={onToggleLabels}
+        ><IconChevron left={!!labels} /></button>
+      )}
       {/* Ba khung rời, không phải một dải dài có kẻ ngăn: chọn mode, tool vẽ, và
           các nút thêm là ba việc khác nhau, nhìn ra ngay đâu là đâu. */}
       {/* Khu 1 — mode */}
@@ -74,16 +101,18 @@ export default function ToolRail({
         <button
           type="button"
           className={"tool-btn" + (mode === "select" ? " on" : "")}
-          title={t`Chuột — chọn và di chuyển (V)`}
+          title={t`Chọn và di chuyển (V)`}
           onClick={() => onMode("select")}
-        ><IconCursor /></button>
+        ><IconCursor />{lab(t`Chọn`, "V")}</button>
         <button
           type="button"
           className={"tool-btn" + (mode === "draw" ? " on" : "")}
-          title={t`Sửa — vẽ lên bảng (P)`}
+          // Tên là "Vẽ", không phải "Sửa": "Sửa" đã là tên nút ✎ trên thẻ (sửa
+          // nội dung thẻ), hai việc khác nhau không được chung một chữ.
+          title={t`Vẽ — bút, tẩy, hình khối, chữ (P)`}
           disabled={!canEdit}
           onClick={() => onMode("draw")}
-        ><IconEdit /></button>
+        ><IconEdit />{lab(t`Vẽ`, "P")}</button>
         {/* KHÔNG có `disabled={!canEdit}`, khác hai nút vẽ ở khu 2 và mọi nút ở
             khu 3: laser không ghi một chữ nào vào board, nó chỉ là cái que chỉ.
             Người được mời vào chỉ để xem vẫn phải chỉ trỏ được khi họp. */}
@@ -92,10 +121,10 @@ export default function ToolRail({
           className={"tool-btn" + (mode === "laser" ? " on" : "")}
           title={t`Laser — chỉ trỏ khi thuyết trình (K)`}
           onClick={() => onMode(mode === "laser" ? "select" : "laser")}
-        ><IconLaser /></button>
+        ><IconLaser />{lab(t`Laser`, "K")}</button>
       </div>
 
-      {/* Khu 2 — tool của mode Sửa. Mode Chuột thì ẩn hẳn, không phải làm mờ:
+      {/* Khu 2 — tool của mode Vẽ. Mode Chuột thì ẩn hẳn, không phải làm mờ:
           mọi thao tác trên bảng khi đó giữ nguyên như trước khi có thanh này. */}
       {mode === "draw" && (
         <div className="tool-group">
@@ -105,32 +134,32 @@ export default function ToolRail({
             title={t`Bút (P)`}
             disabled={!canEdit}
             onClick={() => onTool("pen")}
-          ><IconPen /></button>
+          ><IconPen />{lab(t`Bút`, "P")}</button>
           <button
             type="button"
             className={"tool-btn" + (tool === "eraser" ? " on" : "")}
             title={t`Cục gôm (E)`}
             disabled={!canEdit}
             onClick={() => onTool("eraser")}
-          ><IconEraser /></button>
+          ><IconEraser />{lab(t`Cục gôm`, "E")}</button>
           <button
             type="button"
             className={"tool-btn" + (tool === "shape" ? " on" : "")}
             title={t`Hình khối (S)`}
             disabled={!canEdit}
             onClick={() => onTool("shape")}
-          ><IconShape /></button>
+          ><IconShape />{lab(t`Hình khối`, "S")}</button>
           <button
             type="button"
             className={"tool-btn" + (tool === "text" ? " on" : "")}
-            title={t`Text (T)`}
+            title={t`Chữ (T)`}
             disabled={!canEdit}
             onClick={() => onTool("text")}
-          ><IconText /></button>
+          ><IconText />{lab(t`Chữ`, "T")}</button>
         </div>
       )}
 
-      {/* Khu 3 — thêm. Luôn hiện, kể cả ở mode Sửa.
+      {/* Khu 3 — thêm. Luôn hiện, kể cả ở mode Vẽ.
           Hai nút đầu KHÔNG tạo gì ngay lúc bấm: chúng lên nòng một việc rồi
           chờ người dùng chỉ chỗ trên bảng (bấm để đặt thẻ, tô để vẽ khung). Nên
           chúng có trạng thái sáng như nút tool ở khu 2 — khác ở chỗ làm xong
@@ -139,32 +168,32 @@ export default function ToolRail({
         <button
           type="button"
           className={"tool-btn" + (placeTool === "node" ? " on" : "")}
-          title={t`Thêm ý tưởng — bấm lên bảng để chọn chỗ (N)`}
+          title={t`Thêm thẻ — bấm lên bảng để chọn chỗ (N)`}
           disabled={!canEdit}
           onClick={() => onPlace("node")}
-        ><IconCard /></button>
+        ><IconCard />{lab(t`Thêm thẻ`, "N")}</button>
         <button
           type="button"
           className={"tool-btn" + (placeTool === "sketch" ? " on" : "")}
           title={t`Thêm bản vẽ — bấm lên bảng để đặt một thẻ có tờ vẽ`}
           disabled={!canEdit}
           onClick={() => onPlace("sketch")}
-        ><IconSketchCard /></button>
+        ><IconSketchCard />{lab(t`Thêm bản vẽ`)}</button>
         <button
           type="button"
           className={"tool-btn" + (placeTool === "group" ? " on" : "")}
           title={t`Thêm khung — tô một vùng trên bảng`}
           disabled={!canEdit}
           onClick={() => onPlace("group")}
-        ><IconFrame /></button>
+        ><IconFrame />{lab(t`Thêm khung`)}</button>
         <button
           type="button"
           className={"tool-btn" + (linkMode ? " on" : "")}
-          title={t`Nối ý tưởng (L)`}
+          title={t`Nối thẻ (L)`}
           disabled={!canEdit}
           onClick={onToggleLink}
-        ><IconLink /></button>
-        <button type="button" className="tool-btn" title={t`Nhập nhanh`} disabled={!canEdit} onClick={onCapture}><IconCapture /></button>
+        ><IconLink />{lab(t`Nối thẻ`, "L")}</button>
+        <button type="button" className="tool-btn" title={t`Nhập nhanh — gõ nhiều dòng, mỗi dòng thành một thẻ`} disabled={!canEdit} onClick={onCapture}><IconCapture />{lab(t`Nhập nhanh`)}</button>
       </div>
     </div>
   );

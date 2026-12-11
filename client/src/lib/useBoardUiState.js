@@ -3,6 +3,7 @@ import { loadPenPrefs, savePenPrefs } from "./pen.js";
 import { loadCardLevel, saveCardLevel } from "./card-levels.js";
 import { loadLaserPrefs, saveLaserPrefs } from "./laser.js";
 import { loadWheelMode, saveWheelMode } from "./pointer-input.js";
+import { loadRailLabels, saveRailLabels } from "./rail-prefs.js";
 
 // State giao diện thuần của bảng: mode và tool đang cầm, tuỳ chọn
 // bút/laser/cuộn/bậc thẻ (lưu localStorage), các menu và popover đang mở,
@@ -21,8 +22,8 @@ export function useBoardUiState() {
   // lên nòng một việc ở khu 3, đang chờ người dùng chỉ chỗ trên bảng) | "laser"
   // (bút laser — vệt sáng chạy theo con trỏ rồi tan, không ghi gì vào board).
   //
-  // Laser là MODE chứ không phải một tool nữa của mode Sửa, dù bề ngoài nó
-  // giống vẽ: tool của mode Sửa đều ghi vào board nên đều bị khoá với người chỉ
+  // Laser là MODE chứ không phải một tool nữa của mode Vẽ, dù bề ngoài nó
+  // giống vẽ: tool của mode Vẽ đều ghi vào board nên đều bị khoá với người chỉ
   // xem và đều đi kèm bảng tuỳ chọn ở khu 4, còn laser thì không cái nào cả.
   // KHÔNG nhớ qua lần mở sau: mở board ra mà con trỏ đang là cây bút là điều
   // gây bất ngờ vô cớ. Riêng màu bút, độ dày và bậc thẻ thì nhớ.
@@ -41,6 +42,10 @@ export function useBoardUiState() {
   // không phải chuyện bảng đang mở.
   const [wheelMode, setWheelMode] = useState(() => loadWheelMode(window.localStorage));
   const [cardLevelPref, setCardLevelPref] = useState(() => loadCardLevel(window.localStorage));
+  // Thanh công cụ trái có hiện tên công cụ hay không (lib/rail-prefs.js).
+  const [railLabels, setRailLabels] = useState(() => loadRailLabels(window.localStorage));
+  // Bảng trợ giúp và phím tắt (components/board/HelpSheet.jsx) đang mở.
+  const [helpOpen, setHelpOpen] = useState(false);
   const [snapGuides, setSnapGuides] = useState([]);
   const [colorMenu, setColorMenu] = useState(null); // { kind: "card"|"group", id, x, y }
   const [hoveredEdgeId, setHoveredEdgeId] = useState(null);
@@ -61,8 +66,9 @@ export function useBoardUiState() {
   useEffect(() => { saveLaserPrefs(window.localStorage, laserPrefs); }, [laserPrefs]);
   useEffect(() => { saveWheelMode(window.localStorage, wheelMode); }, [wheelMode]);
   useEffect(() => { saveCardLevel(window.localStorage, cardLevelPref); }, [cardLevelPref]);
+  useEffect(() => { saveRailLabels(window.localStorage, railLabels); }, [railLabels]);
 
   return {
-    editingId, setEditingId, ioOpen, setIoOpen, ioMode, setIoMode, ioText, setIoText, captureOpen, setCaptureOpen, captureText, setCaptureText, isPanning, setIsPanning, dropTargetId, setDropTargetId, mode, setMode, tool, setTool, placeTool, setPlaceTool, penPrefs, setPenPrefs, laserPrefs, setLaserPrefs, wheelMode, setWheelMode, cardLevelPref, setCardLevelPref, snapGuides, setSnapGuides, colorMenu, setColorMenu, hoveredEdgeId, setHoveredEdgeId, commentsFor, setCommentsFor, flashId, setFlashId, spotlightPeerId, setSpotlightPeerId, snapshots, setSnapshots, snapshotsLoading, setSnapshotsLoading, inviteOpen, setInviteOpen, initialCardParam, viewportSize, setViewportSize
+    editingId, setEditingId, ioOpen, setIoOpen, ioMode, setIoMode, ioText, setIoText, captureOpen, setCaptureOpen, captureText, setCaptureText, isPanning, setIsPanning, dropTargetId, setDropTargetId, mode, setMode, tool, setTool, placeTool, setPlaceTool, penPrefs, setPenPrefs, laserPrefs, setLaserPrefs, wheelMode, setWheelMode, cardLevelPref, setCardLevelPref, railLabels, setRailLabels, helpOpen, setHelpOpen, snapGuides, setSnapGuides, colorMenu, setColorMenu, hoveredEdgeId, setHoveredEdgeId, commentsFor, setCommentsFor, flashId, setFlashId, spotlightPeerId, setSpotlightPeerId, snapshots, setSnapshots, snapshotsLoading, setSnapshotsLoading, inviteOpen, setInviteOpen, initialCardParam, viewportSize, setViewportSize
   };
 }

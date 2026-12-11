@@ -65,10 +65,13 @@ export async function listBoards() {
   return request("/api/boards", { errors: { default: "BOARDS_LOAD_FAILED" } });
 }
 
-export async function createBoard(name, kind = "idea", template = "") {
+// `template`: id bảng mẫu của loại board đó (shared/board-kinds.js), "" là bảng
+// trống. `locale`: ngôn ngữ của chữ có sẵn trong board mới (tên trạng thái mặc
+// định, chữ trên bảng mẫu).
+export async function createBoard(name, kind = "idea", template = "", locale = "vi") {
   return request("/api/boards", {
     method: "POST",
-    body: { name, kind, template },
+    body: { name, kind, template, locale },
     // Lấy mã lỗi thật của server thay vì gộp hết vào một mã: hai trường hợp
     // board_limit_reached và too_many_boards cần câu chữ khác nhau, và khác hẳn
     // với "server chết".

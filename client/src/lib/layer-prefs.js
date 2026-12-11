@@ -1,6 +1,6 @@
 // @ts-check
 // Tuỳ chọn CÁ NHÂN của hai lớp Làm / Chơi: đang xem lớp nào, và lớp còn lại mờ
-// đến đâu. Lưu localStorage (như công tắc "Chấm chạy trên dây"), không ghi vào
+// đến đâu. Lưu localStorage (như công tắc "Chấm chạy trên dây nối"), không ghi vào
 // board: hai người cùng mở một board có thể mỗi người xem một lớp.
 
 import { DEFAULT_LAYER, isBoardLayer } from "../../../shared/board-layers.js";

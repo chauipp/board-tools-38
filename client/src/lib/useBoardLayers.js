@@ -50,6 +50,13 @@ export function useBoardLayers({ store, board, role, onModeChange }) {
     [signature]
   );
 
+  // Có thẻ hay dây nào đang bị làm mờ ở chế độ này không. Thanh độ mờ ở thanh
+  // trên chỉ có việc để làm khi câu trả lời là có (BoardTopBar).
+  const hasDimmed = useMemo(
+    () => !!(nodes?.some((node) => !inLayer(node, mode)) || edges?.some((edge) => !inLayer(edge, mode))),
+    [nodes, edges, mode]
+  );
+
   const canEdit = role !== "viewer";
   // Đọc board MỚI NHẤT (boardRef), như mọi handler khác: `board` đóng gói có
   // thể đã cũ khi bản của người khác về giữa hai lượt render.
@@ -70,7 +77,7 @@ export function useBoardLayers({ store, board, role, onModeChange }) {
   const setEdgeBack = (id, back) => change((b) => setEdgePlayBack(b, id, back));
 
   return {
-    mode, setMode, dim, setDim, isPlay: mode === LAYER_PLAY,
+    mode, setMode, dim, setDim, isPlay: mode === LAYER_PLAY, hasDimmed,
     playFlow, startId,
     pick, setPick,
     addNode, addEdge, removeNode, removeEdge, setStart, setEdgeBack,
