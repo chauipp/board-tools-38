@@ -2552,10 +2552,6 @@ msgstr "Màu nét"
 msgid "Màu thẻ"
 msgstr "Màu thẻ"
 
-#: src/components/game-design/sections/CardActionSections.jsx:31
-msgid "Mechanic"
-msgstr "Mechanic"
-
 #: src/components/game-design/labels.js:18
 msgid "Mechanic / System"
 msgstr "Mechanic / System"
@@ -3205,11 +3201,6 @@ msgstr "Quan hệ"
 #: src/components/game-design/sections/PlaytestSection.jsx:13
 msgid "Quan sát"
 msgstr "Quan sát"
-
-#: src/components/game-design/labels.js:21
-#: src/components/game-design/sections/CardActionSections.jsx:33
-msgid "Quest / Level"
-msgstr "Quest / Level"
 
 #: src/components/game-design/labels.js:72
 msgid "Quest/level và các card được liên kết từ balance sheet."
@@ -4291,3 +4282,69 @@ msgstr "Yêu cầu"
 #: src/components/IdeaCard.jsx:220
 msgid "Yêu thích"
 msgstr "Yêu thích"
+
+msgid "Gameplay Level"
+msgstr ""
+
+msgid "Một đoạn chơi có điểm bắt đầu và kết thúc"
+msgstr ""
+
+msgid "Mission"
+msgstr ""
+
+msgid "Nhiệm vụ trong một Gameplay Level"
+msgstr ""
+
+msgid "Area"
+msgstr ""
+
+msgid "Một vùng chơi trong Chương"
+msgstr ""
+
+msgid "Room / Space"
+msgstr ""
+
+msgid "Một phòng hoặc không gian trong Area"
+msgstr ""
+
+msgid "Luật chơi hoặc hành động dùng chung"
+msgstr ""
+
+msgid "Item / Tool"
+msgstr ""
+
+msgid "Vật phẩm hoặc công cụ trong game"
+msgstr ""
+
+msgid "Điều kiện hoàn thành"
+msgstr ""
+
+msgid "Thời lượng dự kiến"
+msgstr ""
+
+msgid "Phần thưởng hoặc mở khoá"
+msgstr ""
+
+msgid "Công năng"
+msgstr ""
+
+msgid "Diện tích"
+msgstr ""
+
+msgid "Cửa / khoá"
+msgstr ""
+
+msgid "Kích hoạt"
+msgstr ""
+
+msgid "Luật"
+msgstr ""
+
+msgid "Kết quả"
+msgstr ""
+
+msgid "Công dụng"
+msgstr ""
+
+msgid "Cách dùng"
+msgstr ""

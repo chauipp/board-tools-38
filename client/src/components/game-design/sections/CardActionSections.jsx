@@ -28,9 +28,13 @@ export function RelatedCardSection({ relatedType, relatedRelation, setRelatedTyp
       <label>
         <Trans>Loại card</Trans>
         <select value={relatedType} onChange={(event) => setRelatedType(event.target.value)}>
-          <option value="mechanic">{t`Mechanic`}</option>
+          <option value="mechanic">{t`Mechanic / System`}</option>
           <option value="ui-ux">{t`UI / UX`}</option>
-          <option value="quest-level">{t`Quest / Level`}</option>
+          <option value="quest-level">{t`Gameplay Level`}</option>
+          <option value="mission">{t`Mission`}</option>
+          <option value="area">{t`Area`}</option>
+          <option value="room">{t`Room / Space`}</option>
+          <option value="item">{t`Item / Tool`}</option>
           <option value="playtest">{t`Playtest`}</option>
         </select>
       </label>

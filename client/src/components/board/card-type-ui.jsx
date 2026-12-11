@@ -11,6 +11,12 @@ import { defaultDoneStatusIds, parseStatusIds } from "../../lib/game-progress.js
 // biệt giữa các loại nằm ở file này và styles/board/card-types.css.
 
 export const CARD_TYPE_UI = {
+  "quest-level": { label: msg`Gameplay Level`, hint: msg`Một đoạn chơi có điểm bắt đầu và kết thúc`, color: "#628BEC" },
+  "mission": { label: msg`Mission`, hint: msg`Nhiệm vụ trong một Gameplay Level`, color: "#DE8336" },
+  "area": { label: msg`Area`, hint: msg`Một vùng chơi trong Chương`, color: "#2DA69E" },
+  "room": { label: msg`Room / Space`, hint: msg`Một phòng hoặc không gian trong Area`, color: "#49A368" },
+  "mechanic": { label: msg`Mechanic / System`, hint: msg`Luật chơi hoặc hành động dùng chung`, color: "#AD78C8" },
+  "item": { label: msg`Item / Tool`, hint: msg`Vật phẩm hoặc công cụ trong game`, color: "#A79049" },
   game: { label: msg`Game`, hint: msg`Tựa game — nơi cả bảng hướng tới`, color: "#E3A455" },
   chapter: { label: msg`Chương`, hint: msg`Một phần lớn của cốt truyện`, color: "#9B8AF0" },
   map: { label: msg`Map`, hint: msg`Một khu vực chơi được`, color: "#3FB98A" },
@@ -21,6 +27,20 @@ export const CARD_TYPE_UI = {
 };
 
 const CARD_TYPE_FIELD_LABELS = {
+  levelGoal: msg`Mục tiêu`,
+  levelCompletion: msg`Điều kiện hoàn thành`,
+  levelDuration: msg`Thời lượng dự kiến`,
+  missionGoal: msg`Mục tiêu`,
+  missionReward: msg`Phần thưởng hoặc mở khoá`,
+  areaFunction: msg`Công năng`,
+  areaSize: msg`Diện tích`,
+  roomRole: msg`Vai trò`,
+  roomAccess: msg`Cửa / khoá`,
+  mechanicTrigger: msg`Kích hoạt`,
+  mechanicRule: msg`Luật`,
+  mechanicOutcome: msg`Kết quả`,
+  itemUse: msg`Công dụng`,
+  itemUsage: msg`Cách dùng`,
   tagline: msg`Slogan`,
   genre: msg`Thể loại`,
   platform: msg`Nền tảng`,
@@ -42,6 +62,12 @@ const CARD_TYPE_FIELD_LABELS = {
 };
 
 const ICON_PATHS = {
+  "quest-level": <><circle cx="4" cy="10" r="2" /><path d="M6 10h8m0-3h4v6h-4Z" /></>,
+  "mission": <path d="M5 17V4h11l-3 3 3 3H5" />,
+  "area": <path d="M4 6l6-3 6 3v8l-6 3-6-3Zm0 0 6 4 6-4m-6 4v7" />,
+  "room": <><path d="M5 17V3.5h10V17M3.5 17h13" /><circle cx="12" cy="10" r=".6" /></>,
+  "mechanic": <path d="M3 8a7 7 0 0 1 12-3l2 2m0-4v4h-4m4 5a7 7 0 0 1-12 3l-2-2m0 4v-4h4" />,
+  "item": <><rect x="3" y="3" width="14" height="14" rx="2" /><path d="m10 6 4 4-4 4-4-4Z" /></>,
   game: <><path d="M6.5 6.5h7a4 4 0 0 1 3.9 4.9l-.7 3.1a1.9 1.9 0 0 1-3.3.8L12 13.5H8l-1.4 1.8a1.9 1.9 0 0 1-3.3-.8l-.7-3.1A4 4 0 0 1 6.5 6.5Z" /><path d="M7 9.2v2.6M5.7 10.5h2.6" /><circle cx="13.2" cy="9.8" r=".8" fill="currentColor" stroke="none" /><circle cx="14.6" cy="11.4" r=".8" fill="currentColor" stroke="none" /></>,
   chapter: <><path d="M10 6C8 4.5 5.5 4.3 3.5 4.8V15c2-.5 4.5-.3 6.5 1 2-1.3 4.5-1.5 6.5-1V4.8C14.5 4.3 12 4.5 10 6Z" /><path d="M10 6v10" /></>,
   map: <><path d="M3.5 5.5 7.5 4l5 2 4-1.5v10l-4 1.5-5-2-4 1.5Z" /><path d="M7.5 4v10M12.5 6v10" /></>,
@@ -185,6 +211,9 @@ export function CardTypeHead({ node, fancy, custom, coverSrc, onPickImage }) {
   const { i18n, t } = useLingui();
   if (!fancy) return <div className="ct-head"><TypeChip type={node.type} custom={custom} /></div>;
   if (node.type === "game") return <GameCover src={coverSrc} onPick={onPickImage} title={node.title} genre={field(node, "genre")} />;
+  if (EXTENDED_CARD_TYPES.has(node.type)) {
+    return <div className="ct-head ct-kicker ct-extended-head"><CardTypeIcon type={node.type} size={16} />{i18n._(CARD_TYPE_UI[node.type].label)}</div>;
+  }
   const label = i18n._(CARD_TYPE_UI[node.type].label);
   switch (node.type) {
     case "chapter": {
@@ -229,9 +258,25 @@ function gameProgressOf(node, auto) {
   return { pct: Math.round((auto.done / auto.total) * 100), auto: true, done: auto.done, total: auto.total };
 }
 
+const EXTENDED_CARD_TYPES = new Set(["quest-level", "mission", "area", "room", "mechanic", "item"]);
+
 export function CardTypeFacts({ node, fancy, autoProgress }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const f = (key) => field(node, key);
+  if (EXTENDED_CARD_TYPES.has(node.type)) {
+    const fields = cardTypeById(node.type).fields.filter(({ key }) => filled(f(key)));
+    if (!fields.length) return null;
+    return (
+      <dl className="ct-facts ct-extended-facts">
+        {fields.map(({ key }) => (
+          <div key={key}>
+            <dt>{i18n._(CARD_TYPE_FIELD_LABELS[key])}</dt>
+            <dd>{f(key)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
   if (!fancy) {
     const progress = node.type === "game" ? gameProgressOf(node, autoProgress) : null;
     const facts = {

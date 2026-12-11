@@ -10,7 +10,8 @@
 // chung một khoá cho hai nghĩa.
 //
 // `node.type` của thẻ cũ có thể là id của bộ GAME_DESIGN_TYPES trước đây
-// (mechanic, quest-level…). Những id không có ở đây được coi là "chưa có loại":
+// ID mechanic và quest-level được dùng lại cho thẻ cũ. Các ID chưa đăng ký
+// được coi là "chưa có loại":
 // thẻ vẫn giữ nguyên giá trị, chỉ không được vẽ theo kiểu loại thẻ.
 
 /** @typedef {{ key: string, kind: "text" | "number", max?: number, min?: number }} CardTypeField */
@@ -32,6 +33,32 @@ export const CARD_TYPES = Object.freeze([
   { id: "chapter", group: "structure", fields: [{ key: "chapterNo", kind: "text", max: 12 }, { key: "unlock", kind: "text", max: 120 }] },
   { id: "map", group: "structure", fields: [{ key: "mapSize", kind: "text", max: 40 }, { key: "mapArea", kind: "text", max: 60 }] },
   { id: "puzzle", group: "structure", fields: [{ key: "difficulty", kind: "number", min: 1, max: 5 }] },
+  { id: "quest-level", group: "structure", fields: [
+    { key: "levelGoal", kind: "text", max: 120 },
+    { key: "levelCompletion", kind: "text", max: 120 },
+    { key: "levelDuration", kind: "text", max: 40 }
+  ] },
+  { id: "mission", group: "structure", fields: [
+    { key: "missionGoal", kind: "text", max: 120 },
+    { key: "missionReward", kind: "text", max: 120 }
+  ] },
+  { id: "area", group: "structure", fields: [
+    { key: "areaFunction", kind: "text", max: 120 },
+    { key: "areaSize", kind: "text", max: 40 }
+  ] },
+  { id: "room", group: "structure", fields: [
+    { key: "roomRole", kind: "text", max: 120 },
+    { key: "roomAccess", kind: "text", max: 120 }
+  ] },
+  { id: "mechanic", group: "structure", fields: [
+    { key: "mechanicTrigger", kind: "text", max: 120 },
+    { key: "mechanicRule", kind: "text", max: 120 },
+    { key: "mechanicOutcome", kind: "text", max: 120 }
+  ] },
+  { id: "item", group: "structure", fields: [
+    { key: "itemUse", kind: "text", max: 120 },
+    { key: "itemUsage", kind: "text", max: 120 }
+  ] },
   { id: "character", group: "cast", fields: [
     { key: "role", kind: "text", max: 40 },
     { key: "rarity", kind: "number", min: 1, max: 5 },

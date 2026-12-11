@@ -2552,10 +2552,6 @@ msgstr "Stroke color"
 msgid "Màu thẻ"
 msgstr "Card color"
 
-#: src/components/game-design/sections/CardActionSections.jsx:31
-msgid "Mechanic"
-msgstr "Mechanic"
-
 #: src/components/game-design/labels.js:18
 msgid "Mechanic / System"
 msgstr "Mechanic / System"
@@ -3205,11 +3201,6 @@ msgstr "Relation"
 #: src/components/game-design/sections/PlaytestSection.jsx:13
 msgid "Quan sát"
 msgstr "Observations"
-
-#: src/components/game-design/labels.js:21
-#: src/components/game-design/sections/CardActionSections.jsx:33
-msgid "Quest / Level"
-msgstr "Quest / Level"
 
 #: src/components/game-design/labels.js:72
 msgid "Quest/level và các card được liên kết từ balance sheet."
@@ -4291,3 +4282,69 @@ msgstr "Request"
 #: src/components/IdeaCard.jsx:220
 msgid "Yêu thích"
 msgstr "Favorites"
+
+msgid "Gameplay Level"
+msgstr "Gameplay Level"
+
+msgid "Một đoạn chơi có điểm bắt đầu và kết thúc"
+msgstr "A gameplay segment with a start and finish"
+
+msgid "Mission"
+msgstr "Mission"
+
+msgid "Nhiệm vụ trong một Gameplay Level"
+msgstr "An objective within a Gameplay Level"
+
+msgid "Area"
+msgstr "Area"
+
+msgid "Một vùng chơi trong Chương"
+msgstr "A playable area within a chapter"
+
+msgid "Room / Space"
+msgstr "Room / Space"
+
+msgid "Một phòng hoặc không gian trong Area"
+msgstr "A room or space within an Area"
+
+msgid "Luật chơi hoặc hành động dùng chung"
+msgstr "A shared game rule or action"
+
+msgid "Item / Tool"
+msgstr "Item / Tool"
+
+msgid "Vật phẩm hoặc công cụ trong game"
+msgstr "An in-game item or tool"
+
+msgid "Điều kiện hoàn thành"
+msgstr "Completion criteria"
+
+msgid "Thời lượng dự kiến"
+msgstr "Estimated duration"
+
+msgid "Phần thưởng hoặc mở khoá"
+msgstr "Reward or unlock"
+
+msgid "Công năng"
+msgstr "Function"
+
+msgid "Diện tích"
+msgstr "Area size"
+
+msgid "Cửa / khoá"
+msgstr "Doors / locks"
+
+msgid "Kích hoạt"
+msgstr "Trigger"
+
+msgid "Luật"
+msgstr "Rule"
+
+msgid "Kết quả"
+msgstr "Outcome"
+
+msgid "Công dụng"
+msgstr "Purpose"
+
+msgid "Cách dùng"
+msgstr "How to use"

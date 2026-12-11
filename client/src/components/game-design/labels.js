@@ -18,7 +18,11 @@ export const TYPE_LABELS = {
   mechanic: msg`Mechanic / System`,
   character: msg`Character / Unit`,
   "skill-item": msg`Skill / Item`,
-  "quest-level": msg`Quest / Level`,
+  "quest-level": msg`Gameplay Level`,
+  mission: msg`Mission`,
+  area: msg`Area`,
+  room: msg`Room / Space`,
+  item: msg`Item / Tool`,
   "ui-ux": msg`UI / UX`,
   playtest: msg`Playtest`
 };

@@ -5,7 +5,11 @@ export const GAME_DESIGN_TYPES = [
   { id: "mechanic", label: "Mechanic / System", fields: ["goal", "inputs", "rules", "outputs", "edgeCases", "dependencies", "owner", "priority", "acceptanceCriteria"] },
   { id: "character", label: "Character / Unit", fields: ["goal", "rules", "outputs", "dependencies", "owner", "acceptanceCriteria"] },
   { id: "skill-item", label: "Skill / Item", fields: ["goal", "inputs", "rules", "outputs", "edgeCases", "dependencies", "priority", "acceptanceCriteria"] },
-  { id: "quest-level", label: "Quest / Level", fields: ["goal", "inputs", "rules", "outputs", "edgeCases", "dependencies", "owner", "priority", "acceptanceCriteria"] },
+  { id: "quest-level", label: "Gameplay Level", fields: ["goal", "inputs", "rules", "outputs", "edgeCases", "dependencies", "owner", "priority", "acceptanceCriteria"] },
+  { id: "mission", label: "Mission", fields: ["goal", "outputs", "dependencies", "acceptanceCriteria"] },
+  { id: "area", label: "Area", fields: ["goal", "dependencies"] },
+  { id: "room", label: "Room / Space", fields: ["goal", "rules", "dependencies"] },
+  { id: "item", label: "Item / Tool", fields: ["inputs", "rules", "outputs"] },
   { id: "ui-ux", label: "UI / UX", fields: ["goal", "inputs", "outputs", "edgeCases", "dependencies", "owner", "acceptanceCriteria"] },
   { id: "playtest", label: "Playtest", fields: ["goal", "inputs", "outputs", "edgeCases", "owner", "priority", "acceptanceCriteria"] }
 ];

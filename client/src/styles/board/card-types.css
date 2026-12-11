@@ -331,3 +331,27 @@
 .canvas.ct-lod .ct-fancy .ct-cover-genre,
 .canvas.ct-lod .ct-fancy .ct-game-row { visibility: hidden; }
 .canvas.ct-lod .ct-game .ct-cover::after { content: none; }
+.idea-card.ct-fancy .ct-extended-head {
+  border-bottom: 2px solid var(--ct-color);
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ct-extended-facts {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 0;
+}
+
+.ct-extended-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.ct-extended-facts dt { font-weight: 600; }
+.ct-extended-facts dd { margin: 0; }
