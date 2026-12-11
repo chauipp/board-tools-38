@@ -183,6 +183,7 @@ export function useBadgesAndPalette({
     if (e.button !== 0) return;
     const startX = e.clientX, startY = e.clientY;
     let dragging = false;
+    let lastPointer = null;
     const THRESHOLD = 5;
 
     // Badge phải kiểm TRƯỚC thẻ: .status-pill nằm bên trong .idea-card, nếu xét
@@ -214,23 +215,46 @@ export function useBadgesAndPalette({
       return null;
     }
 
-    const onMove = (ev) => {
-      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > THRESHOLD) dragging = true;
-      if (!dragging) return;
-      setColorDrag({ token, x: ev.clientX, y: ev.clientY });
-      const target = colorTargetAt(ev.clientX, ev.clientY);
+    function preview({ clientX, clientY }, altKey) {
+      const target = colorTargetAt(clientX, clientY);
+      const motionEdgeId = altKey && target?.kind === "edge" ? target.id : null;
+      setColorDrag({ token, x: clientX, y: clientY, motionEdgeId });
+      if (altKey) { setDropTargetId(null); return; }
       // "selection" cũng phải sáng lên: thả vào chỗ trống mà không có phản hồi
       // nào thì người dùng không tin là nó sẽ ăn, và sẽ đi nhắm vào từng cái một
       // — đúng cái việc mà đích này sinh ra để khỏi phải làm.
       if (target && target.kind === "selection") setDropTargetId(SELECTION_DROP);
       else setDropTargetId(target && target.kind === "node" ? { id: target.id, kind: "node" } : null);
-    };
-    function onUp(ev) {
+    }
+    const onMove = (ev) => {
+      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > THRESHOLD) dragging = true;
       if (!dragging) return;
-      const target = colorTargetAt(ev.clientX, ev.clientY);
+      lastPointer = ev;
+      preview(ev, ev.altKey);
+    };
+    function onAlt(ev) {
+      if (ev.key !== "Alt" || !lastPointer) return;
+      ev.preventDefault();
+      preview(lastPointer, ev.altKey);
+    }
+    function cleanup() {
+      window.removeEventListener("keydown", onAlt);
+      window.removeEventListener("keyup", onAlt);
       setColorDrag(null);
       setDropTargetId(null);
+    }
+    function onUp(ev) {
+      cleanup();
+      if (!dragging) return;
+      const target = colorTargetAt(ev.clientX, ev.clientY);
       if (!target) return;
+      if (ev.altKey) {
+        const current = boardRef.current;
+        if (!current || target.kind !== "edge") return;
+        const next = applyColorTo(current, { kind: "edge-motion", id: target.id }, token);
+        if (next !== current) store.commit(next, { from: current });
+        return;
+      }
       // Thả vào chỗ trống trong vùng chọn: đi đúng hàm mà menu chuột phải đang
       // dùng cho "tô cả vùng chọn", nên hai lối vào không bao giờ cho hai kết
       // quả khác nhau.
@@ -244,8 +268,9 @@ export function useBadgesAndPalette({
         store.commit(applyColorTo(current, target, token), { from: current });
       }
     }
-    function onCancel() { setColorDrag(null); setDropTargetId(null); }
-    startDrag(e, { onMove, onEnd: onUp, onCancel, release: "cancel" });
+    window.addEventListener("keydown", onAlt);
+    window.addEventListener("keyup", onAlt);
+    startDrag(e, { onMove, onEnd: onUp, onCancel: cleanup, release: "flush", blur: "cancel", cancelOnEscape: true });
   }
 
   return {

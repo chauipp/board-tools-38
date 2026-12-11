@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { edgesMatch, screenToCanvas } from "./board-geometry.js";
 import { startDrag } from "./drag-session.js";
 import { clearBridge, setBridge, setBridgeStyle } from "./edge-crossings.js";
-import { LAYER_PLAY, addEdgeToLayer, inLayer, layersOf, removeEdgeFromLayer } from "./board-layers.js";
+import { LAYER_PLAY, inLayer, layersOf, removeEdgeFromLayer } from "./board-layers.js";
 
 // Dây nối giữa thẻ/khung: chế độ nối (linkMode/pendingSource), kéo dây mới từ
 // connector của thẻ hoặc khung, kéo đầu dây có sẵn sang chỗ khác, menu dây và
@@ -145,20 +145,14 @@ export function useEdgeInteractions({
   const latest = () => store.boardRef.current ?? board;
 
   // Nối hai thứ ở LỚP ĐANG XEM: đã có dây thuộc lớp này giữa chúng thì gỡ dây
-  // khỏi lớp (dây chỉ thuộc lớp này thì xoá); có dây đúng chiều nhưng chỉ thuộc
-  // lớp kia thì thêm nó vào lớp này (không vẽ thêm một dây trùng); không thì
-  // tạo dây mới — commit gắn lớp cho nó (lib/board-layers.js: stampNewItems).
+  // khỏi lớp (dây chỉ thuộc lớp này thì xoá); nếu chưa có thì tạo dây mới.
   function toggleEdge(a, aKind, b, bKind) {
     const current = latest();
     const layer = layerMode();
     if (!linkable({ id: a, kind: aKind }) || !linkable({ id: b, kind: bKind })) return;
-    const between = current.edges.filter((e) => edgesMatch(e, a, aKind, b, bKind));
-    const existing = between.find((e) => inLayer(e, layer));
-    const sameWay = between.find((e) => e.from === a && (e.fromKind || "node") === aKind && e.to === b && (e.toKind || "node") === bKind);
+    const existing = current.edges.find((e) => inLayer(e, layer) && edgesMatch(e, a, aKind, b, bKind));
     if (existing) {
       store.commit(removeEdgeFromLayer(current, existing.id, layer), { from: current });
-    } else if (sameWay) {
-      store.commit(addEdgeToLayer(current, sameWay.id, layer), { from: current });
     } else {
       const edge = { id: current.nextEdgeId, from: a, fromKind: aKind, to: b, toKind: bKind, ...(current.kind === "game-design" ? { relation: "depends-on" } : {}) };
       store.commit({ ...current, edges: [...current.edges, edge], nextEdgeId: current.nextEdgeId + 1 }, { from: current });

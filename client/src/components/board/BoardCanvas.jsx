@@ -35,7 +35,7 @@ function closestOf(target, selector) {
 }
 
 function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShapeHandles, canvasRef, cardHandlers, cardKeys, crossingPreviewId, currentUser, dropTargetId, edgeBridges, edgeDrag, edgeRoutes, editShape, editingGroupTitleId, editingId, flashId, focusSet, frameCardSize, groupById, groupHandlers, handleEdgeEndpointMouseDown, handleSelectionResizeMouseDown, handleShapeHandleMouseDown, hoveredEdgeId, ink, inkDrawings, inkLive, isNodeDropTarget, laser, layoutOwners, linkDraft, linkMode, liveGroups, liveNodes, mode, cardTypeSkin, sketchEditId, nodeById, observeCard, onEdgeClick, onEdgeContextMenu, onEdgeEnter, onEdgeLeave, passesFilter, pendingSource, placeDraft, setCrossingMenu, setHoveredEdgeId, skin, snapGuides, socket, spotlightPeerId, statusDefById, tagDefById, textEdit, textOverlay, treeSwapState }) {
-  const { store, selection, camera, edgeMotion, layers } = useBoard();
+  const { store, selection, camera, edgeMotion, edgeMotionPrefs, colorDrag, layers } = useBoard();
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
@@ -69,9 +69,10 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   useEffect(() => { if (cardTypeSkin === "fancy") void loadSketchFonts(); }, [cardTypeSkin]);
   const { t } = useLingui();
   const { hiddenNodeIds, hiddenEdgeIds, collapsedIds, canCollapseIds, hiddenCountById, toggleCollapse } = branchCollapse;
+  const layerMode = layers.mode;
   const visibleEdges = useMemo(
-    () => hiddenEdgeIds.size ? board.edges.filter((edge) => !hiddenEdgeIds.has(String(edge.id))) : board.edges,
-    [board.edges, hiddenEdgeIds]
+    () => hiddenEdgeIds.size ? boardEdges.filter((edge) => !hiddenEdgeIds.has(String(edge.id))) : boardEdges,
+    [boardEdges, hiddenEdgeIds]
   );
   const visibleNodes = useMemo(
     () => hiddenNodeIds.size ? liveNodes.filter((node) => !hiddenNodeIds.has(String(node.id))) : liveNodes,
@@ -80,90 +81,58 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   const canShowBranchButtons = branchButtonEnabled && mode === "select" && !linkMode;
   // Giao điểm của dây đang rê chuột (chỉ tính cho một dây nên rẻ), và các dây
   // đang có cầu với nó để tô khác chấm.
-  const hoveredCrossings = useMemo(
-    () => (role !== "viewer" && hoveredEdgeId != null && !edgeDrag ? crossingsOf(hoveredEdgeId, edgeRoutes) : EMPTY_CROSSINGS),
-    [role, hoveredEdgeId, edgeDrag, edgeRoutes]
-  );
+  const activeEdgeIds = useMemo(() => {
+    const ids = new Set();
+    for (const edge of visibleEdges) if (inLayer(edge, layerMode)) ids.add(edge.id);
+    return ids;
+  }, [visibleEdges, layerMode]);
+  const hoveredCrossings = useMemo(() => {
+    if (role === "viewer" || edgeDrag || !activeEdgeIds.has(hoveredEdgeId)) return EMPTY_CROSSINGS;
+    return crossingsOf(hoveredEdgeId, edgeRoutes, activeEdgeIds);
+  }, [role, hoveredEdgeId, edgeDrag, edgeRoutes, activeEdgeIds]);
   const bridgedWith = useMemo(
     () => (hoveredCrossings.length ? bridgePartnersOf(board.edges, hoveredEdgeId) : EMPTY_SET),
     [board.edges, hoveredEdgeId, hoveredCrossings]
   );
 
-  // ── Lớp Làm / Chơi (lib/useBoardLayers.js) ───────────────────────────────
-  // Thẻ và dây KHÔNG thuộc lớp đang xem thì mờ (class trên .canvas + biến
-  // --layer-dim, styles/board/layers.css) và chỉ còn MỘT việc làm được với
-  // chúng trên bảng: thêm vào lớp đang xem. Không kéo, không sửa, không xoá,
-  // không mở menu — muốn sửa thì chuyển sang lớp của nó. Chặn ở pha capture của
-  // .canvas, trước mọi handler của thẻ và dây, nên không phải sửa từng handler.
-  // - Chuột: rê vào thì thẻ/dây nổi lên kèm gợi ý, bấm là thêm.
-  // - Cảm ứng/bút (không có hover): chạm lần đầu để nhắm (nổi lên như khi rê
-  //   chuột), chạm lần nữa để thêm; chạm chỗ khác thì thôi.
-  // Người chỉ xem thấy lớp mờ nhưng không nhắm và không thêm được gì.
-  const layerMode = layers.mode;
+  // Thẻ mờ có thể thêm vào lớp đang xem. Cảm ứng nhắm thẻ ở lần chạm đầu.
   const canLayerEdit = role !== "viewer";
-  const edgeById = useMemo(() => new Map(boardEdges.map((edge) => [edge.id, edge])), [boardEdges]);
-  const [layerHoverId, setLayerHoverId] = useState(null); // thẻ mờ đang nằm dưới chuột
+  const [layerHoverId, setLayerHoverId] = useState(null);
   const pointerTypeRef = useRef("mouse");
   const offLayerCardId = (target) => {
     const el = closestOf(target, ".idea-card");
     return el && !el.classList.contains("in-" + layerMode) ? Number(el.getAttribute("data-id")) : null;
   };
-  const offLayerEdge = (target) => {
-    const el = closestOf(target, "[data-edge-id]");
-    const edge = el ? edgeById.get(Number(el.getAttribute("data-edge-id"))) : null;
-    return edge && !inLayer(edge, layerMode) ? edge : null;
-  };
-  // Thứ đang được nhắm: { kind, id } hoặc null. Ưu tiên thứ đã chạm (pick),
-  // rồi thẻ dưới chuột, rồi dây dưới chuột.
-  const layerTarget = (() => {
-    if (!canLayerEdit) return null;
-    const pick = layers.pick;
-    if (pick?.kind === "node") { const n = nodeById.get(pick.id); if (n && !inLayer(n, layerMode)) return pick; }
-    if (pick?.kind === "edge" && layers.canAddEdge(edgeById.get(pick.id))) return pick;
-    const hoverNode = layerHoverId != null ? nodeById.get(layerHoverId) : null;
-    if (hoverNode && !inLayer(hoverNode, layerMode)) return { kind: "node", id: layerHoverId };
-    if (hoveredEdgeId != null && layers.canAddEdge(edgeById.get(hoveredEdgeId))) return { kind: "edge", id: hoveredEdgeId };
-    return null;
-  })();
-  const layerHotEdge = layerTarget?.kind === "edge" ? edgeById.get(layerTarget.id) : null;
-  // Thêm dây là thêm cả hai thẻ đầu mút, nên cả hai cùng nổi lên với dây.
-  const isLayerHotNode = (id) => (layerTarget?.kind === "node"
-    ? layerTarget.id === id
-    : !!layerHotEdge && (layerHotEdge.from === id || layerHotEdge.to === id));
-  // Chỗ đặt gợi ý: góc trên phải của thẻ, hoặc giữa dây.
-  const layerHintAt = (() => {
-    if (!layerTarget) return null;
-    if (layerTarget.kind === "edge") return edgeRoutes.get(layerTarget.id)?.label ?? null;
-    const n = nodeById.get(layerTarget.id);
-    return n ? { x: n.x + (frameCardSize(n.id)?.w ?? n.w ?? 210), y: n.y } : null;
-  })();
+  const layerTarget = nodeById.get(layers.pick ?? layerHoverId);
+  const layerHotNode = canLayerEdit && layerTarget && !inLayer(layerTarget, layerMode) ? layerTarget : null;
+  const layerHintAt = layerHotNode ? {
+    x: layerHotNode.x + (frameCardSize(layerHotNode.id)?.w ?? layerHotNode.w ?? 210),
+    y: layerHotNode.y
+  } : null;
   const layerName = layerMode === LAYER_PLAY ? t`Chơi` : t`Làm`;
-  const layerHintText = layerTarget?.kind === "edge"
-    ? (layers.pick ? t`Chạm lần nữa để thêm dây nối và hai thẻ vào lớp ${layerName}` : t`Bấm để thêm dây nối và hai thẻ vào lớp ${layerName}`)
-    : (layers.pick ? t`Chạm lần nữa để thêm vào lớp ${layerName}` : t`Bấm để thêm vào lớp ${layerName}`);
+  const layerHintText = layers.pick != null ? t`Chạm lần nữa để thêm vào lớp ${layerName}` : t`Bấm để thêm vào lớp ${layerName}`;
 
   function handleLayerPointerDownCapture(e) {
     pointerTypeRef.current = e.pointerType || "mouse";
-    const onOffLayer = offLayerCardId(e.target) != null || !!offLayerEdge(e.target);
-    // Chạm ra chỗ khác: thôi nhắm.
-    if (!onOffLayer) { if (layers.pick) layers.setPick(null); return; }
-    // Chuột phải / giữa vẫn lia bảng như thường; chỉ chặn cú bấm chính.
+    if (offLayerCardId(e.target) == null) {
+      if (layers.pick != null) layers.setPick(null);
+      return;
+    }
     if (e.button === 0) e.stopPropagation();
   }
   function handleLayerClickCapture(e) {
     const cardId = offLayerCardId(e.target);
-    const edge = cardId == null ? offLayerEdge(e.target) : null;
-    if (cardId == null && !edge) return;
+    if (cardId == null) return;
     e.stopPropagation();
-    if (!canLayerEdit || (edge && !layers.canAddEdge(edge))) return;
-    const target = cardId != null ? { kind: "node", id: cardId } : { kind: "edge", id: edge.id };
-    const armed = layers.pick && layers.pick.kind === target.kind && layers.pick.id === target.id;
-    if (pointerTypeRef.current !== "mouse" && !armed) { layers.setPick(target); return; }
-    if (target.kind === "node") layers.addNode(target.id); else layers.addEdge(target.id);
+    if (!canLayerEdit) return;
+    if (pointerTypeRef.current !== "mouse" && layers.pick !== cardId) {
+      layers.setPick(cardId);
+      return;
+    }
+    layers.addNode(cardId);
   }
-  // Nhấp đúp (sửa nhanh) và chuột phải (menu) trên thứ đang mờ: không làm gì.
   function handleLayerBlockCapture(e) {
-    if (offLayerCardId(e.target) == null && !offLayerEdge(e.target)) return;
+    if (offLayerCardId(e.target) == null) return;
     e.stopPropagation();
     if (e.type === "contextmenu") e.preventDefault();
   }
@@ -260,6 +229,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
           <FrameBox
             key={group.id}
             group={group}
+            offLayer={!layers.inMode(group)}
             treeSwapState={treeSwapState(edgeKey("group", group.id))}
             editingTitle={editingGroupTitleId === group.id}
             dropTarget={!!dropTargetId && dropTargetId.kind === "group" && dropTargetId.id === group.id}
@@ -269,10 +239,12 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
         ))}
 
         <EdgeLayer
+          zoom={view.scale}
           edgeMotion={edgeMotion}
+          edgeMotionPrefs={edgeMotionPrefs}
+          motionColorPreview={colorDrag?.motionEdgeId == null ? null : colorDrag}
           layerMode={layerMode}
           playFlow={layers.playFlow}
-          layerHotEdgeId={layerHotEdge ? layerHotEdge.id : null}
           edges={visibleEdges}
           routes={edgeRoutes}
           bridges={edgeBridges}
@@ -332,7 +304,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
               customType={customTypeById.get(liveNode.type) ?? null}
               customTypes={customTypes}
               palette={board.palette}
-              layerHot={isLayerHotNode(liveNode.id)}
+              layerHot={layerHotNode?.id === liveNode.id}
               playStart={layers.startId === liveNode.id}
               h={cardHandlers}
             />
@@ -343,6 +315,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
 
         <InkLayer
           drawings={inkDrawings}
+          layerMode={layerMode}
           draft={ink.draft}
           eraseIds={ink.eraseIds}
           cut={ink.cut}

@@ -63,7 +63,7 @@ msgstr "{phases} phases"
 msgid "{watcherCount} đang xem màn hình bạn"
 msgstr "{watcherCount} watching your screen"
 
-#: src/components/board/BoardTopBar.jsx:52
+#: src/components/board/BoardTopBar.jsx:61
 msgid "← Danh sách bảng"
 msgstr "← Board list"
 
@@ -220,7 +220,7 @@ msgstr "Level 4 — minor card"
 msgid "Bậc 5 — ghi chú"
 msgstr "Level 5 — note"
 
-#: src/components/board/BoardTopBar.jsx:26
+#: src/components/board/BoardTopBar.jsx:35
 msgid "Bạc hà"
 msgstr "Mint"
 
@@ -249,27 +249,27 @@ msgstr "Balance sheet"
 msgid "bấm"
 msgstr "click"
 
-#: src/components/board/BoardHudBottom.jsx:243
+#: src/components/board/BoardHudBottom.jsx:274
 msgid "Bấm chip để lọc thẻ."
 msgstr "Click a chip to filter cards."
 
-#: src/components/board/BoardHudBottom.jsx:116
+#: src/components/board/BoardHudBottom.jsx:126
 msgid "Bấm để lọc — kéo thả vào thẻ để gán loại — chuột phải để sửa"
 msgstr "Click to filter — drag onto a card to set its type — right-click to edit"
 
-#: src/components/board/BoardHudBottom.jsx:194
+#: src/components/board/BoardHudBottom.jsx:204
 msgid "Bấm để lọc — kéo thả vào thẻ để gán nhãn — chuột phải để sửa"
 msgstr "Click to filter — drag onto a card to assign the tag — right-click to edit"
 
-#: src/components/board/BoardHudBottom.jsx:157
+#: src/components/board/BoardHudBottom.jsx:167
 msgid "Bấm để lọc — kéo thả vào thẻ để gán trạng thái — chuột phải để sửa"
 msgstr "Click to filter — drag onto a card to assign the status — right-click to edit"
 
-#: src/components/board/BoardHudBottom.jsx:100
+#: src/components/board/BoardHudBottom.jsx:110
 msgid "bấm để lọc, kéo thả vào thẻ để gán loại"
 msgstr "click to filter, drag onto a card to set its type"
 
-#: src/components/board/BoardHudBottom.jsx:227
+#: src/components/board/BoardHudBottom.jsx:261
 msgid "Bấm để sửa màu — kéo thả vào thẻ / dây nối / badge để tô màu"
 msgstr "Click to edit — drag onto a card / connector / badge to color it"
 
@@ -280,11 +280,7 @@ msgstr "Click to edit — drag onto a card / connector / badge to color it"
 msgid "Bấm để tạo thẻ nối tiếp — giữ và kéo để nối tới thẻ khác"
 msgstr "Click to create a connected card — hold and drag to connect to another card"
 
-#: src/components/board/BoardCanvas.jsx:142
-msgid "Bấm để thêm dây nối và hai thẻ vào lớp {layerName}"
-msgstr "Click to add the connector and both cards to the {layerName} layer"
-
-#: src/components/board/BoardCanvas.jsx:143
+#: src/components/board/BoardCanvas.jsx:113
 msgid "Bấm để thêm vào lớp {layerName}"
 msgstr "Click to add to the {layerName} layer"
 
@@ -342,7 +338,7 @@ msgstr "Idea map"
 msgid "Bàn giao theo team"
 msgstr "Handoff by team"
 
-#: src/components/board/BoardTopBar.jsx:57
+#: src/components/board/BoardTopBar.jsx:66
 #: src/components/game-design/BoardSnapshotsPanel.jsx:56
 msgid "Bản lưu"
 msgstr "Snapshots"
@@ -369,7 +365,7 @@ msgstr "Duel calculator"
 msgid "Bàn Tính Đối Đầu"
 msgstr "Duel Calculator"
 
-#: src/components/board/BoardTopBar.jsx:27
+#: src/components/board/BoardTopBar.jsx:36
 msgid "Bản vẽ"
 msgstr "Blueprint"
 
@@ -403,9 +399,9 @@ msgstr "An empty board: you add the first card yourself."
 msgid "Bảng của bạn"
 msgstr "Your boards"
 
-#: src/components/board/BoardHudBottom.jsx:76
-#: src/components/board/BoardHudBottom.jsx:76
-#: src/components/board/BoardHudBottom.jsx:218
+#: src/components/board/BoardHudBottom.jsx:86
+#: src/components/board/BoardHudBottom.jsx:86
+#: src/components/board/BoardHudBottom.jsx:228
 msgid "Bảng màu"
 msgstr "Palette"
 
@@ -454,6 +450,10 @@ msgstr "Quick start"
 msgid "Bắt đầu từ"
 msgstr "Start from"
 
+#: src/components/board/BoardTopBar.jsx:248
+msgid "Bật hiệu ứng"
+msgstr "Enable animation"
+
 #: src/components/ToolOptions.jsx:230
 msgid "Bề rộng cục tẩy"
 msgstr "Eraser width"
@@ -495,6 +495,10 @@ msgstr "Remove bridge, let the connectors cross"
 msgid "Bỏ chọn"
 msgstr "Clear selection"
 
+#: src/components/board/BoardTopBar.jsx:165
+msgid "Bố cục và ngôn ngữ"
+msgstr "Layout and language"
+
 #: src/components/board/QuickEditBar.jsx:196
 msgid "Bỏ điểm bắt đầu"
 msgstr "Clear start point"
@@ -515,7 +519,7 @@ msgstr "Remove from the {layerName} layer"
 msgid "Bỏ khỏi lớp Chơi"
 msgstr "Remove from the Play layer"
 
-#: src/components/board/BoardTopBar.jsx:285
+#: src/components/board/BoardTopBar.jsx:355
 msgid "Bộ màu"
 msgstr "Color set"
 
@@ -646,7 +650,7 @@ msgstr "Card being analyzed"
 msgid "Card này nằm trong dependency cycle; hãy phá vòng lặp trước khi chốt scope."
 msgstr "This card is part of a dependency cycle; break the loop before locking scope."
 
-#: src/components/board/BoardTopBar.jsx:27
+#: src/components/board/BoardTopBar.jsx:36
 msgid "Cát"
 msgstr "Sand"
 
@@ -662,17 +666,17 @@ msgstr "This tree arranges itself and locks positions"
 msgid "Chấm"
 msgstr "Dots"
 
-#: src/components/board/BoardTopBar.jsx:226
+#: src/components/board/BoardTopBar.jsx:245
 msgid "Chấm chạy trên dây nối"
 msgstr "Animate connectors"
 
-#: src/components/board/BoardCanvas.jsx:142
-msgid "Chạm lần nữa để thêm dây nối và hai thẻ vào lớp {layerName}"
-msgstr "Tap again to add the connector and both cards to the {layerName} layer"
-
-#: src/components/board/BoardCanvas.jsx:143
+#: src/components/board/BoardCanvas.jsx:113
 msgid "Chạm lần nữa để thêm vào lớp {layerName}"
 msgstr "Tap again to add to the {layerName} layer"
+
+#: src/components/board/BoardTopBar.jsx:25
+msgid "Chấm lớn đến chấm nhỏ (giây)"
+msgstr "Large to small dot (seconds)"
 
 #: src/components/board/HelpSheet.jsx:94
 msgid "Chạm vào một thẻ, bấm Nối ở thanh phía trên thẻ, rồi chạm vào thẻ kia."
@@ -694,11 +698,11 @@ msgstr "Character / Unit"
 msgid "Chat theo con trỏ"
 msgstr "Chat at cursor"
 
-#: src/components/board/BoardTopBar.jsx:118
+#: src/components/board/BoardTopBar.jsx:127
 msgid "Chế độ chơi: thứ tự người chơi đi qua"
 msgstr "Play mode: the order the player goes through"
 
-#: src/components/board/BoardTopBar.jsx:118
+#: src/components/board/BoardTopBar.jsx:127
 msgid "Chế độ làm: bảng làm việc"
 msgstr "Work mode: the working board"
 
@@ -710,11 +714,11 @@ msgstr "Copy link"
 msgid "Chép liên kết tới thẻ này"
 msgstr "Copy the link to this card"
 
-#: src/components/board/BoardHudBottom.jsx:81
+#: src/components/board/BoardHudBottom.jsx:91
 msgid "Chỉ hiện thẻ yêu thích"
 msgstr "Show favourites only"
 
-#: src/components/board/BoardTopBar.jsx:154
+#: src/components/board/BoardTopBar.jsx:163
 msgid "Chỉ mình bạn thấy"
 msgstr "Only you see this"
 
@@ -750,7 +754,7 @@ msgstr "Outline only"
 msgid "Chỉ xem"
 msgstr "View only"
 
-#: src/pages/IdeaMap.jsx:406
+#: src/pages/IdeaMap.jsx:412
 msgid "Chỉ xem — bạn không có quyền chỉnh sửa bảng này."
 msgstr "View only — you do not have permission to edit this board."
 
@@ -766,17 +770,17 @@ msgstr "Split a point budget across combat stats for two builds, then simulate w
 msgid "Chia ngân sách điểm vào Máu / Giáp / Xuyên giáp / Tấn công cho hai build, rồi mô phỏng xem ai thắng."
 msgstr "Split a point budget across HP / Armor / Pierce / Attack for two builds, then simulate who wins."
 
-#: src/components/board/BoardHudBottom.jsx:245
+#: src/components/board/BoardHudBottom.jsx:276
 msgid "Chip: bấm để lọc · kéo vào thẻ để gán · chuột phải để sửa."
 msgstr "Chips: click to filter · drag onto a card to assign · right-click to edit."
 
-#: src/components/board/BoardHudBottom.jsx:244
+#: src/components/board/BoardHudBottom.jsx:275
 msgid "Chip: chạm để lọc · kéo vào thẻ để gán."
 msgstr "Chips: tap to filter · drag onto a card to assign."
 
-#: src/components/board/BoardCanvas.jsx:140
+#: src/components/board/BoardCanvas.jsx:112
 #: src/components/board/BoardPopovers.jsx:203
-#: src/components/board/BoardTopBar.jsx:120
+#: src/components/board/BoardTopBar.jsx:129
 msgid "Chơi"
 msgstr "Play"
 
@@ -789,7 +793,7 @@ msgstr "Select"
 msgid "Chọn ảnh bìa"
 msgstr "Choose cover image"
 
-#: src/components/board/BoardCanvas.jsx:418
+#: src/components/board/BoardCanvas.jsx:391
 msgid "Chọn dây nối vượt lên ở giao điểm này"
 msgstr "Choose which connector bridges over at this crossing"
 
@@ -895,15 +899,11 @@ msgstr "No A/B test hypotheses yet."
 msgid "Chưa có giá trị cho {token}."
 msgstr "No value for {token} yet."
 
-#: src/components/board/BoardHudBottom.jsx:132
+#: src/components/board/BoardHudBottom.jsx:142
 #: src/components/board/BoardPopovers.jsx:35
 #: src/components/board/QuickEditBar.jsx:128
 msgid "Chưa có loại"
 msgstr "No type"
-
-#: src/components/board/BoardHudBottom.jsx:233
-msgid "Chưa có màu nào — bấm + để tạo."
-msgstr "No colors yet — press + to create one."
 
 #: src/components/game-design/PlaytestComparisonPanel.jsx:17
 msgid "Chưa có metadata"
@@ -1003,7 +1003,7 @@ msgstr "Turn into a standard board"
 msgid "Chuyển thành Game Design"
 msgstr "Turn into a Game Design board"
 
-#: src/components/board/BoardTopBar.jsx:292
+#: src/components/board/BoardTopBar.jsx:362
 msgid "Cổ điển"
 msgstr "Classic"
 
@@ -1103,15 +1103,15 @@ msgstr "Eraser (E)"
 msgid "Cuộn"
 msgstr "Scroll"
 
-#: src/components/board/BoardTopBar.jsx:192
+#: src/components/board/BoardTopBar.jsx:209
 msgid "Cuộn hai ngón"
 msgstr "Two-finger scroll"
 
-#: src/components/board/BoardTopBar.jsx:201
+#: src/components/board/BoardTopBar.jsx:218
 msgid "Cuộn luôn là lia bảng. Chụm hai ngón (hoặc Ctrl+cuộn) để thu phóng"
 msgstr "Scrolling always pans. Pinch (or Ctrl+scroll) to zoom"
 
-#: src/components/board/BoardTopBar.jsx:206
+#: src/components/board/BoardTopBar.jsx:223
 msgid "Cuộn luôn là thu phóng. Giữ Shift để lia bảng"
 msgstr "Scrolling always zooms. Hold Shift to pan"
 
@@ -1190,7 +1190,7 @@ msgstr "Pinning to {0}'s screen…"
 msgid "Đang khôi phục…"
 msgstr "Restoring…"
 
-#: src/components/board/BoardTopBar.jsx:156
+#: src/components/board/BoardTopBar.jsx:168
 msgid "Đang lưu giao diện…"
 msgstr "Saving your layout…"
 
@@ -1217,7 +1217,7 @@ msgstr "Loading snapshots…"
 #: src/components/InviteModal.jsx:108
 #: src/pages/BoardList.jsx:267
 #: src/pages/Calculator.jsx:131
-#: src/pages/IdeaMap.jsx:369
+#: src/pages/IdeaMap.jsx:375
 msgid "Đang tải…"
 msgstr "Loading…"
 
@@ -1259,7 +1259,7 @@ msgstr "Sign out"
 msgid "Đảo chiều"
 msgstr "Reverse"
 
-#: src/components/board/BoardTopBar.jsx:34
+#: src/components/board/BoardTopBar.jsx:43
 msgid "Đất"
 msgstr "Earth"
 
@@ -1267,7 +1267,7 @@ msgstr "Earth"
 msgid "Đặt lại"
 msgstr "Reset"
 
-#: src/components/board/BoardTopBar.jsx:164
+#: src/components/board/BoardTopBar.jsx:176
 msgid "Đặt lại giao diện"
 msgstr "Reset layout"
 
@@ -1415,8 +1415,8 @@ msgstr "Difficulty (1–5)"
 msgid "Độ khó {0}/5"
 msgstr "Difficulty {0}/5"
 
-#: src/components/board/BoardTopBar.jsx:128
-#: src/components/board/BoardTopBar.jsx:133
+#: src/components/board/BoardTopBar.jsx:137
+#: src/components/board/BoardTopBar.jsx:142
 msgid "Độ mờ của lớp còn lại"
 msgstr "Opacity of the other layer"
 
@@ -1442,7 +1442,7 @@ msgstr "Change to forward"
 msgid "Đổi thành quay lại"
 msgstr "Change to back"
 
-#: src/components/board/BoardTopBar.jsx:33
+#: src/components/board/BoardTopBar.jsx:42
 msgid "Đơn sắc"
 msgstr "Monochrome"
 
@@ -1739,19 +1739,19 @@ msgstr "Default value"
 msgid "Giai đoạn {0}"
 msgstr "Stage {0}"
 
-#: src/components/board/BoardTopBar.jsx:148
+#: src/components/board/BoardTopBar.jsx:157
 msgid "Giao diện"
 msgstr "Look"
 
-#: src/components/board/BoardTopBar.jsx:156
+#: src/components/board/BoardTopBar.jsx:168
 msgid "Giao diện đã đồng bộ"
 msgstr "Layout synced"
 
-#: src/components/board/BoardTopBar.jsx:156
+#: src/components/board/BoardTopBar.jsx:168
 msgid "Giao diện lưu trên máy — chờ đồng bộ"
 msgstr "Layout saved on this device — waiting to sync"
 
-#: src/components/board/BoardTopBar.jsx:25
+#: src/components/board/BoardTopBar.jsx:34
 msgid "Giấy kraft"
 msgstr "Kraft paper"
 
@@ -1789,12 +1789,16 @@ msgstr "Between levels"
 msgid "Giữa các thẻ cùng cấp"
 msgstr "Between cards at the same level"
 
+#: src/components/board/BoardTopBar.jsx:26
+msgid "Giữa hai chấm lớn (giây)"
+msgstr "Between large dots (seconds)"
+
 #: src/components/board/EditDock.jsx:69
 #: src/components/ColorMenu.jsx:50
 msgid "Gom vào khung"
 msgstr "Put in a frame"
 
-#: src/components/board/BoardHudBottom.jsx:137
+#: src/components/board/BoardHudBottom.jsx:147
 msgid "Gọn"
 msgstr "Compact"
 
@@ -1833,6 +1837,10 @@ msgstr "Shows the beginner tips again, one after another, right on the board."
 #: src/components/ToolRail.jsx:93
 msgid "Hiện tên công cụ"
 msgstr "Show tool names"
+
+#: src/components/board/BoardTopBar.jsx:185
+msgid "Hiển thị và thao tác"
+msgstr "Display and controls"
 
 #: src/components/ToolOptions.jsx:260
 msgid "Hình bình hành"
@@ -1885,7 +1893,7 @@ msgstr "Done"
 msgid "Hoàn thành tiêu chí: {0}"
 msgstr "Criterion done: {0}"
 
-#: src/components/board/BoardTopBar.jsx:26
+#: src/components/board/BoardTopBar.jsx:35
 msgid "Hồng phấn"
 msgstr "Blush"
 
@@ -1968,11 +1976,11 @@ msgstr "Drag with the right mouse button, or hold Shift and scroll"
 msgid "Kéo chuột trái trên nền bảng"
 msgstr "Drag with the left mouse button on the board background"
 
-#: src/components/board/BoardCanvas.jsx:220
+#: src/components/board/BoardCanvas.jsx:189
 msgid "Kéo để đặt góc này vào chỗ khác"
 msgstr "Drag to move this corner"
 
-#: src/components/board/BoardCanvas.jsx:220
+#: src/components/board/BoardCanvas.jsx:189
 msgid "Kéo để dời cả cạnh này"
 msgstr "Drag to move this whole side"
 
@@ -1988,11 +1996,11 @@ msgstr "Drag to resize PDF frame"
 msgid "Kéo để đổi cỡ thẻ bản vẽ"
 msgstr "Drag to resize the sketch card"
 
-#: src/components/board/BoardCanvas.jsx:252
+#: src/components/board/BoardCanvas.jsx:221
 msgid "Kéo để phóng to / thu nhỏ cả cụm"
 msgstr "Drag to scale the whole selection"
 
-#: src/pages/IdeaMap.jsx:403
+#: src/pages/IdeaMap.jsx:409
 msgid "Kéo lên thẻ cùng cấp để đổi chỗ · Esc hủy"
 msgstr "Drag onto a sibling card to swap · Esc to cancel"
 
@@ -2036,7 +2044,7 @@ msgstr "Actual metric results, guardrails, bugs…"
 msgid "Kết quả mong đợi"
 msgstr "Expected result"
 
-#: src/components/board/BoardTopBar.jsx:97
+#: src/components/board/BoardTopBar.jsx:106
 msgid "Kết quả sau (Enter)"
 msgstr "Next result (Enter)"
 
@@ -2048,7 +2056,7 @@ msgstr "Result is below the minimum ({min})."
 msgid "Kết quả tổng quan sau phát hành…"
 msgstr "Overall outcome after launch…"
 
-#: src/components/board/BoardTopBar.jsx:96
+#: src/components/board/BoardTopBar.jsx:105
 msgid "Kết quả trước (Shift+Enter)"
 msgstr "Previous result (Shift+Enter)"
 
@@ -2112,6 +2120,10 @@ msgstr "Restore"
 msgid "Khôi phục bản lưu “{0}”?"
 msgstr "Restore snapshot “{0}”?"
 
+#: src/components/board/BoardTopBar.jsx:290
+msgid "Khôi phục nhịp mặc định"
+msgstr "Reset animation settings"
+
 #: src/components/game-design/sections/DeliverySection.jsx:37
 msgid "Không có"
 msgstr "None"
@@ -2152,7 +2164,7 @@ msgstr "Couldn't pin the screen."
 msgid "Không kết nối được tới server để kiểm tra đăng nhập. Kiểm tra mạng rồi thử lại."
 msgstr "Could not reach the server to check your sign-in. Check your connection and try again."
 
-#: src/components/board/BoardTopBar.jsx:30
+#: src/components/board/BoardTopBar.jsx:39
 msgid "Không lưới"
 msgstr "No grid"
 
@@ -2182,7 +2194,7 @@ msgstr "This page could not be opened. The app may have just been updated, or th
 msgid "Không mời được thành viên."
 msgstr "Could not invite the member."
 
-#: src/components/board/BoardHudBottom.jsx:209
+#: src/components/board/BoardHudBottom.jsx:219
 #: src/components/board/BoardPopovers.jsx:49
 #: src/components/board/EditDock.jsx:41
 #: src/components/board/QuickEditBar.jsx:113
@@ -2227,7 +2239,7 @@ msgstr "Could not upload the image."
 msgid "Không thể tải PDF lên."
 msgstr "Could not upload the PDF."
 
-#: src/components/board/BoardHudBottom.jsx:172
+#: src/components/board/BoardHudBottom.jsx:182
 #: src/components/board/BoardPopovers.jsx:49
 #: src/components/board/CardSelectBar.jsx:92
 #: src/components/board/EditDock.jsx:36
@@ -2244,7 +2256,7 @@ msgid "Không xoá được thành viên khỏi bảng."
 msgstr "Could not remove the member from the board."
 
 #. placeholder {0}: board.nodes.length
-#: src/components/board/BoardTopBar.jsx:310
+#: src/components/board/BoardTopBar.jsx:382
 msgid "Khớp {matchCount}/{0}"
 msgstr "{matchCount}/{0} match"
 
@@ -2280,11 +2292,11 @@ msgstr "Bridge style"
 msgid "Kiểu nét"
 msgstr "Line style"
 
-#: src/components/board/BoardHudBottom.jsx:136
+#: src/components/board/BoardHudBottom.jsx:146
 msgid "Kiểu thẻ"
 msgstr "Card style"
 
-#: src/components/board/BoardTopBar.jsx:212
+#: src/components/board/BoardTopBar.jsx:229
 msgid "Kiểu vẽ"
 msgstr "Style"
 
@@ -2292,9 +2304,9 @@ msgstr "Style"
 msgid "KPI liên quan"
 msgstr "Related KPI"
 
-#: src/components/board/BoardCanvas.jsx:140
+#: src/components/board/BoardCanvas.jsx:112
 #: src/components/board/BoardPopovers.jsx:203
-#: src/components/board/BoardTopBar.jsx:120
+#: src/components/board/BoardTopBar.jsx:129
 msgid "Làm"
 msgstr "Work"
 
@@ -2332,7 +2344,7 @@ msgstr "Learnings"
 msgid "Level & economy"
 msgstr "Level & economy"
 
-#: src/components/board/BoardTopBar.jsx:203
+#: src/components/board/BoardTopBar.jsx:220
 msgid "Lia bảng"
 msgstr "Pan"
 
@@ -2365,9 +2377,9 @@ msgstr "Card type"
 msgid "Loại report"
 msgstr "Report type"
 
-#: src/components/board/BoardHudBottom.jsx:73
-#: src/components/board/BoardHudBottom.jsx:73
-#: src/components/board/BoardHudBottom.jsx:89
+#: src/components/board/BoardHudBottom.jsx:83
+#: src/components/board/BoardHudBottom.jsx:83
+#: src/components/board/BoardHudBottom.jsx:99
 msgid "Loại thẻ"
 msgstr "Card type"
 
@@ -2379,15 +2391,15 @@ msgstr "New card type"
 msgid "Lọc thẻ"
 msgstr "Filter cards"
 
-#: src/components/board/BoardHudBottom.jsx:129
+#: src/components/board/BoardHudBottom.jsx:139
 msgid "Lọc thẻ chưa có loại — kéo vào thẻ để bỏ loại"
 msgstr "Filter cards without a type — drag onto a card to clear its type"
 
-#: src/components/board/BoardHudBottom.jsx:169
+#: src/components/board/BoardHudBottom.jsx:179
 msgid "Lọc thẻ chưa có trạng thái"
 msgstr "Filter cards with no status"
 
-#: src/components/board/BoardHudBottom.jsx:206
+#: src/components/board/BoardHudBottom.jsx:216
 msgid "Lọc thẻ chưa gắn nhãn"
 msgstr "Filter cards with no tag"
 
@@ -2403,7 +2415,7 @@ msgstr "Play layer"
 msgid "Lớp Chơi chưa có điểm bắt đầu — nhấp đúp một thẻ rồi bấm “Đặt làm điểm bắt đầu” để đánh số dây nối."
 msgstr "The Play layer has no start point — double-click a card and choose “Set as start point” to number the connectors."
 
-#: src/components/board/BoardTopBar.jsx:110
+#: src/components/board/BoardTopBar.jsx:119
 msgid "Lớp của bảng"
 msgstr "Board layer"
 
@@ -2411,16 +2423,16 @@ msgstr "Board layer"
 msgid "Luật hoạt động"
 msgstr "Rules"
 
-#: src/components/board/BoardTopBar.jsx:258
+#: src/components/board/BoardTopBar.jsx:328
 #: src/components/board/SketchPaper.jsx:34
 msgid "Lưới"
 msgstr "Grid"
 
-#: src/components/board/BoardTopBar.jsx:30
+#: src/components/board/BoardTopBar.jsx:39
 msgid "Lưới chấm"
 msgstr "Dot grid"
 
-#: src/components/board/BoardTopBar.jsx:30
+#: src/components/board/BoardTopBar.jsx:39
 msgid "Lưới ô"
 msgstr "Square grid"
 
@@ -2428,7 +2440,7 @@ msgstr "Square grid"
 msgid "Luồng chơi còn vòng lặp chưa gỡ — đổi một dây nối trong vòng thành “quay lại” để đánh số."
 msgstr "The play flow still has an unresolved loop — change one connector in the loop to “back” to number it."
 
-#: src/components/board/BoardHudBottom.jsx:262
+#: src/components/board/BoardHudBottom.jsx:293
 #: src/components/board/BoardPopovers.jsx:166
 #: src/components/IdeaCard.jsx:153
 msgid "Lưu"
@@ -2462,6 +2474,7 @@ msgstr "Save the card being edited (in the title field)"
 msgid "Lý do"
 msgstr "Rationale"
 
+#: src/components/board/BoardHudBottom.jsx:241
 #: src/components/board/EdgeMenu.jsx:102
 msgid "Mặc định"
 msgstr "Default"
@@ -2481,6 +2494,7 @@ msgstr "Color"
 #. placeholder {0}: index + 1
 #: src/components/BadgeEditor.jsx:39
 #: src/components/BadgeEditor.jsx:39
+#: src/components/board/BoardHudBottom.jsx:249
 #: src/components/board/CardTypeEditor.jsx:65
 #: src/components/board/CardTypeEditor.jsx:65
 #: src/components/board/EdgeMenu.jsx:104
@@ -2520,7 +2534,7 @@ msgstr "Laser color"
 msgid "Mẫu màn chơi"
 msgstr "Level sample"
 
-#: src/components/board/BoardHudBottom.jsx:138
+#: src/components/board/BoardHudBottom.jsx:148
 msgid "Màu mè"
 msgstr "Fancy"
 
@@ -2554,7 +2568,7 @@ msgstr "Mechanics, characters/units and skills/items."
 msgid "Mechanics catalogue"
 msgstr "Mechanics catalogue"
 
-#: src/components/board/BoardTopBar.jsx:51
+#: src/components/board/BoardTopBar.jsx:60
 msgid "Menu"
 msgstr "Menu"
 
@@ -2590,6 +2604,10 @@ msgstr "Milestones"
 #: src/components/game-design/sections/BalanceLinksSection.jsx:9
 msgid "Mở Balance"
 msgstr "Open Balance"
+
+#: src/components/board/BoardHudBottom.jsx:44
+msgid "Mở bảng màu mặc định"
+msgstr "Expand default colors"
 
 #: src/components/board/HelpSheet.jsx:59
 msgid "Mở bảng trợ giúp này"
@@ -2659,7 +2677,7 @@ msgstr "Invite"
 msgid "Mỗi dòng thành một thẻ — xác nhận để tạo hàng loạt thẻ."
 msgstr "Each line becomes a card — confirm to create them all."
 
-#: src/components/board/BoardTopBar.jsx:230
+#: src/components/board/BoardTopBar.jsx:297
 msgid "Mọi người cùng thấy"
 msgstr "Everyone sees this"
 
@@ -2688,7 +2706,7 @@ msgstr "One Playtest card corresponds to one test session."
 msgid "Mức blocker"
 msgstr "Blocker level"
 
-#: src/components/board/BoardTopBar.jsx:64
+#: src/components/board/BoardTopBar.jsx:73
 msgid "Mục lục"
 msgstr "Outline"
 
@@ -2721,7 +2739,7 @@ msgstr "Needs iteration"
 msgid "Nền"
 msgstr "Background"
 
-#: src/components/board/BoardTopBar.jsx:232
+#: src/components/board/BoardTopBar.jsx:302
 msgid "Nền bảng"
 msgstr "Board background"
 
@@ -2729,7 +2747,11 @@ msgstr "Board background"
 msgid "Nền tảng"
 msgstr "Platform"
 
-#: src/components/board/BoardTopBar.jsx:34
+#: src/components/board/BoardTopBar.jsx:299
+msgid "Nền, lưới và bộ màu"
+msgstr "Background, grid and colors"
+
+#: src/components/board/BoardTopBar.jsx:43
 msgid "Neon"
 msgstr "Neon"
 
@@ -2777,7 +2799,7 @@ msgstr "Test date"
 msgid "Ngoặc không khớp."
 msgstr "Mismatched parentheses."
 
-#: src/components/board/BoardTopBar.jsx:167
+#: src/components/board/BoardTopBar.jsx:179
 msgid "Ngôn ngữ"
 msgstr "Language"
 
@@ -2825,9 +2847,9 @@ msgstr "The source replaces the version or solution in the target."
 msgid "Nguy hiểm"
 msgstr "Danger"
 
-#: src/components/board/BoardHudBottom.jsx:75
-#: src/components/board/BoardHudBottom.jsx:75
-#: src/components/board/BoardHudBottom.jsx:181
+#: src/components/board/BoardHudBottom.jsx:85
+#: src/components/board/BoardHudBottom.jsx:85
+#: src/components/board/BoardHudBottom.jsx:191
 #: src/components/board/QuickEditBar.jsx:166
 msgid "Nhãn"
 msgstr "Tag"
@@ -2853,7 +2875,7 @@ msgstr "Connector label…"
 msgid "Nhắn gì đó…"
 msgstr "Say something…"
 
-#: src/components/board/BoardTopBar.jsx:196
+#: src/components/board/BoardTopBar.jsx:213
 msgid "Nhận thiết bị theo cách cuộn: touchpad thì lia bảng, nút lăn thì thu phóng"
 msgstr "Detect the device from how you scroll: touchpad pans, mouse wheel zooms"
 
@@ -2885,7 +2907,7 @@ msgstr "Double-click a card to edit its title and description. Click once to sel
 msgid "Nhấp đúp vào thẻ, hoặc chọn thẻ rồi bấm Sửa ở thanh phía trên thẻ. Gõ tên và mô tả, rồi bấm Xong."
 msgstr "Double-click a card, or select it and click Edit in the bar above it. Type a title and description, then click Done."
 
-#: src/components/board/BoardTopBar.jsx:56
+#: src/components/board/BoardTopBar.jsx:65
 msgid "Nhập JSON"
 msgstr "Import JSON"
 
@@ -2967,11 +2989,11 @@ msgstr "Connect cards: click the card to connect to."
 msgid "Nút − và + ở góc dưới phải"
 msgstr "The − and + buttons at the bottom right"
 
-#: src/components/board/BoardHudBottom.jsx:249
+#: src/components/board/BoardHudBottom.jsx:280
 msgid "Ô màu: bấm để sửa · kéo vào thẻ hoặc dây nối để tô."
 msgstr "Swatches: click to edit · drag onto a card or connector to color it."
 
-#: src/components/board/BoardTopBar.jsx:27
+#: src/components/board/BoardTopBar.jsx:36
 msgid "Oải hương"
 msgstr "Lavender"
 
@@ -3006,7 +3028,7 @@ msgstr "This panel ran into an error"
 msgid "Parameter"
 msgstr "Parameter"
 
-#: src/components/board/BoardTopBar.jsx:33
+#: src/components/board/BoardTopBar.jsx:42
 msgid "Pastel"
 msgstr "Pastel"
 
@@ -3249,7 +3271,7 @@ msgstr "Rolled back"
 msgid "Rollout (%)"
 msgstr "Rollout (%)"
 
-#: src/components/board/BoardTopBar.jsx:33
+#: src/components/board/BoardTopBar.jsx:42
 msgid "Rực"
 msgstr "Vivid"
 
@@ -3262,7 +3284,7 @@ msgstr "Running"
 msgid "Sa bàn thiết kế"
 msgstr "Design sandbox"
 
-#: src/components/board/BoardTopBar.jsx:217
+#: src/components/board/BoardTopBar.jsx:234
 msgid "Sạch"
 msgstr "Clean"
 
@@ -3280,11 +3302,11 @@ msgstr "Ready for handoff"
 msgid "Sẵn sàng: <0>{0}</0>"
 msgstr "Ready: <0>{0}</0>"
 
-#: src/components/board/BoardTopBar.jsx:176
+#: src/components/board/BoardTopBar.jsx:193
 msgid "Sáng"
 msgstr "Light"
 
-#: src/components/board/BoardTopBar.jsx:171
+#: src/components/board/BoardTopBar.jsx:188
 msgid "Sáng/tối"
 msgstr "Light/dark"
 
@@ -3334,7 +3356,7 @@ msgstr "Typed in by hand; leave Progress empty to compute it"
 msgid "Số mốc"
 msgstr "Steps"
 
-#: src/components/board/BoardTopBar.jsx:309
+#: src/components/board/BoardTopBar.jsx:381
 msgid "Số thẻ khớp bộ lọc"
 msgstr "Cards matching the filter"
 
@@ -3365,7 +3387,7 @@ msgstr "Edit a card"
 msgid "Sunset"
 msgstr "Sunset"
 
-#: src/components/board/BoardTopBar.jsx:55
+#: src/components/board/BoardTopBar.jsx:64
 msgid "Tải JSON"
 msgstr "Download JSON"
 
@@ -3373,7 +3395,7 @@ msgstr "Download JSON"
 msgid "Tài khoản {rejectedEmail} chưa được cấp quyền truy cập."
 msgstr "The account {rejectedEmail} does not have access yet."
 
-#: src/components/board/BoardTopBar.jsx:156
+#: src/components/board/BoardTopBar.jsx:168
 msgid "Tài khoản đã thay đổi — tải lại trang để đồng bộ"
 msgstr "Account changed — reload the page to sync"
 
@@ -3522,9 +3544,13 @@ msgstr "Example name"
 msgid "Thả ảnh bìa vào đây"
 msgstr "Drop a cover image here"
 
-#: src/pages/IdeaMap.jsx:403
+#: src/pages/IdeaMap.jsx:409
 msgid "Thả để đổi chỗ hai nhánh"
 msgstr "Drop to swap the two branches"
+
+#: src/components/board/BoardPopovers.jsx:60
+msgid "Thả để đổi màu chấm chạy"
+msgstr "Drop to change moving dot color"
 
 #: src/components/board/CardSelectBar.jsx:100
 #: src/pages/BoardList.jsx:297
@@ -3604,7 +3630,7 @@ msgstr "New card"
 msgid "Thẻ thường, không có trường riêng"
 msgstr "Plain card with no extra fields"
 
-#: src/components/board/BoardHudBottom.jsx:262
+#: src/components/board/BoardHudBottom.jsx:293
 msgid "Thêm"
 msgstr "Add"
 
@@ -3644,11 +3670,11 @@ msgstr "Add frame"
 msgid "Thêm khung — tô một vùng trên bảng"
 msgstr "Add frame — drag out an area on the board"
 
-#: src/components/board/BoardHudBottom.jsx:123
+#: src/components/board/BoardHudBottom.jsx:133
 msgid "Thêm loại thẻ"
 msgstr "Add card type"
 
-#: src/components/board/BoardHudBottom.jsx:230
+#: src/components/board/BoardHudBottom.jsx:264
 msgid "Thêm màu"
 msgstr "Add color"
 
@@ -3656,7 +3682,7 @@ msgstr "Add color"
 msgid "Thêm mốc"
 msgstr "Add milestone"
 
-#: src/components/board/BoardHudBottom.jsx:212
+#: src/components/board/BoardHudBottom.jsx:222
 msgid "Thêm nhãn"
 msgstr "Add tag"
 
@@ -3681,7 +3707,7 @@ msgstr "Add card — click the board to place it (N)"
 msgid "Thêm thẻ (Shift+N: thẻ gốc)"
 msgstr "Add card (Shift+N: root card)"
 
-#: src/components/board/BoardHudBottom.jsx:175
+#: src/components/board/BoardHudBottom.jsx:185
 msgid "Thêm trạng thái"
 msgstr "Add status"
 
@@ -3697,7 +3723,7 @@ msgstr "Add task"
 msgid "Thêm yêu cầu"
 msgstr "Add request"
 
-#: src/components/board/BoardTopBar.jsx:242
+#: src/components/board/BoardTopBar.jsx:312
 msgid "Theo giao diện sáng/tối"
 msgstr "Follow light/dark theme"
 
@@ -3725,6 +3751,10 @@ msgstr "Leave the tool, close menus, clear the selection"
 msgid "Thoát trình chiếu"
 msgstr "Exit presentation"
 
+#: src/components/board/BoardHudBottom.jsx:44
+msgid "Thu gọn bảng màu mặc định"
+msgstr "Collapse default colors"
+
 #: src/components/BranchCollapseButton.jsx:5
 msgid "Thu gọn nhánh"
 msgstr "Collapse branch"
@@ -3746,7 +3776,7 @@ msgid "Thu nhỏ"
 msgstr "Zoom out"
 
 #: src/components/board/BoardHints.jsx:24
-#: src/components/board/BoardTopBar.jsx:208
+#: src/components/board/BoardTopBar.jsx:225
 msgid "Thu phóng"
 msgstr "Zoom"
 
@@ -3778,7 +3808,7 @@ msgstr "Acceptance criterion"
 msgid "Tiêu chí thành công"
 msgstr "Success criteria"
 
-#: src/components/board/BoardTopBar.jsx:76
+#: src/components/board/BoardTopBar.jsx:85
 msgid "Tìm kiếm (Ctrl+F)"
 msgstr "Search (Ctrl+F)"
 
@@ -3786,7 +3816,7 @@ msgstr "Search (Ctrl+F)"
 msgid "Tìm thẻ"
 msgstr "Find a card"
 
-#: src/components/board/BoardTopBar.jsx:84
+#: src/components/board/BoardTopBar.jsx:93
 msgid "Tìm theo tên/mô tả…"
 msgstr "Search by title/description…"
 
@@ -3811,7 +3841,11 @@ msgstr "Sketch is full"
 msgid "Toàn bộ nội dung hiện tại của bảng sẽ bị thay bằng bản lưu này, với mọi người đang xem."
 msgstr "Everything currently on the board will be replaced by this snapshot, for everyone viewing it."
 
-#: src/components/board/BoardTopBar.jsx:180
+#: src/components/board/BoardTopBar.jsx:24
+msgid "Tốc độ chấm (đơn vị canvas/giây)"
+msgstr "Dot speed (canvas units/sec)"
+
+#: src/components/board/BoardTopBar.jsx:197
 #: src/components/board/SketchPaper.jsx:34
 msgid "Tối"
 msgstr "Dark"
@@ -3854,14 +3888,14 @@ msgstr "Player experience"
 msgid "Trải nghiệm người chơi / cảm xúc mong muốn"
 msgstr "Player experience / intended emotion"
 
-#: src/components/board/BoardTopBar.jsx:25
+#: src/components/board/BoardTopBar.jsx:34
 #: src/components/board/SketchPaper.jsx:34
 msgid "Trắng"
 msgstr "White"
 
-#: src/components/board/BoardHudBottom.jsx:74
-#: src/components/board/BoardHudBottom.jsx:74
-#: src/components/board/BoardHudBottom.jsx:144
+#: src/components/board/BoardHudBottom.jsx:84
+#: src/components/board/BoardHudBottom.jsx:84
+#: src/components/board/BoardHudBottom.jsx:154
 #: src/components/board/CardSelectBar.jsx:81
 #: src/components/board/QuickEditBar.jsx:160
 #: src/components/game-design/sections/ABTestsSection.jsx:44
@@ -3892,7 +3926,7 @@ msgstr "On a Mac, use ⌘ instead of Ctrl."
 msgid "Trigger"
 msgstr "Trigger"
 
-#: src/components/board/BoardTopBar.jsx:63
+#: src/components/board/BoardTopBar.jsx:72
 msgid "Trình chiếu"
 msgstr "Present"
 
@@ -3920,7 +3954,7 @@ msgstr "Transparent"
 msgid "Trường hợp đặc biệt"
 msgstr "Edge cases"
 
-#: src/components/board/BoardTopBar.jsx:198
+#: src/components/board/BoardTopBar.jsx:215
 msgid "Tự động"
 msgstr "Automatic"
 
@@ -3982,7 +4016,7 @@ msgstr "Draw"
 msgid "Vẽ — bút, tẩy, hình khối, chữ (P)"
 msgstr "Draw — pen, eraser, shapes, text (P)"
 
-#: src/components/board/BoardTopBar.jsx:221
+#: src/components/board/BoardTopBar.jsx:238
 msgid "Vẽ tay"
 msgstr "Hand-drawn"
 
@@ -4082,11 +4116,11 @@ msgstr "just now"
 msgid "Vuông"
 msgstr "Square"
 
-#: src/components/board/BoardTopBar.jsx:25
+#: src/components/board/BoardTopBar.jsx:34
 msgid "Xám đá"
 msgstr "Slate"
 
-#: src/components/board/BoardTopBar.jsx:26
+#: src/components/board/BoardTopBar.jsx:35
 msgid "Xanh trời"
 msgstr "Sky"
 
@@ -4188,7 +4222,7 @@ msgstr "Delete frame"
 msgid "Xoá loại thẻ"
 msgstr "Delete card type"
 
-#: src/components/board/BoardTopBar.jsx:312
+#: src/components/board/BoardTopBar.jsx:384
 msgid "Xoá lọc"
 msgstr "Clear filters"
 
@@ -4214,7 +4248,7 @@ msgstr "XP & Level"
 msgid "Xuất context chung cùng brief đúng team; nội dung không liên quan sẽ không bị lẫn vào tài liệu."
 msgstr "Export the shared context together with the right team's brief; unrelated content stays out of the document."
 
-#: src/components/board/BoardTopBar.jsx:54
+#: src/components/board/BoardTopBar.jsx:63
 msgid "Xuất JSON"
 msgstr "Export JSON"
 
@@ -4251,7 +4285,7 @@ msgstr "Idea 1\n"
 msgid "Yêu cầu"
 msgstr "Request"
 
-#: src/components/board/BoardHudBottom.jsx:81
+#: src/components/board/BoardHudBottom.jsx:91
 #: src/components/board/QuickEditBar.jsx:187
 #: src/components/board/QuickEditBar.jsx:187
 #: src/components/IdeaCard.jsx:220

@@ -1,9 +1,4 @@
-/* Hai lớp Làm / Chơi của board (shared/board-layers.js).
-   - .canvas mang class của chế độ đang xem (.layer-work / .layer-play) và biến
-     --layer-dim (độ đậm còn lại của lớp kia, tuỳ chọn riêng từng người).
-   - Mỗi thẻ và mỗi dây khai lớp của nó bằng .in-work / .in-play.
-   Làm mờ là việc của CSS trên hai thứ đó, nên đổi chế độ hay kéo thanh độ mờ
-   không dựng lại thẻ nào. */
+/* Dùng độ mờ Play/Work cho vật thuộc lớp còn lại. */
 
 /* ── Công tắc và thanh độ mờ trên đảo trên-trái ─────────────────────────── */
 .layer-switch {
@@ -30,31 +25,27 @@
 }
 .canvas.layer-play .idea-card:not(.in-play) .connector-zone,
 .canvas.layer-work .idea-card:not(.in-work) .connector-zone,
-.canvas.layer-play .idea-card:not(.in-play) .card-actions,
-.canvas.layer-work .idea-card:not(.in-work) .card-actions,
 .canvas.layer-play .idea-card:not(.in-play) .branch-collapse-btn,
 .canvas.layer-work .idea-card:not(.in-work) .branch-collapse-btn { display: none; }
-.canvas.layer-play .edge-layer .edge:not(.in-play),
-.canvas.layer-work .edge-layer .edge:not(.in-work),
-.canvas .edge-layer .play-badge.off-layer { opacity: var(--layer-dim, 0.22); }
-.canvas.layer-play .edge-layer .edge:not(.in-play) .hit,
-.canvas.layer-work .edge-layer .edge:not(.in-work) .hit { cursor: copy; }
+
+/* Giữ chỗ cho hàng nút để tiêu đề, chiều cao thẻ và điểm bám dây không đổi. */
+.canvas.layer-play .idea-card:not(.in-play) .card-actions,
+.canvas.layer-work .idea-card:not(.in-work) .card-actions { visibility: hidden; }
+.canvas .edge-layer .off-layer,
+.canvas .frame-box.off-layer,
+.canvas .ink-layer .off-layer { opacity: var(--layer-dim, 0.22); }
+.canvas .edge-layer .edge.off-layer .hit { pointer-events: none; }
+
 /* Người chỉ xem không thêm vào lớp được. */
 .shell.readonly .canvas .idea-card { cursor: default; }
 
-/* Thẻ/dây mờ đang được nhắm (rê chuột, hoặc chạm lần đầu trên cảm ứng): nổi
-   lên, viền cam đứt. Thêm một dây là thêm cả hai thẻ đầu mút, nên cả ba cùng
-   nổi. */
-.canvas .idea-card.layer-hot {
+/* Thẻ mờ đang được nhắm khi rê chuột hoặc chạm lần đầu. */
+.canvas.layer-play .idea-card.layer-hot,
+.canvas.layer-work .idea-card.layer-hot {
   opacity: 1;
   outline: 2px dashed #f08c2e; outline-offset: 3px;
 }
-.canvas .edge-layer .edge.layer-hot,
-.canvas .edge-layer .play-badge.layer-hot { opacity: 1; }
-.canvas .edge-layer .edge.layer-hot .visible { stroke: #f08c2e; stroke-width: var(--edge-w-hot); stroke-dasharray: 6 5; opacity: 1; }
-
-/* Gợi ý "bấm để thêm vào lớp": điểm neo 0×0 ở góc thẻ / giữa dây, co giãn
-   ngược zoom quanh chính điểm đó. */
+/* Gợi ý thêm thẻ, đặt ở góc thẻ và co giãn ngược zoom. */
 .layer-add-hint { position: absolute; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; z-index: 6; }
 .layer-add-plus {
   position: absolute; left: -11px; top: -11px; width: 22px; height: 22px;
@@ -70,13 +61,16 @@
 }
 
 /* ── Dây của lớp Chơi ───────────────────────────────────────────────────── */
-/* Màu và độ dày là dây xám bình thường của board (.visible). Dây quay lại
-   (đóng vòng lặp): nét đứt đỏ, không số. */
+/* Dây Chơi có nét xanh và hai chấm nối đuôi. Dây quay lại dùng nét đứt đỏ. */
+.edge-layer .visible.play { stroke: var(--play-wire); }
 .edge-layer .visible.play-back { stroke: var(--danger); opacity: 0.9; }
-/* Vòng số: nền của board, viền xám của dây, chữ màu mực. */
+.edge-layer .play-motion { --play-dot-fill: var(--play-wire); }
+.edge-layer .play-motion.play-back { --play-dot-fill: var(--danger); }
+.edge-layer .play-motion .edge-motion-dot { fill: var(--play-dot-fill); stroke: var(--surface); }
 .edge-layer .play-badges { pointer-events: none; }
-.edge-layer .play-badge rect { fill: var(--surface); stroke: var(--ink-dim); stroke-width: calc(var(--edge-w) * .85); }
-.edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--ink); }
+.edge-layer .play-badge.interactive rect { pointer-events: all; cursor: pointer; }
+.edge-layer .play-badge rect { fill: var(--surface); stroke: var(--play-wire); stroke-width: calc(var(--edge-w) * .85); }
+.edge-layer .play-badge text { font-family: var(--canvas-font); font-size: 11px; font-weight: 700; fill: var(--play-wire); }
 /* "?": dây chưa nối vào luồng (không tới được từ điểm bắt đầu). */
 .edge-layer .play-badge.unknown rect { stroke-dasharray: 3 3; }
 .edge-layer .play-badge.unknown text { fill: var(--ink-dim); }

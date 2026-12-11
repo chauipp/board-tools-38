@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLAY_BADGE_R, placePlayBadges, pointAlong } from "./play-badges.js";
+import { PLAY_BADGE_R, placePlayBadges, playBadgeScale, pointAlong } from "./play-badges.js";
+
+test("vòng số co giãn theo zoom trong giới hạn 20–32 px màn hình", () => {
+  for (const [zoom, diameter] of [[0.3, 20], [0.5, 20], [1, 24], [1.25, 30], [1.5, 32], [2.4, 32]]) {
+    assert.ok(Math.abs(PLAY_BADGE_R * 2 * playBadgeScale(zoom) * zoom - diameter) < 1e-6);
+  }
+});
 
 // Tuyến thẳng từ a tới b, cùng hình dạng với route của lib/edge-routing.js.
 function line(a, b, steps = 20) {
@@ -27,11 +33,21 @@ test("hai dây cắt nhau ở giữa: hai vòng số không đè lên nhau, mỗ
   const a = line({ x: 0, y: 0 }, { x: 300, y: 300 });
   const b = line({ x: 300, y: 0 }, { x: 0, y: 300 });
   const out = placePlayBadges([{ id: 1, route: a }, { id: 2, route: b }], [a.end, b.end]);
-  // Dây tạo trước giữ chỗ giữa.
-  assert.deepEqual(out.get(1), { x: 150, y: 150 });
+  for (const point of out.values()) {
+    assert.ok(dist(point, { x: 150, y: 150 }) >= PLAY_BADGE_R + 3);
+  }
   assert.ok(dist(out.get(1), out.get(2)) >= PLAY_BADGE_R * 2, "hai vòng số phải rời nhau");
   const p = out.get(2);
   assert.ok(Math.abs(p.x + p.y - 300) < 1e-6, "vòng số của dây 2 phải nằm trên dây 2");
+});
+
+test("vòng số tránh thân dây quay lại dù dây đó không mang số", () => {
+  const route = line({ x: 0, y: 0 }, { x: 100, y: 0 }, 1);
+  const crossing = line({ x: 50, y: -300 }, { x: 50, y: 200 }, 1);
+  const out = placePlayBadges([{ id: 1, route }], [], PLAY_BADGE_R, [{ id: 1, route }, { id: 2, route: crossing }]);
+  const point = out.get(1);
+  assert.equal(point.y, 0);
+  assert.ok(Math.abs(point.x - 50) >= PLAY_BADGE_R + 3);
 });
 
 test("vòng số không đè lên mũi tên của dây khác", () => {

@@ -29,6 +29,9 @@ export async function run(log) {
   await mountBoard();
   await step(() => {});
   const fail = (msg) => { throw new Error(msg); };
+  // Bảng chỉ có lớp Làm: không có gì bị mờ nên thanh độ mờ không hiện (một điều
+  // khiển ít hơn cho người mới). Trường hợp có thứ bị mờ: scenarios/layers.jsx.
+  if (document.querySelector(".layer-dim")) fail("ở chế độ Làm không có gì bị mờ nên không được hiện thanh độ mờ");
 
   if (!document.querySelector(".empty-hint")) fail("board trống phải có khối chào (kiểm sai chỗ)");
   if (tip()) fail("mở board trống không được bật mẹo nào: mẹo chỉ tới khi người dùng làm tới bước đó");

@@ -47,7 +47,7 @@ export function useBoardDerived({
   // Router chỉ thấy phần đang hiện: thẻ trong nhánh thu gọn không làm vật cản
   // hay chiếm điểm nối. Cạnh phải của thẻ có nút thu gọn được chừa chỗ cho nút.
   const routingInputs = useMemo(
-    () => projectRoutingInputs(edges || EMPTY_ARRAY, nodeById, hiddenNodeIds, hiddenEdgeIds),
+    () => projectRoutingInputs(edges ?? EMPTY_ARRAY, nodeById, hiddenNodeIds, hiddenEdgeIds),
     [edges, nodeById, hiddenNodeIds, hiddenEdgeIds]
   );
   const protectedRightIds = useMemo(

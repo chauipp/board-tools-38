@@ -57,7 +57,7 @@ export default function BoardPopovers({ addComment, bridgeEdges, crossingMenu, r
       {colorDrag && (
         <div className="chip-ghost" style={{ left: colorDrag.x, top: colorDrag.y }}>
           <span className="dot" style={{ background: colorVar(colorDrag.token) }}></span>
-          <DropCount targetId={dropTargetId} idsFor={dropIdsFor} />
+          {colorDrag.motionEdgeId == null ? <DropCount targetId={dropTargetId} idsFor={dropIdsFor} /> : t`Thả để đổi màu chấm chạy`}
         </div>
       )}
 

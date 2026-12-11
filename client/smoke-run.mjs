@@ -80,7 +80,14 @@ if (SCENARIO === "workspace") {
 }
 // Kịch bản `layers` (hai lớp Làm / Chơi): thẻ A thuộc cả hai lớp, phần còn lại
 // là dữ liệu kiểu cũ (không field lớp = lớp Làm).
-if (SCENARIO === "layers") board.nodes[0].layers = ["work", "play"];
+if (SCENARIO === "layers") {
+  board.nodes[0].layers = ["work", "play"];
+  board.drawings = [
+    { id: 1, kind: "line", color: "pen-red", w: 2, pts: [2400, 2300, 2500, 2400] },
+    { id: 2, kind: "text", color: "pen-mono", size: 16, pts: [2400, 2500], text: "Play note", layers: ["play"] }
+  ];
+  board.nextDrawingId = 3;
+}
 // Kịch bản `viewer`: cùng board, người mở chỉ có quyền xem.
 if (SCENARIO === "viewer") board.role = "viewer";
 // Kịch bản `onboarding`: board TRỐNG, như lúc người mới vừa tạo xong.

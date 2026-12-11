@@ -212,6 +212,7 @@ export function validateBoardPayload(body) {
   for (const group of body.groups || []) {
     const geo = checkGeometry(group, "khung");
     if (geo) return geo;
+    if (group.layers !== undefined && !isLayerList(group.layers)) return "group.layers không hợp lệ";
   }
 
   // Nét vẽ là chỗ dễ phình nhất: một nét là một mảng toạ độ, và số nét thì không
@@ -220,6 +221,7 @@ export function validateBoardPayload(body) {
   let totalPoints = 0;
   for (const drawing of body.drawings || []) {
     if (badNumber(drawing.id)) return "nét vẽ có id không phải số dùng được";
+    if (drawing.layers !== undefined && !isLayerList(drawing.layers)) return "drawing.layers không hợp lệ";
     const pts = drawing.pts;
     if (pts === undefined) continue;
     if (!Array.isArray(pts)) return "nét vẽ có pts không phải mảng";

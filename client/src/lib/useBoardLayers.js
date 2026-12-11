@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_LAYERS, LAYER_PLAY, inLayer } from "../../../shared/board-layers.js";
 import {
-  addEdgeToLayer, addNodeToLayer, canAddEdgeToLayer, removeEdgeFromLayer, removeNodeFromLayer, setEdgePlayBack, setPlayStart
+  addNodeToLayer, removeEdgeFromLayer, removeNodeFromLayer, setEdgePlayBack, setPlayStart
 } from "./board-layers.js";
 import { EMPTY_PLAY_FLOW, computePlayFlow, playInputOf, playSignature } from "./play-flow.js";
 import { clampLayerDim, loadLayerDim, loadLayerMode, saveLayerDim, saveLayerMode } from "./layer-prefs.js";
@@ -12,7 +12,7 @@ import { clampLayerDim, loadLayerDim, loadLayerMode, saveLayerDim, saveLayerMode
 // - số trên dây chơi (lib/play-flow.js), tính lại khi CẤU TRÚC lớp Chơi đổi;
 // - thao tác thêm/bỏ lớp, điểm bắt đầu, dây quay lại — mỗi thao tác là một lần
 //   commit như mọi lần sửa board (lưu, đồng bộ, hoàn tác được);
-// - thẻ/dây mờ đang được "nhắm" trên màn cảm ứng (`pick`): chạm lần đầu để xem
+// - thẻ mờ đang được nhắm trên màn cảm ứng: chạm lần đầu để xem
 //   trước, chạm lần nữa để thêm.
 //
 // `onModeChange` chạy khi đổi chế độ (bỏ vùng chọn, đóng ô sửa…): thứ đang chọn
@@ -20,7 +20,7 @@ import { clampLayerDim, loadLayerDim, loadLayerMode, saveLayerDim, saveLayerMode
 export function useBoardLayers({ store, board, role, onModeChange }) {
   const [mode, setModeState] = useState(() => loadLayerMode(window.localStorage));
   const [dim, setDimState] = useState(() => loadLayerDim(window.localStorage));
-  const [pick, setPick] = useState(null); // { kind: "node" | "edge", id } | null
+  const [pick, setPick] = useState(null); // ID thẻ được nhắm
   // Gán ngay trong lúc render (như boardRef): commit đọc ref này để gắn lớp
   // cho thẻ và dây vừa tạo.
   store.layerModeRef.current = mode;
@@ -50,11 +50,12 @@ export function useBoardLayers({ store, board, role, onModeChange }) {
     [signature]
   );
 
-  // Có thẻ hay dây nào đang bị làm mờ ở chế độ này không. Thanh độ mờ ở thanh
-  // trên chỉ có việc để làm khi câu trả lời là có (BoardTopBar).
+  // Có thẻ, dây, khung hay nét vẽ nào đang bị làm mờ ở chế độ này không. Thanh
+  // độ mờ ở thanh trên chỉ có việc để làm khi câu trả lời là có (BoardTopBar).
+  const groups = board?.groups, drawings = board?.drawings;
   const hasDimmed = useMemo(
-    () => !!(nodes?.some((node) => !inLayer(node, mode)) || edges?.some((edge) => !inLayer(edge, mode))),
-    [nodes, edges, mode]
+    () => [nodes, edges, groups, drawings].some((items) => items?.some((item) => !inLayer(item, mode))),
+    [nodes, edges, groups, drawings, mode]
   );
 
   const canEdit = role !== "viewer";
@@ -70,7 +71,6 @@ export function useBoardLayers({ store, board, role, onModeChange }) {
   }
 
   const addNode = (id, layer = mode) => { setPick(null); return change((b) => addNodeToLayer(b, id, layer)); };
-  const addEdge = (id, layer = mode) => { setPick(null); return change((b) => addEdgeToLayer(b, id, layer)); };
   const removeNode = (id, layer = mode) => change((b) => removeNodeFromLayer(b, id, layer));
   const removeEdge = (id, layer = mode) => change((b) => removeEdgeFromLayer(b, id, layer));
   const setStart = (id) => change((b) => setPlayStart(b, id));
@@ -80,9 +80,7 @@ export function useBoardLayers({ store, board, role, onModeChange }) {
     mode, setMode, dim, setDim, isPlay: mode === LAYER_PLAY, hasDimmed,
     playFlow, startId,
     pick, setPick,
-    addNode, addEdge, removeNode, removeEdge, setStart, setEdgeBack,
-    // Tra nhanh cho component: thẻ/dây có thuộc lớp đang xem không.
-    inMode: (item) => inLayer(item, mode),
-    canAddEdge: (edge) => canEdit && canAddEdgeToLayer(edge, mode)
+    addNode, removeNode, removeEdge, setStart, setEdgeBack,
+    inMode: (item) => inLayer(item, mode)
   };
 }

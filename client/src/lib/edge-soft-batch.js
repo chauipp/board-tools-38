@@ -2,12 +2,13 @@ import { proposeSoftRoutes } from './edge-soft-candidates.js';
 import { createRouteIndex, routeConflicts } from './edge-soft-conflicts.js';
 import { controlHits, controlZones } from './edge-soft-geometry.js';
 import { createLaneIndex, softMazeRoute } from './edge-soft-maze.js';
-import { allocatePortBanks, jobSides } from './edge-soft-ports.js';
+import { allocatePortBanks, facingSidePairs, jobSides } from './edge-soft-ports.js';
 
 const MAX_NEIGHBOURS = 24;
 const MIN_OVERLAP = 8;
 const OVERLAP_STEP = 4;
-const SEGMENT_PENALTY = 18;
+const BEND_COST = 90;
+const SIDE_RANK_COST = 8;
 const MAX_FULL_FALLBACKS = 40;
 // Mọi tiêu chí quy về "px đường đi" để không tiêu chí nào thắng tuyệt đối:
 // một chỗ cắt (có cầu vượt) đáng ~150px vòng, sượt cụm nút thu gọn (chỉ hiện
@@ -45,7 +46,7 @@ function zonesFor(job) {
 }
 
 // Chọn một Route cho mỗi job. Dây ngắn chọn trước; mỗi ứng viên được chấm
-// bằng một chi phí (độ dài + phạt số đoạn, chạm nút, cắt và chồng dây so với
+// bằng một chi phí (độ dài + phạt số góc, chạm nút, cắt và chồng dây so với
 // tối đa 24 tuyến láng giềng đã chọn), hòa thì lấy thứ tự ứng viên. Không có ứng viên hợp lệ
 // thì gọi `fallback(job, fast)`; sau 40 lần, fallback được yêu cầu chạy nhanh.
 export function routeSoftBatch(jobs, fallback, intersectsRect) {
@@ -77,9 +78,9 @@ export function routeSoftBatch(jobs, fallback, intersectsRect) {
   // Đường xuyên khe tốn nhất, nên có ngân sách: sau MAX_FULL_FALLBACKS lần
   // trong một lần định tuyến thì thôi thử (và fallback được yêu cầu chạy nhanh).
   const mazeBudgetLeft = () => fallbacks < MAX_FULL_FALLBACKS;
-  function tryMaze(job) {
+  function tryMaze(job, sides) {
     if (!mazeBudgetLeft()) return null;
-    const maze = softMazeRoute(job, banks, intersectsRect, lanes);
+    const maze = softMazeRoute(job, banks, intersectsRect, lanes, sides);
     if (job.obstacles.length) fallbacks++;
     return maze;
   }
@@ -93,7 +94,8 @@ export function routeSoftBatch(jobs, fallback, intersectsRect) {
       candidate,
       candidateIndex: firstIndex + i,
       base: candidate.length
-        + SEGMENT_PENALTY * (candidate.segments.length - 1)
+        + BEND_COST * (candidate.bends ?? 0)
+        + SIDE_RANK_COST * (candidate.sideRank ?? 0)
         + CONTROL_COST * controlHits(candidate, zones)
         + busyCost(job, candidate.sides),
     })).sort((p, q) => p.base - q.base || p.candidateIndex - q.candidateIndex);
@@ -123,7 +125,15 @@ export function routeSoftBatch(jobs, fallback, intersectsRect) {
     let route;
     if (!candidates.length) {
       const fast = !mazeBudgetLeft();
-      route = tryMaze(job) || fallback(job, fast);
+      route = tryMaze(job);
+      if (!route && job.obstacles.length) {
+        const [primaryFrom, primaryTo] = jobSides(job);
+        const alternate = facingSidePairs(job).find(([from, to]) => {
+          return from !== primaryFrom || to !== primaryTo;
+        });
+        if (alternate) route = tryMaze(job, alternate);
+      }
+      route ||= fallback(job, fast);
     } else {
       const zones = zonesFor(job);
       let best = pick(job, zones, candidates, 0, null);

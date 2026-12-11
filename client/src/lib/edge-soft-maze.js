@@ -220,7 +220,10 @@ function simplify(points) {
     while (out.length > 1) {
       const a = out.at(-2);
       const b = out.at(-1);
-      if (Math.abs((b.x - a.x) * (p.y - b.y) - (b.y - a.y) * (p.x - b.x)) > 1e-9) break;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx * (p.y - b.y) - dy * (p.x - b.x)) > 1e-9
+          || dx * (p.x - b.x) + dy * (p.y - b.y) < 0) break;
       out.pop();
     }
     out.push(p);
@@ -228,7 +231,9 @@ function simplify(points) {
   return out;
 }
 
-function rounded(points, maxRadius) {
+export function roundedOrthogonalRoute(path, maxRadius = RADII[0]) {
+  const points = simplify(path);
+  if (points.length < 2) return null;
   const segments = [];
   const unit = (a, b) => {
     const length = Math.hypot(b.x - a.x, b.y - a.y);
@@ -252,13 +257,14 @@ function rounded(points, maxRadius) {
     });
   }
   segments.push({ to: points.at(-1) });
-  return makeSoftRoute(points[0], segments);
+  const route = makeSoftRoute(points[0], segments);
+  return route && Object.assign(route, { bends: points.length - 2 });
 }
 
-export function softMazeRoute(job, banks, intersectsRect, lanes) {
+export function softMazeRoute(job, banks, intersectsRect, lanes, sides = jobSides(job)) {
   const bank = banks.get(job.edge.id);
   if (!bank) return null;
-  const [fromSide, toSide] = jobSides(job);
+  const [fromSide, toSide] = sides;
   if (!bank.from[fromSide] || !bank.to[toSide]) return null;
   const from = { point: bank.from[fromSide].point, normal: SIDE_NORMALS[fromSide] };
   const to = { point: bank.to[toSide].point, normal: SIDE_NORMALS[toSide] };
@@ -290,11 +296,11 @@ export function softMazeRoute(job, banks, intersectsRect, lanes) {
       if (path) break;
     }
     if (!path) return null;
-    const points = simplify([start, ...path, end]);
+    const points = [start, ...path, end];
     // Khe hẹp: góc bo lớn cắt lẹm vào góc thẻ bên trong. Thu nhỏ dần bán kính.
     let hits = [];
     for (const radius of RADII) {
-      const route = rounded(points, radius);
+      const route = roundedOrthogonalRoute(points, radius);
       if (!route) return null;
       if (intersectsRect(route, endpointBox(job.a)) || intersectsRect(route, endpointBox(job.b))) continue;
       hits = job.obstacles.filter(r => {
