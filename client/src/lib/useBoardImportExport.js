@@ -8,6 +8,7 @@ import { parseBoardImport } from "./board-export.js";
 import { keepCounters } from "./rebase.js";
 import { newNode } from "./board-items.js";
 import { useLingui } from "@lingui/react/macro";
+import { notify } from "./dialogs.js";
 import { BOARD_SNAPSHOT_LIMITS } from "../../../shared/board-snapshots.js";
 
 // Các lối đưa dữ liệu vào/ra board không đi qua thao tác trên canvas: xuất PNG,
@@ -29,7 +30,7 @@ export function useBoardImportExport({
   }
 
   function exportMarkdown() {
-    const markdown = outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Liên kết` });
+    const markdown = outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Dây nối` });
     downloadText(markdown, "text/markdown;charset=utf-8", exportFileName(board, store.lastUpdatedAtRef.current, "md"));
   }
 
@@ -68,7 +69,7 @@ export function useBoardImportExport({
   function handleImportConfirm() {
     const imported = parseBoardImport(ioText);
     if (!imported) {
-      alert(t`JSON không hợp lệ — kiểm tra lại nội dung đã dán.`);
+      notify(t`JSON không hợp lệ — kiểm tra lại nội dung đã dán.`);
       return;
     }
     // Ngoài try: lỗi lúc ghép vào board là lỗi của app, không phải "JSON không

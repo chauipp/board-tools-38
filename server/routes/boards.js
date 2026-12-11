@@ -4,8 +4,8 @@ import { getBoardRole, hasAllBoardsAccess } from "../auth.js";
 import { rateLimit } from "../rate-limit.js";
 import { asyncRoute } from "../http.js";
 import { AUTH_FIELDS, AUTH_FIELDS_VERSIONED, loadBoardWithRole, nextUpdatedAt } from "../board-access.js";
-import { DEFAULT_BOARD_KIND, isBoardKind } from "../../shared/board-kinds.js";
-import { DEFAULT_STATUSES, GAME_DESIGN_STATUSES, gameDesignTemplate, nextStatusIdFor } from "../board-templates.js";
+import { DEFAULT_BOARD_KIND, MAX_BOARD_NAME_LENGTH, boardTextLocale, isBoardKind } from "../../shared/board-kinds.js";
+import { boardTemplate, defaultStatuses, nextStatusIdFor } from "../board-templates.js";
 import { resolveGameDesignFields, validateBoardPayload, withNormalizedFlow } from "../board-payload.js";
 import { boardPayload, pickBoardContent, recentSaveFromOf, recentSaveIdsOf, saveIdOf, MAX_RECENT_SAVE_IDS } from "../board-fields.js";
 import { broadcastBoardUpdate, boardUpdatePayload } from "../realtime/broadcast.js";
@@ -53,8 +53,6 @@ const createBoardLimiter = rateLimit({
   error: "too_many_boards"
 });
 
-const MAX_BOARD_NAME_LENGTH = 200;
-
 router.post("/", createBoardLimiter, asyncRoute(async (req, res) => {
   const email = req.user.email.toLowerCase();
   const owned = await Board.countDocuments({ ownerEmail: email });
@@ -65,8 +63,11 @@ router.post("/", createBoardLimiter, asyncRoute(async (req, res) => {
   // trần độ dài: tên chỉ được đặt ở đây, không chỗ nào khác cắt nó (CQ-31).
   const name = (typeof req.body?.name === "string" ? req.body.name.trim().slice(0, MAX_BOARD_NAME_LENGTH) : "") || "Untitled board";
   const kind = isBoardKind(req.body?.kind) ? req.body.kind : DEFAULT_BOARD_KIND;
-  const template = kind === "game-design" && typeof req.body?.template === "string" ? req.body?.template : "";
-  const statuses = (kind === "game-design" ? GAME_DESIGN_STATUSES : DEFAULT_STATUSES).map((s) => ({ ...s }));
+  // Ngôn ngữ người tạo đang dùng: quyết định chữ có sẵn trong board (tên trạng
+  // thái mặc định, chữ trên bảng mẫu). Mẫu không thuộc loại board này thì bỏ
+  // qua: board mới là bảng trống.
+  const locale = boardTextLocale(req.body?.locale);
+  const statuses = defaultStatuses(kind, locale);
   const board = await Board.create({
     name,
     kind,
@@ -74,7 +75,7 @@ router.post("/", createBoardLimiter, asyncRoute(async (req, res) => {
     members: [],
     statuses,
     nextStatusId: nextStatusIdFor(statuses),
-    ...gameDesignTemplate(template)
+    ...boardTemplate(kind, req.body?.template, locale)
   });
   res.status(201).json({ id: String(board._id) });
 }, "Không tạo được board."));

@@ -58,6 +58,7 @@ export async function run(log) {
   const lineOff = () => document.querySelector(".ink-layer path").classList.contains("off-layer");
   const noteOff = () => document.querySelector(".ink-layer text").classList.contains("off-layer");
   if (frameOff() || lineOff() || !noteOff()) fail("ở Làm chỉ ghi chú Chơi mờ");
+  if (!document.querySelector(".layer-dim")) fail("ở chế độ Làm đang có ghi chú chỉ thuộc lớp Chơi (bị mờ) thì thanh độ mờ phải hiện");
 
   // ── 2. Chuyển sang chế độ Chơi: tuỳ chọn cá nhân, KHÔNG lưu vào board ────
   await click(layerBtn("play"));
@@ -233,6 +234,7 @@ export async function run(log) {
   if (!edgeG(1) || !edgeG(2) || !edgeG(madeEdge.id)?.classList.contains("off-layer") || !badge(madeEdge.id)?.classList.contains("off-layer")) fail("dây Chơi và vòng số hiện mờ ở chế độ Làm");
   if (!hasPairs(madeEdge.id) || !hasPairs(1)) fail("đổi chế độ giữ nhịp chấm của dây ở cả hai lớp");
   if (document.querySelector(".layer-banner, .qe-bar .qe-layer")) fail("điều khiển lớp Chơi phải ẩn ở chế độ Làm");
+  if (!document.querySelector(".layer-dim")) fail("chế độ Làm đang có thẻ chỉ thuộc lớp Chơi (bị mờ) thì thanh độ mờ phải hiện");
   await hover(card(made.id));
   if (hint() !== "Bấm để thêm vào lớp Làm") fail("gợi ý ở chế độ Làm sai");
   await click(card(made.id));

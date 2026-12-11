@@ -133,7 +133,7 @@ export async function run(log) {
   const press = (k) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true }));
   await act(async () => { press("p"); await wait(30); });
   const capture = document.querySelector(".ink-capture");
-  if (!capture) throw new Error("phím p phải mở mode Sửa (.ink-capture)");
+  if (!capture) throw new Error("phím p phải mở mode Vẽ (.ink-capture)");
   const drawingsNow = () => (lastPut()?.drawings || []).length;
   const putsBeforeInk = globalThis.__puts.length;
   const drawingsBeforeInk = drawingsNow();

@@ -9,12 +9,15 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "../lib/i18n.js";
 import IdeaMap from "../pages/IdeaMap.jsx";
 import { AuthProvider } from "../context/AuthContext.jsx";
+import DialogHost from "../components/DialogHost.jsx";
 
 export async function mountBoard() {
   const root = createRoot(document.getElementById("root"));
   await act(async () => {
     root.render(
       <I18nProvider i18n={i18n}>
+        {/* Như main.jsx: hộp hỏi lại và thông báo của app (lib/dialogs.js). */}
+        <DialogHost />
         <AuthProvider>
           <MemoryRouter initialEntries={["/idea-map/b1"]}>
             <Routes><Route path="/idea-map/:boardId" element={<IdeaMap />} /></Routes>

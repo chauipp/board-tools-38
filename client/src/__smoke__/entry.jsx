@@ -11,6 +11,7 @@ import { run as cardImages } from "./scenarios/card-images.jsx";
 import { run as dialogs } from "./scenarios/dialogs.jsx";
 import { run as viewer } from "./scenarios/viewer.jsx";
 import { run as layers } from "./scenarios/layers.jsx";
+import { run as onboarding } from "./scenarios/onboarding.jsx";
 
 export const scenarios = {
   board,
@@ -22,5 +23,6 @@ export const scenarios = {
   "card-images": cardImages,
   dialogs,
   viewer,
-  layers
+  layers,
+  onboarding
 };

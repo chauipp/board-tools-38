@@ -74,7 +74,37 @@ test("B1: board game-design từ template vẫn giữ nextStatusId đúng", asyn
   const { request, created } = await fixture(t);
   await request("POST", "/api/boards", { name: "x", kind: "game-design", template: "combat" });
   assert.equal(created[0].nextStatusId, Math.max(...GAME_DESIGN_STATUSES.map((s) => s.id)) + 1);
-  assert.equal(created[0].nextNodeId, 4);
+  assert.equal(created[0].nextNodeId, created[0].nodes.length + 1);
+  assert.ok(created[0].nodes.length > 0, "mẫu combat phải có thẻ");
+});
+
+test("tạo board: mẫu của Bảng thường dùng được, mẫu sai loại board thì ra bảng trống", async (t) => {
+  const { request, created } = await fixture(t);
+  await request("POST", "/api/boards", { name: "x", kind: "idea", template: "starter" });
+  assert.equal(created[0].nodes.length, 4);
+  assert.equal(created[0].groups.length, 1);
+  assert.equal(created[0].nextGroupId, 2);
+  assert.deepEqual(created[0].statuses, DEFAULT_STATUSES);
+  // "combat" là mẫu của Game Design: Bảng thường không nhận, và không có gì
+  // của mẫu lọt vào board.
+  await request("POST", "/api/boards", { name: "x", kind: "idea", template: "combat" });
+  assert.equal(created[1].nodes, undefined);
+  assert.equal(created[1].nextNodeId, undefined);
+  // Không phải chuỗi cũng là bảng trống, không phải lỗi 500.
+  const res = await request("POST", "/api/boards", { name: "x", kind: "game-design", template: { $ne: "" } });
+  assert.equal(res.status, 201);
+  assert.equal(created[2].nodes, undefined);
+});
+
+test("tạo board: chữ có sẵn theo ngôn ngữ người tạo, lạ hoặc thiếu thì tiếng Việt", async (t) => {
+  const { request, created } = await fixture(t);
+  await request("POST", "/api/boards", { name: "x", kind: "idea", template: "starter", locale: "en" });
+  assert.equal(created[0].statuses[0].name, "New idea");
+  assert.equal(created[0].nodes[0].title, "Weekend picnic");
+  assert.deepEqual(created[0].statuses.map((s) => [s.id, s.color]), DEFAULT_STATUSES.map((s) => [s.id, s.color]));
+  await request("POST", "/api/boards", { name: "x", kind: "idea", template: "starter", locale: "fr" });
+  assert.deepEqual(created[1].statuses, DEFAULT_STATUSES);
+  assert.equal(created[1].nodes[0].title, "Dã ngoại cuối tuần");
 });
 
 test("routes: id không phải ObjectId thì 404 not_found (CastError), ở cả bốn router", async (t) => {

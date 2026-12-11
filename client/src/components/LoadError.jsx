@@ -5,18 +5,18 @@ export default function LoadError({ code }) {
     <div style={{ padding: 40 }}>
       {code === "board_limit_reached" ? (
         <Trans>
-          Bạn đã tạo tối đa số board cho phép. Xoá bớt board không dùng nữa rồi thử lại.
+          Bạn đã tạo tối đa số bảng cho phép. Xoá bớt bảng không dùng nữa rồi thử lại.
         </Trans>
       ) : code === "too_many_boards" ? (
         <Trans>
-          Bạn vừa tạo quá nhiều board trong một giờ. Chờ một lát rồi thử lại.
+          Bạn vừa tạo quá nhiều bảng trong một giờ. Chờ một lát rồi thử lại.
         </Trans>
       ) : code === "BOARD_NOT_FOUND" ? (
         // Server trả 404 cho cả board không tồn tại lẫn board mình không phải
         // thành viên (cố tình không lộ board nào có thật), nên câu chữ phải phủ
         // được cả hai trường hợp.
         <Trans>
-          Không mở được board này. Có thể board đã bị xoá, hoặc bạn chưa được mời vào board.
+          Không mở được bảng này. Có thể bảng đã bị xoá, hoặc bạn chưa được mời vào bảng.
         </Trans>
       ) : (
         <Trans>

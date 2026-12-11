@@ -1,5 +1,5 @@
 /* Lớp bắt chuột vẽ (.ink-capture) nằm ở z-index 8; không nâng z-index ở đây
-   thì mode Sửa che mất nút zoom, giống lý do .focus-banner đã có z-index 40. */
+   thì mode Vẽ che mất nút zoom, giống lý do .focus-banner đã có z-index 40. */
 /* Cùng mép 12px và cùng bo góc với .island: nút zoom là đảo góc dưới phải, chỉ
    khác ở chỗ nó tự lo phần ruột nên không mượn class .island. z-index 50 để nằm
    cùng tầng với các đảo kia. */
@@ -12,6 +12,7 @@
 .zoom-ctrl .pct { font-size: 11px; width: 44px; text-align: center; color: var(--ink-dim); }
 .zoom-ctrl .sep { width: 1px; height: 18px; background: var(--line); }
 .zoom-ctrl button.on { color: var(--accent); }
+.zoom-ctrl .help-btn { font-size: 13px; font-weight: 600; }
 
 /* Bản đồ thu nhỏ: đảo riêng ngồi ngay trên nút zoom (30px cao + 12px mép + 8px
    khe = 50px). Cùng mặt kính với .island và .zoom-ctrl — nó là chrome nổi trên

@@ -10,6 +10,7 @@ import BranchCollapseButton from "./BranchCollapseButton.jsx";
 import { isCardType } from "../../../shared/card-types.js";
 import SketchPaper from "./board/SketchPaper.jsx";
 import QuickEditBar from "./board/QuickEditBar.jsx";
+import CardSelectBar from "./board/CardSelectBar.jsx";
 import { cardTypeColor, CardTypeDeco, CardTypeFieldInputs, CardTypeFacts, CardTypeHead, CardTypeLead } from "./board/card-type-ui.jsx";
 import { isInteractiveTarget } from "../lib/input-targets.js";
 import { layerClasses } from "../lib/board-layers.js";
@@ -49,7 +50,7 @@ function IdeaCard({
   editing, dimmed, linkPending, dropTarget, selected, flash,
   branchCanCollapse, branchCollapsed, branchHiddenCount, onBranchToggle,
   observeCard, canEdit, layoutLocked, layoutSwappable, treeSwapState, typeSkin, customType, customTypes, palette, sketching, progressDone, progressTotal,
-  layerHot, playStart, h
+  layerHot, playStart, solo, h
 }) {
   const { t } = useLingui();
   // Form ô sửa, nạp lại từ thẻ ngay lượt render mở ô (lib/useCardEditForm.js).
@@ -76,6 +77,9 @@ function IdeaCard({
   if (linkPending) classNames.push("link-pending");
   if (dropTarget) classNames.push("drop-target");
   if (selected) classNames.push("selected");
+  // `solo`: thẻ này là thứ DUY NHẤT đang chọn. Khi đó bốn dấu + nối thẻ hiện
+  // sẵn (connectors.css) và thanh thao tác nổi phía trên (CardSelectBar.jsx).
+  if (solo) classNames.push("solo");
   if (flash) classNames.push("flash");
   // Màu thẻ tô NỀN chứ không còn là vạch viền trái. Giá trị thật do CSS trộn ra
   // từ --tint (xem .idea-card.tinted), nên một token màu tự cho ra nền đúng ở
@@ -101,7 +105,7 @@ function IdeaCard({
   if (node.sketch) classNames.push("sketch-card");
   if (sketching) classNames.push("sketching");
 
-  const edited = () => editedCardFields(origin, typeSkin ? { title, desc, tagId, statusId, type, typeFields } : { title, desc, tagId, statusId }, t`Ý tưởng mới`);
+  const edited = () => editedCardFields(origin, typeSkin ? { title, desc, tagId, statusId, type, typeFields } : { title, desc, tagId, statusId }, t`Thẻ mới`);
   // Đăng ký với board hàm đọc phần đang sửa: mở ô sửa thẻ khác (hay thêm thẻ,
   // trình chiếu) thì board lưu phần này trước thay vì bỏ nó (U-5).
   const editedRef = useRef(edited);
@@ -141,11 +145,11 @@ function IdeaCard({
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <div className="edit-form qe-form">
-          <input type="text" className="qe-title" autoFocus onFocus={(e) => e.target.select()} value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên ý tưởng`} onKeyDown={handleEditKeyDown} />
+          <input type="text" className="qe-title" autoFocus onFocus={(e) => e.target.select()} value={title} onChange={(e) => { setTitle(e.target.value); h.liveText(node.id, "title", e.target.value); }} placeholder={t`Tên thẻ`} onKeyDown={handleEditKeyDown} />
           <textarea className="qe-desc" value={desc} onChange={(e) => { setDesc(e.target.value); h.liveText(node.id, "desc", e.target.value); }} placeholder={t`Mô tả ngắn`} onKeyDown={handleEditKeyDown} />
           {typeSkin && <CardTypeFieldInputs type={type} typeFields={typeFields} setTypeFields={setTypeFields} onKeyDown={handleEditKeyDown} statuses={statuses} />}
           <div className="qe-keys">
-            <Trans>Enter: lưu · Ctrl+Enter: lưu & tạo ý nối tiếp · Esc: hủy</Trans>
+            <Trans>Enter: lưu · Ctrl+Enter: lưu & tạo thẻ nối tiếp · Esc: hủy</Trans>
             {" · "}<button type="button" className="save-btn qe-link" onClick={() => h.save(node.id, edited())}><Trans>Lưu</Trans></button>
             {" · "}<button type="button" className="cancel-btn qe-link" onClick={h.cancelEdit}><Trans>Hủy</Trans></button>
             {hasNodeImage(node) && <>{" · "}<button type="button" className="qe-link" onClick={() => h.removeImage(node.id)}><Trans>Xoá ảnh</Trans></button></>}
@@ -168,7 +172,7 @@ function IdeaCard({
       data-layout-locked={layoutLocked ? "true" : undefined}
       data-layout-swappable={layoutSwappable ? "true" : undefined}
       data-tree-swap={treeSwapState}
-      title={layoutSwappable ? t`Kéo lên card cùng cấp để đổi chỗ nhánh` : undefined}
+      title={layoutSwappable ? t`Kéo lên thẻ cùng cấp để đổi chỗ nhánh` : undefined}
       // Bốn kiểu viền méo của skin vẽ tay, chọn theo id chứ không theo chỉ số
       // trong mảng: chỉ số đổi khi xoá một thẻ khác, và thẻ này sẽ đột nhiên méo
       // sang kiểu khác dù chẳng ai đụng vào nó.
@@ -288,11 +292,14 @@ function IdeaCard({
       </div>
       {canEdit && (
         <>
-          <span className="connector-zone top" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
-          <span className="connector-zone right" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
-          <span className="connector-zone bottom" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
-          <span className="connector-zone left" title={t`Bấm để tạo ý tưởng nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone top" title={t`Bấm để tạo thẻ nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "top")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone right" title={t`Bấm để tạo thẻ nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "right")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone bottom" title={t`Bấm để tạo thẻ nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "bottom")} onClick={(e) => e.stopPropagation()}>+</span></span>
+          <span className="connector-zone left" title={t`Bấm để tạo thẻ nối tiếp — giữ và kéo để nối tới thẻ khác`}><span className="connector-dot" onPointerDown={(e) => h.connectorMouseDown(e, node.id, "left")} onClick={(e) => e.stopPropagation()}>+</span></span>
         </>
+      )}
+      {solo && canEdit && el && (
+        <CardSelectBar node={node} cardEl={el} statuses={statuses} palette={palette ?? []} h={h} />
       )}
       {onBranchToggle && (branchCanCollapse || branchCollapsed) && (
         <BranchCollapseButton nodeId={node.id} collapsed={branchCollapsed} count={branchHiddenCount} selected={selected} onToggle={onBranchToggle} />

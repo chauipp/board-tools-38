@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { edgesMatch, screenToCanvas } from "./board-geometry.js";
 import { startDrag } from "./drag-session.js";
 import { clearBridge, setBridge, setBridgeStyle } from "./edge-crossings.js";
@@ -24,8 +24,8 @@ export function useEdgeInteractions({
   const [crossingMenu, setCrossingMenu] = useState(null);
   const [edgeDrag, setEdgeDrag] = useState(null); // { edgeId, end: "from"|"to", fixedKind, fixedId, x, y } | null
 
-  // Bật "Nối ý tưởng" mà vẫn còn ở mode Sửa thì vô dụng: `.ink-capture` phủ
-  // kín viewport ở mode Sửa và nuốt hết click lên thẻ, nên không bấm chọn
+  // Bật "Nối ý tưởng" mà vẫn còn ở mode Vẽ thì vô dụng: `.ink-capture` phủ
+  // kín viewport ở mode Vẽ và nuốt hết click lên thẻ, nên không bấm chọn
   // được thẻ nguồn/đích nào — bật lên rồi coi như chết. Bật link mode phải
   // kéo về mode Chuột (select) trước; tắt link mode thì giữ nguyên mode hiện
   // tại. Dùng chung cho cả phím tắt `l` và nút trên ToolRail.
@@ -35,6 +35,22 @@ export function useEdgeInteractions({
     setLinkMode(turningOn);
     setPendingSource(null);
   }
+
+  // Nút "Nối" trên thanh của thẻ đang chọn (CardSelectBar.jsx): bật chế độ nối
+  // với thẻ đó đã là thẻ bắt đầu, và chỉ cho MỘT lần nối — bấm thẻ đích (hoặc
+  // bấm lại thẻ bắt đầu để thôi) là chế độ nối tự tắt. Khác nút Nối thẻ trên
+  // thanh công cụ, vốn ở lại cho tới khi người dùng thoát.
+  const linkOnceRef = useRef(false);
+  function startLinkFrom(nodeId) {
+    enterMode("select");
+    setLinkMode(true);
+    setPendingSource(nodeId);
+    linkOnceRef.current = true;
+  }
+  useEffect(() => {
+    if (!linkMode) linkOnceRef.current = false;
+    else if (linkOnceRef.current && pendingSource == null) { linkOnceRef.current = false; setLinkMode(false); }
+  }, [linkMode, pendingSource]);
 
   // Một lượt kéo dây (CQ-37: trước đây ba bản chép): vẽ dây nháp theo con trỏ,
   // đánh dấu thẻ/khung đang nằm dưới nó, thả ra trên một đích thì `onDrop(t)`.
@@ -180,7 +196,7 @@ export function useEdgeInteractions({
   }
 
   return {
-    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, setLinkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, setEdgeDrag, toggleLinkMode, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge,
+    linkMode, setLinkMode, pendingSource, setPendingSource, linkDraft, setLinkDraft, edgeMenu, setEdgeMenu, crossingMenu, setCrossingMenu, bridgeEdges, restyleBridge, unbridgeEdges, edgeDrag, setEdgeDrag, toggleLinkMode, startLinkFrom, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleEdgeEndpointMouseDown, toggleEdge, updateEdge, deleteEdge,
     bind: (d) => { depsRef.current = d; }
   };
 }

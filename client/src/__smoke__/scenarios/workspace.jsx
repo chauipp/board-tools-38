@@ -35,11 +35,11 @@ export async function run(log) {
   // Mục lục và Snapshots vẫn đi qua menu chung sau khi inspector GD bị bỏ.
   if (!document.querySelector(".outline-panel .op-row") || !document.querySelector('.outline-panel button[aria-label="Đóng mục lục"]')) throw new Error("mục lục không còn điều hướng/đóng được trên board legacy");
   await act(async () => { document.querySelector('button[title="Menu"]').click(); await new Promise((r) => setTimeout(r, 10)); });
-  const snapshotsButton = Array.from(document.querySelectorAll(".menubar-dropdown button")).find((button) => button.textContent.trim() === "Snapshots");
+  const snapshotsButton = Array.from(document.querySelectorAll(".menubar-dropdown button")).find((button) => button.textContent.trim() === "Bản lưu");
   if (!snapshotsButton) throw new Error("menu chung không còn nút Snapshots");
   await act(async () => { snapshotsButton.click(); await new Promise((r) => setTimeout(r, 30)); });
   if (!document.querySelector(".snapshot-panel")) throw new Error("Snapshots không mở được trên board legacy");
-  await act(async () => { document.querySelector('.snapshot-panel button[aria-label="Đóng Snapshots"]').click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { document.querySelector('.snapshot-panel button[aria-label="Đóng Bản lưu"]').click(); await new Promise((r) => setTimeout(r, 20)); });
 
   // Dùng form chỉnh sửa thẻ thường và đường PUT thật của IdeaMap; các trường
   // legacy phải được gửi nguyên vẹn cùng title/desc mới.

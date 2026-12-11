@@ -39,7 +39,7 @@
   caret-color: currentColor;
 }
 
-/* Lớp bắt chuột phủ toàn khung nhìn, CHỈ tồn tại ở mode Sửa. Đây là lý do kéo
+/* Lớp bắt chuột phủ toàn khung nhìn, CHỈ tồn tại ở mode Vẽ. Đây là lý do kéo
    ngang qua trên một thẻ vẫn ra nét chứ không bị thẻ ăn mất chuột. z-index 8
    nằm dưới .tool-rail (30) nên thanh công cụ vẫn bấm được. */
 .ink-capture { position: absolute; inset: 0; z-index: 8; cursor: crosshair; }

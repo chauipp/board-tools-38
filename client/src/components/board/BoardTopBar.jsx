@@ -58,12 +58,12 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
               "Mời thành viên" nằm ở PresenceBar (đảo người), cạnh danh sách người
               đang mở board — mời ai đó là việc của cùng một mạch suy nghĩ. */}
           <TopMenu label={<IconMenu />} title={t`Menu`}>
-            <Link to="/idea-map" className="btn ghost"><Trans>← Danh sách board</Trans></Link>
+            <Link to="/idea-map" className="btn ghost"><Trans>← Danh sách bảng</Trans></Link>
             <div className="menubar-sep" />
             <button className="btn ghost" onClick={() => { setIoMode("export"); setIoText(JSON.stringify(boardExport(board, view, boardName, store.lastUpdatedAtRef.current), null, 2)); setIoOpen(true); }}><Trans>Xuất JSON</Trans></button>
             <button className="btn ghost" onClick={exportVersionedJson}><Trans>Tải JSON</Trans></button>
             <button className="btn ghost" data-mutating onClick={() => { setIoMode("import"); setIoText(""); setIoOpen(true); }}><Trans>Nhập JSON</Trans></button>
-            <button className="btn ghost" onClick={openSnapshots}>Snapshots</button>
+            <button className="btn ghost" onClick={openSnapshots}><Trans>Bản lưu</Trans></button>
             {/* Dung lượng PDF đứng cùng nhóm "dữ liệu" với Xuất/Nhập JSON, không
                 đứng cùng nhóm "cách xem" — nó nói về thứ đang chiếm chỗ trên
                 kho, chứ không đổi gì trên màn hình. */}
@@ -114,9 +114,9 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
           {/* HAI LỚP của board (shared/board-layers.js): lớp Làm là board như
               trước giờ, lớp Chơi là thứ tự người chơi đi qua. Công tắc và độ mờ
               của lớp còn lại là tuỳ chọn RIÊNG từng người (localStorage, như
-              "Chấm chạy trên dây"), không ghi vào board — nên không mang
+              "Chấm chạy trên dây nối"), không ghi vào board — nên không mang
               data-mutating và người chỉ xem vẫn đổi được. */}
-          <div className="layer-switch" role="group" aria-label={t`Lớp của board`}>
+          <div className="layer-switch" role="group" aria-label={t`Lớp của bảng`}>
             {BOARD_LAYERS.map((layer) => (
               <button
                 key={layer}
@@ -124,21 +124,27 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
                 className={"layer-switch-btn" + (layers.mode === layer ? " on" : "")}
                 aria-pressed={layers.mode === layer}
                 data-layer={layer}
-                title={layer === LAYER_PLAY ? t`Chế độ chơi: thứ tự người chơi đi qua` : t`Chế độ làm: board làm việc`}
+                title={layer === LAYER_PLAY ? t`Chế độ chơi: thứ tự người chơi đi qua` : t`Chế độ làm: bảng làm việc`}
                 onClick={() => layers.setMode(layer)}
               >{layer === LAYER_PLAY ? <Trans>Chơi</Trans> : <Trans>Làm</Trans>}</button>
             ))}
           </div>
-          <label className="layer-dim" title={t`Độ mờ của lớp còn lại`}>
-            <input
-              type="range"
-              min={LAYER_DIM_MIN} max={LAYER_DIM_MAX} step="1"
-              value={layers.dim}
-              aria-label={t`Độ mờ của lớp còn lại`}
-              onChange={(event) => layers.setDim(event.target.value)}
-            />
-            <span className="mono">{layers.dim}%</span>
-          </label>
+          {/* Thanh này chỉnh độ mờ của thứ KHÔNG thuộc lớp đang xem. Ở chế độ
+              Làm, board chưa dùng lớp Chơi thì không có gì mờ cả, nên thanh
+              trượt không điều khiển gì: chỉ hiện ở chế độ Chơi, hoặc khi chế độ
+              Làm đang có thẻ / dây nối chỉ thuộc lớp Chơi. */}
+          {(layers.isPlay || layers.hasDimmed) && (
+            <label className="layer-dim" title={t`Độ mờ của lớp còn lại`}>
+              <input
+                type="range"
+                min={LAYER_DIM_MIN} max={LAYER_DIM_MAX} step="1"
+                value={layers.dim}
+                aria-label={t`Độ mờ của lớp còn lại`}
+                onChange={(event) => layers.setDim(event.target.value)}
+              />
+              <span className="mono">{layers.dim}%</span>
+            </label>
+          )}
 
           <div className="island-sep" />
 
@@ -236,7 +242,7 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
             </details>
 
             <details className="look-section">
-              <summary><Trans>Chấm chạy trên dây</Trans></summary>
+              <summary><Trans>Chấm chạy trên dây nối</Trans></summary>
               <div className="look-section-content">
                 <label className="theme-row">
                   <span className="fb-count"><Trans>Bật hiệu ứng</Trans></span>
@@ -372,7 +378,7 @@ export default function BoardTopBar({ activeFilterCount, clearFilters, exportVer
 
         {activeFilterCount > 0 && (
           <div className="fb-tail">
-            <span className="fb-count mono" title={t`Số ý tưởng khớp bộ lọc`}>
+            <span className="fb-count mono" title={t`Số thẻ khớp bộ lọc`}>
               <Trans>Khớp {matchCount}/{board.nodes.length}</Trans>
             </span>
             <button className="fb-clear" onClick={clearFilters}><Trans>Xoá lọc</Trans></button>

@@ -30,7 +30,7 @@ const Icon = ({ id }) => <svg viewBox="0 0 20 20" width="15" height="15" fill="n
 // thanh nằm sát mép thì bảng tự trượt vào trong (--qe-shift). Đo mỗi khung hình
 // vì thanh bám theo thẻ và có thể dịch chuyển trong lúc bảng đang mở.
 const EDGE = 8;
-function QePop({ children }) {
+export function QePop({ children }) {
   const ref = useRef(null);
   useEffect(() => {
     let frame, shift = 0;

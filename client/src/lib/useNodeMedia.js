@@ -7,6 +7,7 @@ import { uploadBoardFile } from "./api.js";
 import { withUploadedImage, withoutNodeImage } from "./node-image.js";
 import { isUploadableImageType } from "../../../shared/board-files.js";
 import { useLingui } from "@lingui/react/macro";
+import { notify } from "./dialogs.js";
 
 // Ảnh và PDF gắn vào thẻ: dán ảnh từ clipboard (listener paste gắn một lần), thả
 // ảnh vào thẻ hoặc ra bảng, tải ảnh/PDF lên kho file của board, co giãn ảnh/PDF,
@@ -54,7 +55,7 @@ export function useNodeMedia({
   // lỗi với PDF vì cùng endpoint, cùng hạn mức.
   async function uploadImage(file) {
     if (!isUploadableImageType(file?.type)) {
-      window.alert(t`Định dạng ảnh này chưa được hỗ trợ.`);
+      notify(t`Định dạng ảnh này chưa được hỗ trợ.`);
       return null;
     }
     try {
@@ -69,7 +70,7 @@ export function useNodeMedia({
       } else if (err.code === "too_many_uploads") {
         msg = t`Bạn vừa tải lên quá nhiều ảnh trong một giờ. Chờ một lát rồi thử lại.`;
       }
-      window.alert(msg);
+      notify(msg);
       return null;
     }
   }
@@ -155,11 +156,11 @@ export function useNodeMedia({
       } else if (err.code === "too_many_uploads") {
         msg = t`Bạn vừa tải lên quá nhiều PDF trong một giờ. Chờ một lát rồi thử lại.`;
       }
-      window.alert(msg);
+      notify(msg);
       return;
     }
     // Giữ như trước khi chuyển sang api.js: lỗi lúc dựng thẻ sau khi tải xong
-    // cũng báo bằng alert, không thành promise bị từ chối mà không ai bắt.
+    // cũng báo cho người dùng, không thành promise bị từ chối mà không ai bắt.
     try {
       const current = boardRef.current;
       if (!current) return;
@@ -172,7 +173,7 @@ export function useNodeMedia({
       store.commit(next, { from: current });
       setSelectedIds(new Set([id]));
     } catch {
-      window.alert(t`Không thể tải PDF lên.`);
+      notify(t`Không thể tải PDF lên.`);
     }
   }
 

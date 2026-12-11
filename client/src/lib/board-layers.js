@@ -153,6 +153,7 @@ export function stampNewItems(next, prev, layer) {
   if (!newNodes && !newEdges && !newGroups && !newDrawings) return next;
   const stamp = (/** @type {Item[]} */ items, /** @type {Set<number>} */ ids) =>
     items.map((item) => (ids.has(item.id) ? { ...item, layers: [LAYER_PLAY] } : item));
+  /** @type {Board} */
   let out = {
     ...next,
     ...(newNodes ? { nodes: stamp(next.nodes, newNodes) } : {}),

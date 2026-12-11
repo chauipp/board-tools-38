@@ -72,7 +72,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   if (tool === "node") {
     const LEVEL_LABEL = levelLabels(t);
     return (
-      <div className="tool-options" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="tool-options" data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
         {CARD_LEVELS.map((lv) => (
           <button
             key={lv}
@@ -92,7 +92,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   if (tool === "text") {
     const SIZE_LABEL = { 14: t`Chữ nhỏ`, 20: t`Chữ vừa`, 30: t`Chữ lớn` };
     return (
-      <div className="tool-options" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="tool-options" data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
         {/* Ba nút cỡ chữ xếp MỘT CỘT, không dùng .tool-grid: lưới đó 2 cột, ba
             nút sẽ thành hàng 2 + hàng 1 lệch hẳn sang trái. Đây cũng là lý do
             ba nút độ dày nét của bút không nằm trong lưới. */}
@@ -132,7 +132,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   // KHÔNG có bảng hình và không có chế độ tô: laser không tạo ra hình nào.
   if (tool === "laser") {
     return (
-      <div className="tool-options" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="tool-options" data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
         <div className="tool-grid">
           {PEN_COLORS.map((token) => (
             <button
@@ -190,7 +190,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   if (tool === "eraser") {
     const partMode = prefs.erase === ERASE_PART;
     return (
-      <div className="tool-options" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="tool-options" data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
         <div className="tool-grid">
           <button
             type="button"
@@ -262,7 +262,7 @@ export default function ToolOptions({ tool, prefs, onPrefs, level, onLevel }) {
   };
 
   return (
-    <div className="tool-options" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="tool-options" data-tip-side="right" onPointerDown={(e) => e.stopPropagation()}>
       {isShape && (
         <>
           <div className="tool-grid">

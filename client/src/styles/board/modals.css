@@ -34,3 +34,44 @@
   font-size: 11px; padding: 5px 10px; border-radius: 4px; cursor: pointer; flex: 0 0 auto;
 }
 
+
+/* ---------- Bảng trợ giúp và phím tắt (HelpSheet.jsx) ---------- */
+.help-overlay {
+  position: fixed; inset: 0; z-index: 95; padding: 12px;
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
+  display: flex; align-items: center; justify-content: center;
+}
+.help-sheet {
+  width: min(820px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 18px 22px 20px; color: var(--ink);
+  /* .shell chặn bôi đen; nội dung trợ giúp thì chép được. */
+  user-select: text; -webkit-user-select: text;
+}
+.hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.hs-head h2 { margin: 0; font-size: 18px; }
+.hs-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; }
+.help-sheet h3 {
+  margin: 14px 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-dim);
+}
+.help-sheet dl { margin: 0; display: grid; gap: 7px; font-size: 12.5px; line-height: 1.45; }
+.help-sheet dd { margin: 0; color: var(--ink-dim); }
+.help-sheet dt { color: var(--ink); }
+.hs-steps > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+.hs-steps dt { font-weight: 600; }
+/* Bảng cử chỉ dùng lại của khối chào board trống: ở đây không cần vạch ngăn. */
+.help-sheet .eh-gestures { margin: 0; padding-top: 0; border-top: none; font-size: 12.5px; }
+.help-sheet .eh-gestures > div { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+.hs-keys > div { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.hs-keys dt { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.hs-keys dt > span { display: inline-flex; align-items: center; gap: 3px; }
+.hs-plus { color: var(--ink-dim); font-size: 11px; }
+.help-sheet kbd {
+  display: inline-block; min-width: 20px; padding: 1px 5px; text-align: center;
+  font: inherit; font-size: 11px; line-height: 16px; color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px;
+}
+.hs-note { margin: 12px 0 0; font-size: 11.5px; color: var(--ink-dim); }
+.hs-replay { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.hs-replay .hs-note { margin-top: 6px; }

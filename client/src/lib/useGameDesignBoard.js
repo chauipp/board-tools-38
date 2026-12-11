@@ -75,7 +75,7 @@ export function useGameDesignBoard({
     const updatedAt = store.lastUpdatedAtRef.current;
     const md = board.kind === "game-design"
       ? gameDesignMarkdown(exportSource(board, boardName, updatedAt))
-      : outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Liên kết` });
+      : outlineToMarkdown(board, frameCardSize, { other: t`Khác`, links: t`Dây nối` });
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

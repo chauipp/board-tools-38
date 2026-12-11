@@ -40,7 +40,7 @@ function PanelErrorFallback({ error, onClose }) {
         <div><h2><Trans>Panel này gặp lỗi</Trans></h2></div>
         {onClose && <button type="button" className="btn ghost icon" aria-label={t`Đóng panel bị lỗi`} onClick={onClose}>×</button>}
       </div>
-      <p className="gd-help"><Trans>Panel không hiển thị được. Board và dữ liệu vẫn an toàn. Đóng panel rồi mở lại để thử lần nữa.</Trans></p>
+      <p className="gd-help"><Trans>Panel không hiển thị được. Bảng và dữ liệu vẫn an toàn. Đóng panel rồi mở lại để thử lần nữa.</Trans></p>
       {onClose && <button type="button" className="btn" onClick={onClose}><Trans>Đóng panel</Trans></button>}
       <div style={{ marginTop: 8, fontSize: 11, color: "var(--ink-dim)" }}>{String(error?.message || error)}</div>
     </section>

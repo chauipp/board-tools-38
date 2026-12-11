@@ -20,6 +20,8 @@ const Calculator = React.lazy(() => import("./pages/Calculator.jsx"));
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import AuthGate from "./components/AuthGate.jsx";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
+import TipLayer from "./components/TipLayer.jsx";
+import DialogHost from "./components/DialogHost.jsx";
 
 function IdentityChip() {
   const { user, logout } = useAuth();
@@ -65,6 +67,10 @@ function IdeaMapRoute() {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <I18nProvider i18n={i18n}>
+      {/* Tooltip chung: đọc thuộc tính `title` của mọi nút ở mọi trang. */}
+      <TipLayer />
+      {/* Hộp hỏi lại và thông báo của app, thay hộp của trình duyệt (lib/dialogs.js). */}
+      <DialogHost />
       <AuthProvider>
         <AuthGate>
           <BrowserRouter>

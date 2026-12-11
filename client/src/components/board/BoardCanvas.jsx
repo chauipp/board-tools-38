@@ -39,6 +39,13 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
   const { board, role } = store;
   const { marquee, selBounds, selectedDrawingIds, selectedEdgeIds, selectedGroupIds, selectedIds } = selection;
   const { view } = camera;
+  // Thẻ đang được chọn MỘT MÌNH: thẻ đó hiện thanh thao tác và bốn dấu + nối
+  // thẻ (IdeaCard `solo`, CardSelectBar.jsx). Không tính khi đang ở công cụ
+  // khác, đang nối, đang sửa hay đang vẽ thẻ bản vẽ — lúc đó thanh chỉ che bảng.
+  const soloCardId = role !== "viewer" && mode === "select" && !linkMode && editingId == null && sketchEditId == null
+    && !edgeDrag && !linkDraft
+    && selectedIds.size === 1 && selectedGroupIds.size === 0 && selectedEdgeIds.size === 0 && selectedDrawingIds.size === 0
+    ? selectedIds.values().next().value : null;
   // Thu nhỏ dưới 50% thì thẻ Màu mè vẫn là Màu mè nhưng vẽ BẢN NHẸ: bỏ bóng đổ,
   // nền nhiều lớp và chi tiết nhỏ hơn vài pixel. Chỉ đổi một class trên .canvas,
   // không đổi prop của thẻ, nên qua ngưỡng không dựng lại thẻ nào.
@@ -163,7 +170,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
             trọn một cạnh. Với hình định nghĩa bằng hộp bao (chữ nhật, ê-líp,
             hình thoi, tam giác cân) thì góc là góc hộp và cạnh là mép hộp —
             xem ghi chú dài ở lib/shape.js về lý do hai ý nghĩa khác nhau.
-            Hiện ở mode Chuột, VÀ ở mode Sửa khi đang cầm BÚT. Ở mode Sửa thì
+            Hiện ở mode Chuột, VÀ ở mode Vẽ khi đang cầm BÚT. Ở mode Vẽ thì
             `.ink-capture` phủ kín khung nhìn nên chúng không tự nhận được
             chuột — handleInkCaptureMouseDown dò tay để bắt hộ (xem
             shapeHandleAt). Cố ý chỉ ở tool Bút: cục gôm quét trúng tay cầm là
@@ -190,7 +197,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
             kéo góc ảnh, bấm chip… tất cả còn nguyên.
             Bốn tay cầm ở góc thì NGƯỢC LẠI, chúng bật lại pointer-events —
             chúng là thứ duy nhất trong hộp cướp chuột, và chỉ ở đúng 4 ô nhỏ.
-            Chỉ hiện ở mode Chuột: ở mode Sửa cả khung nhìn đã bị .ink-capture
+            Chỉ hiện ở mode Chuột: ở mode Vẽ cả khung nhìn đã bị .ink-capture
             phủ kín, tay cầm sẽ không bao giờ bấm được, mà vẫn che mất chỗ vẽ. */}
         {selBounds && mode === "select" && (
           <div
@@ -288,6 +295,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
               linkPending={linkMode && pendingSource === liveNode.id}
               dropTarget={isNodeDropTarget(liveNode.id)}
               selected={selectedIds.has(liveNode.id)}
+              solo={soloCardId === liveNode.id}
               flash={flashId === liveNode.id}
               typeSkin={cardTypeSkin}
               sketching={sketchEditId === liveNode.id}
@@ -380,7 +388,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
                     setCrossingMenu({ a: edge.id, b: otherId, x: e.clientX, y: e.clientY });
                   }}
                 >
-                  <title>{t`Chọn dây vượt lên ở giao điểm này`}</title>
+                  <title>{t`Chọn dây nối vượt lên ở giao điểm này`}</title>
                 </circle>
               ))}
             </svg>

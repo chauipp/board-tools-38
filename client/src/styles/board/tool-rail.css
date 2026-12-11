@@ -48,6 +48,41 @@
 .tool-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
 .tool-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tool-btn:disabled { opacity: 0.35; cursor: default; }
+.tool-btn > svg { flex-shrink: 0; }
+
+/* ---------- Tên công cụ cạnh icon (ToolRail.jsx, lib/rail-prefs.js) ----------
+   Mặc định ẩn; chỉ hiện khi thanh mang .labeled VÀ màn hình đủ rộng, đủ cao.
+   Màn hẹp (≤640px) thì 164px là gần nửa bề ngang; màn thấp (≤500px) thì thanh
+   đã phải cuộn. Ở hai cỡ đó thanh luôn gọn và nút thu gọn cũng ẩn, nên các luật
+   của màn hẹp trong responsive.css không phải biết gì về .labeled. */
+.tool-label, .tool-key, .rail-toggle { display: none; }
+@media (min-width: 641px) and (min-height: 501px) {
+  .tool-rail.labeled { width: 164px; }
+  /* Icon đứng yên đúng chỗ của nó ở thanh gọn: lề trái 7px + viền 1px = 8px,
+     bằng (34 - 18) / 2. Bật/tắt tên không làm icon nhảy ngang. */
+  .tool-rail.labeled .tool-btn { width: 100%; margin: 0; padding: 0 7px; gap: 9px; justify-content: flex-start; }
+  .tool-rail.labeled .tool-label {
+    display: block; flex: 1; min-width: 0; text-align: left;
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tool-rail.labeled .tool-key {
+    display: block; flex-shrink: 0; min-width: 16px; padding: 0 3px; text-align: center;
+    font: inherit; font-size: 10px; line-height: 15px; opacity: 0.75;
+    border: 1px solid currentColor; border-radius: 4px;
+  }
+  /* Khu 4 đứng sát bên phải thanh: 12 lề + 164 thanh + 8 khe. */
+  .tool-rail.labeled ~ .tool-options { left: 184px; }
+  /* Nút thu gọn / mở rộng: một núm tròn cưỡi lên góc trên phải của khung đầu,
+     không chiếm thêm chiều cao nào của thanh. */
+  .rail-toggle {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; top: -9px; right: -9px; z-index: 1;
+    width: 20px; height: 20px; padding: 0; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+    color: var(--ink-dim); cursor: pointer; pointer-events: auto;
+  }
+  .rail-toggle:hover { color: var(--ink); border-color: var(--accent); }
+}
 
 /* .tool-btn mặc định 34px — quá rộng cho một cột của .tool-grid, sẽ tràn ra
    ngoài khối. Nút chọn hình và nút chế độ tô phải tự thu lại đúng bề rộng một

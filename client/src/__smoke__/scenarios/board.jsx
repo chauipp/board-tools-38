@@ -101,7 +101,7 @@ export async function run(log) {
   if (yBefore === yAfter) throw new Error("thẻ co lại mà dây không vẽ lại — đầu dây kẹt ở số đo cũ");
 
   // Thanh công cụ bên trái: khu 1 và khu 3 luôn hiện, khu 2 và khu 4 chỉ hiện ở
-  // mode Sửa. Đây là bất biến dễ vỡ nhất của vỏ giao diện này.
+  // mode Vẽ. Đây là bất biến dễ vỡ nhất của vỏ giao diện này.
   const railBtns = () => document.querySelectorAll(".tool-rail .tool-btn").length;
   const railGroups = () => document.querySelectorAll(".tool-rail .tool-group").length;
   // Tra nút theo TÊN, không theo vị trí. Cả file này trước đây bấm nút bằng chỉ
@@ -115,18 +115,32 @@ export async function run(log) {
   if (document.querySelector(".tool-options")) throw new Error("mode Chuột không được hiện khu 4");
 
   // M-2: gợi ý ở board trống phải chỉ đúng cách tạo thẻ đang có. Trước đây nó
-  // bảo "nhấp đúp vào khoảng trống" mà không có code nào làm việc đó. Giờ nó
-  // chỉ tới nút "Thêm ý tưởng" (phím N); nút đó phải còn trên thanh công cụ.
+  // bảo "nhấp đúp vào khoảng trống" mà không có code nào làm việc đó. Giờ nó có
+  // nút "Thêm thẻ đầu tiên" bấm được, và chỉ tới nút "Thêm ý tưởng" (phím N);
+  // nút đó phải còn trên thanh công cụ.
   {
     const host = document.createElement("div");
     const hintRoot = createRoot(host);
-    await act(async () => { hintRoot.render(<I18nProvider i18n={i18n}><BoardHints board={{ nodes: [] }} focusSet={null} setFocusId={() => {}} /></I18nProvider>); });
+    let added = 0;
+    const renderHints = (props) => act(async () => { hintRoot.render(<I18nProvider i18n={i18n}><BoardHints focusSet={null} setFocusId={() => {}} onAddFirstCard={() => { added += 1; }} {...props} /></I18nProvider>); });
+    await renderHints({ board: { nodes: [] }, canEdit: true });
     const hint = host.querySelector(".empty-hint")?.textContent || "";
-    await act(async () => { hintRoot.unmount(); });
-    log(`gợi ý board trống: ${hint.split(".")[0]}`);
+    const addFirst = host.querySelector(".empty-hint button");
+    await act(async () => { addFirst?.click(); });
+    log(`gợi ý board trống: ${hint.split(".")[0]} · nút "${addFirst?.textContent}" gọi thêm thẻ ${added} lần`);
     if (/nhấp đúp/i.test(hint)) throw new Error("gợi ý board trống còn bảo nhấp đúp, nhưng nháy đúp không tạo thẻ (M-2)");
-    if (!hint.includes("Thêm ý tưởng") || !railBtn("Thêm ý tưởng")) throw new Error("gợi ý board trống phải chỉ tới nút Thêm ý tưởng có trên thanh công cụ (M-2)");
-    if (!/\(N\)/.test(railBtn("Thêm ý tưởng").title)) throw new Error("gợi ý nói phím N nhưng nút Thêm ý tưởng không còn ghi (N)");
+    if (!hint.includes("Thêm thẻ") || !railBtn("Thêm thẻ")) throw new Error("gợi ý board trống phải chỉ tới nút Thêm thẻ có trên thanh công cụ (M-2)");
+    if (!/\(N\)/.test(railBtn("Thêm thẻ").title)) throw new Error("gợi ý nói phím N nhưng nút Thêm thẻ không còn ghi (N)");
+    if (added !== 1) throw new Error("nút Thêm thẻ đầu tiên của board trống phải gọi thêm thẻ đúng 1 lần, gọi " + added);
+    // Người chỉ xem không có nút thêm; đang bật một công cụ thì khối chào nhường
+    // chỗ; board đã có khung hoặc nét vẽ thì không còn là board trống.
+    await renderHints({ board: { nodes: [] }, canEdit: false });
+    if (!host.querySelector(".empty-hint") || host.querySelector(".empty-hint button")) throw new Error("board trống ở chế độ chỉ xem phải có khối chào nhưng không có nút thêm thẻ");
+    await renderHints({ board: { nodes: [] }, canEdit: true, quiet: true });
+    if (host.querySelector(".empty-hint")) throw new Error("đang bật một công cụ thì khối chào của board trống phải ẩn");
+    await renderHints({ board: { nodes: [], groups: [{ id: 1 }] }, canEdit: true });
+    if (host.querySelector(".empty-hint")) throw new Error("board đã có khung thì không hiện khối chào của board trống");
+    await act(async () => { hintRoot.unmount(); });
   }
   // Mỗi nhóm chức năng là một khung rời. Khu 2 (tool vẽ) chưa hiện ở mode Chuột
   // nên chỉ có 2 khung; mọi nút phải nằm TRONG một khung, không nút nào lạc ra
@@ -136,15 +150,69 @@ export async function run(log) {
     throw new Error("có nút nằm ngoài .tool-group — nút đó sẽ không có khung");
   }
 
+  // Tên công cụ cạnh icon: mặc định HIỆN (người mới không phải đoán icon), mỗi
+  // nút một tên. Nút thu gọn tắt tên đi và ghi nhớ ở localStorage; số nút và
+  // title của nút không đổi theo trạng thái này.
+  {
+    const rail = () => document.querySelector(".tool-rail");
+    const labels = () => Array.from(document.querySelectorAll(".tool-rail .tool-btn .tool-label")).map((el) => el.textContent);
+    const toggle = () => document.querySelector(".tool-rail .rail-toggle");
+    log(`tên công cụ mặc định: ${labels().join(" · ")}`);
+    if (!rail().classList.contains("labeled") || labels().length !== railBtns()) throw new Error("mặc định mỗi nút trên thanh công cụ phải có tên cạnh icon, có " + labels().length + "/" + railBtns());
+    if (labels().some((text) => !text.trim())) throw new Error("có nút trên thanh công cụ mang tên rỗng");
+    if (railBtn("Thêm thẻ").querySelector(".tool-key")?.textContent !== "N") throw new Error("nút Thêm thẻ phải ghi phím N cạnh tên");
+    if (!toggle() || toggle().classList.contains("tool-btn")) throw new Error("thiếu nút thu gọn thanh công cụ, hoặc nút đó bị đếm như một công cụ");
+    await act(async () => { toggle().click(); });
+    if (rail().classList.contains("labeled") || labels().length) throw new Error("bấm thu gọn mà thanh công cụ vẫn hiện tên");
+    if (localStorage.getItem("boardtools.railLabels") !== "0") throw new Error("thu gọn thanh công cụ phải được ghi nhớ ở localStorage");
+    if (railBtns() !== 8 || !railBtn("Thêm thẻ")) throw new Error("thu gọn không được làm mất nút hay title của nút");
+    await act(async () => { toggle().click(); });
+    if (!rail().classList.contains("labeled") || localStorage.getItem("boardtools.railLabels") !== "1") throw new Error("bấm lần nữa phải hiện lại tên và ghi nhớ");
+  }
+
+  // Bảng trợ giúp: mở bằng nút "?" cạnh nút zoom và bằng phím "?"; đóng bằng
+  // Esc, nút ×, bấm nền. Trong lúc mở, phím tắt của bảng phải im — gõ P không
+  // được bật bút sau lưng hộp thoại.
+  {
+    const sheet = () => document.querySelector(".help-sheet");
+    const key = (k) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    const helpBtn = document.querySelector(".zoom-ctrl .help-btn");
+    if (!helpBtn) throw new Error("thiếu nút trợ giúp (?) cạnh nút zoom");
+    await act(async () => { helpBtn.click(); });
+    if (!sheet()) throw new Error("bấm nút ? không mở bảng trợ giúp");
+    const keyRows = sheet().querySelectorAll(".hs-keys > div").length;
+    const sheetText = sheet().textContent;
+    log(`bảng trợ giúp: ${sheet().querySelectorAll("h3").length} mục, ${keyRows} dòng phím tắt`);
+    if (keyRows < 20) throw new Error("bảng trợ giúp phải liệt kê đủ phím tắt, mới có " + keyRows + " dòng");
+    for (const must of ["Thêm thẻ", "Nối hai thẻ", "Di chuyển bảng", "Thu phóng", "Hoàn tác"]) {
+      if (!sheetText.includes(must)) throw new Error(`bảng trợ giúp thiếu mục "${must}"`);
+    }
+    await act(async () => { key("p"); });
+    if (railBtn("Vẽ").classList.contains("on") || document.querySelector(".tool-options")) throw new Error("đang mở bảng trợ giúp mà phím P vẫn bật mode Vẽ");
+    await act(async () => { key("Escape"); });
+    if (sheet()) throw new Error("bảng trợ giúp không đóng bằng Esc");
+    await act(async () => { key("?"); });
+    if (!sheet()) throw new Error("phím ? không mở bảng trợ giúp");
+    await act(async () => { sheet().querySelector(".hs-head button").click(); });
+    if (sheet()) throw new Error("nút × không đóng bảng trợ giúp");
+    await act(async () => { key("?"); });
+    await act(async () => { document.querySelector(".help-overlay").dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true, pointerType: "mouse" })); });
+    if (sheet()) throw new Error("bấm nền không đóng bảng trợ giúp");
+    await act(async () => { key("p"); });
+    if (!railBtn("Vẽ").classList.contains("on")) throw new Error("đóng bảng trợ giúp rồi mà phím tắt của bảng không chạy lại");
+    await act(async () => { key("v"); });
+    if (!railBtn("Chọn").classList.contains("on")) throw new Error("phím V phải về công cụ Chọn");
+  }
+
   // Menu THÊM và nút Nối ý tưởng phải đã rời khỏi đảo to — mỗi việc một chỗ bấm.
   const islandText = document.querySelector(".island.tl").textContent;
   if (islandText.includes("Nối ý tưởng")) throw new Error("nút Nối ý tưởng vẫn còn trên đảo to");
 
-  const drawBtn = railBtn("Sửa");
+  const drawBtn = railBtn("Vẽ");
   await act(async () => { drawBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
-  log(`sau khi bật mode Sửa: ${railBtns()} nút, khu 4 = ${document.querySelectorAll(".tool-options .pen-swatch").length} ô màu`);
-  if (railBtns() !== 12) throw new Error("mode Sửa phải có 12 nút (3 mode + 4 tool + 5 thêm), có " + railBtns());
-  if (railGroups() !== 3) throw new Error("mode Sửa phải có 3 khung (mode + tool vẽ + thêm), có " + railGroups());
+  log(`sau khi bật mode Vẽ: ${railBtns()} nút, khu 4 = ${document.querySelectorAll(".tool-options .pen-swatch").length} ô màu`);
+  if (railBtns() !== 12) throw new Error("mode Vẽ phải có 12 nút (3 mode + 4 tool + 5 thêm), có " + railBtns());
+  if (railGroups() !== 3) throw new Error("mode Vẽ phải có 3 khung (mode + tool vẽ + thêm), có " + railGroups());
   if (document.querySelectorAll(".tool-rail .tool-group .tool-btn").length !== railBtns()) {
     throw new Error("có nút nằm ngoài .tool-group — nút đó sẽ không có khung");
   }
@@ -154,7 +222,7 @@ export async function run(log) {
   // Vẽ một nét: kéo chuột trên lớp bắt chuột phải ra path trong .ink-layer và
   // đúng MỘT lần lưu.
   const capture = document.querySelector(".ink-capture");
-  if (!capture) throw new Error("mode Sửa phải có lớp bắt chuột .ink-capture");
+  if (!capture) throw new Error("mode Vẽ phải có lớp bắt chuột .ink-capture");
   const putsBeforeDraw = globalThis.__puts.length;
   await act(async () => {
     mouse("mousedown", 400, 400, capture);
@@ -704,19 +772,19 @@ export async function run(log) {
 
   // ——— Phím tắt Bút: `p`, không còn `b` ———
   const press = (k) => window.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true }));
-  const cursorBtn = () => railBtn("Chuột");
+  const cursorBtn = () => railBtn("Chọn");
   await act(async () => { cursorBtn().click(); await new Promise((r) => setTimeout(r, 20)); });
   if (document.querySelector(".tool-options")) throw new Error("bấm nút Chuột phải về mode Chuột");
 
   await act(async () => { press("b"); await new Promise((r) => setTimeout(r, 20)); });
   const bDidNothing = !document.querySelector(".tool-options") && !document.querySelector(".ink-capture");
-  log(`phím b: ${bDidNothing ? "không làm gì (đúng)" : "VẪN bật mode Sửa"}`);
+  log(`phím b: ${bDidNothing ? "không làm gì (đúng)" : "VẪN bật mode Vẽ"}`);
   if (!bDidNothing) throw new Error("`b` phải hết tác dụng sau khi đổi phím Bút sang `p`");
 
   await act(async () => { press("p"); await new Promise((r) => setTimeout(r, 20)); });
   const penOn = railBtn("Bút")?.classList.contains("on");
   log(`phím p: khu 4 ${document.querySelector(".tool-options") ? "hiện" : "KHÔNG hiện"} · nút Bút ${penOn ? "sáng" : "KHÔNG sáng"}`);
-  if (!document.querySelector(".tool-options")) throw new Error("`p` phải vào mode Sửa (khu 4 hiện ra)");
+  if (!document.querySelector(".tool-options")) throw new Error("`p` phải vào mode Vẽ (khu 4 hiện ra)");
   if (!penOn) throw new Error("`p` phải chọn đúng tool Bút, không phải gôm hay hình");
 
   // ——— Ctrl+click = thêm/bớt thẻ khỏi vùng chọn ———
@@ -825,7 +893,7 @@ export async function run(log) {
   // Bất biến của cả nhóm này: nút khu 3 KHÔNG tạo gì lúc bấm, và làm xong đúng
   // MỘT lần là tự về mode Chuột (khác khu 2, giữ nguyên tool cho tới khi đổi).
   await act(async () => { cursorBtn().click(); await new Promise((r) => setTimeout(r, 20)); });
-  const addCardBtn = () => railBtn("Thêm ý tưởng");
+  const addCardBtn = () => railBtn("Thêm thẻ");
   const addFrameBtn = () => railBtn("Thêm khung");
 
   const putsBeforeArm = globalThis.__puts.length;
@@ -835,10 +903,21 @@ export async function run(log) {
   log(`lên nòng thêm thẻ: khu 4 có ${levelPicks().length} bậc · lớp bắt chuột ${document.querySelector(".place-capture") ? "có" : "KHÔNG"} · PUT thêm ${globalThis.__puts.length - putsBeforeArm} lần`);
   if (levelPicks().length !== 5) throw new Error("khu 4 của nút thêm thẻ phải có 5 nút bậc, có " + levelPicks().length);
   if (!document.querySelector(".place-capture")) throw new Error("lên nòng rồi phải có lớp bắt chuột .place-capture");
-  if (document.querySelector(".ink-capture")) throw new Error("mode Đặt không được dựng lớp bắt chuột của mode Sửa");
+  if (document.querySelector(".ink-capture")) throw new Error("mode Đặt không được dựng lớp bắt chuột của mode Vẽ");
   if (globalThis.__puts.length !== putsBeforeArm) throw new Error("bấm nút khu 3 KHÔNG được tạo gì — nó chỉ lên nòng");
   if (document.querySelectorAll(".idea-card").length !== cardsBeforePlace) throw new Error("bấm nút khu 3 đã tạo thẻ ngay, đáng lẽ phải chờ bấm lên bảng");
   if (!addCardBtn().className.includes("on")) throw new Error("nút khu 3 đang lên nòng phải sáng");
+
+  // Dòng trạng thái của công cụ đang bật (ModeHint.jsx): nói việc phải làm tiếp
+  // trên bảng, và nút của nó thoát mode như phím Esc — không tạo gì.
+  const modeHint = () => document.querySelector(".mode-hint");
+  const hintText = modeHint()?.querySelector("span")?.textContent || "";
+  log(`dòng trạng thái khi lên nòng thêm thẻ: "${hintText}" · nút "${modeHint()?.querySelector("button")?.textContent}"`);
+  if (!hintText.includes("đặt thẻ")) throw new Error("lên nòng thêm thẻ phải có dòng trạng thái nói bấm lên bảng để đặt thẻ");
+  await act(async () => { modeHint().querySelector("button").click(); await new Promise((r) => setTimeout(r, 20)); });
+  if (document.querySelector(".place-capture") || modeHint()) throw new Error("nút Hủy của dòng trạng thái phải đưa về mode Chuột");
+  if (globalThis.__puts.length !== putsBeforeArm || document.querySelectorAll(".idea-card").length !== cardsBeforePlace) throw new Error("nút Hủy của dòng trạng thái không được tạo gì");
+  await act(async () => { addCardBtn().click(); await new Promise((r) => setTimeout(r, 20)); });
 
   // Chọn bậc 5 (nhỏ nhất) rồi đặt: thẻ mới phải mang đúng class bậc đó.
   await act(async () => { levelPicks()[4].click(); await new Promise((r) => setTimeout(r, 20)); });
@@ -855,6 +934,7 @@ export async function run(log) {
   if (document.querySelector(".place-capture")) throw new Error("đặt xong phải tự về mode Chuột");
   if (document.querySelector(".tool-options")) throw new Error("về mode Chuột thì khu 4 phải biến mất");
   if (addCardBtn().className.includes("on")) throw new Error("đặt xong nút khu 3 phải hết sáng");
+  if (modeHint()) throw new Error("đặt xong thì dòng trạng thái phải biến mất");
 
   const savedPlace = globalThis.__puts[globalThis.__puts.length - 1];
   const newNode = savedPlace.nodes[savedPlace.nodes.length - 1];
@@ -944,9 +1024,9 @@ export async function run(log) {
   if (afterCtrl !== framesBeforeDel - 1) throw new Error("Ctrl+click khung phải BỚT nó khỏi vùng chọn");
 
   // ── Tool text ──────────────────────────────────────────────────────────
-  // Về mode Sửa rồi chọn tool Text.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
-  await act(async () => { railBtn("Text").click(); await new Promise((r) => setTimeout(r, 20)); });
+  // Về mode Vẽ rồi chọn tool Text.
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chữ").click(); await new Promise((r) => setTimeout(r, 20)); });
   const sizeBtns = document.querySelectorAll(".tool-options .text-size").length;
   const textSwatches = document.querySelectorAll(".tool-options .pen-swatch").length;
   const widthBtns = document.querySelectorAll(".tool-options .pen-width").length;
@@ -1548,7 +1628,7 @@ export async function run(log) {
   // Lớp vẽ là một <svg> pointer-events: none, nên MỌI thao tác ở đây đi qua
   // hit-test hình học trên toạ độ canvas. Thứ không có test hàm thuần nào bắt
   // được: cú bấm có tới đúng nét không, và nó có bị vùng quét nuốt mất không.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { railBtn("Bút").click(); await new Promise((r) => setTimeout(r, 20)); });
   const pickCapture = document.querySelector(".ink-capture");
   await act(async () => {
@@ -1560,7 +1640,7 @@ export async function run(log) {
   await act(async () => { mouse("mouseup", 1200, 200); await new Promise((r) => setTimeout(r, 40)); });
   const savedDrawings = globalThis.__puts[globalThis.__puts.length - 1].drawings;
   const drawnId = savedDrawings[savedDrawings.length - 1].id;
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
 
   const canvasEl = document.querySelector(".viewport");
   const inkSelCount = () => document.querySelectorAll(".ink-layer .ink-selected").length;
@@ -1719,7 +1799,7 @@ export async function run(log) {
   });
   // Hai nét mới ở một góc trống, để chắc chắn vùng này không dính thẻ nào.
   const inkCountNow = () => globalThis.__puts[globalThis.__puts.length - 1].drawings.length;
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
   const twoCapture = document.querySelector(".ink-capture");
   for (const y of [1500, 1600]) {
     await act(async () => {
@@ -1730,7 +1810,7 @@ export async function run(log) {
     });
     await act(async () => { mouse("mouseup", 1700, y); await new Promise((r) => setTimeout(r, 40)); });
   }
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
   const inkBeforeSweep = inkCountNow();
 
   // Bấm nét thứ nhất, rồi Ctrl+bấm nét thứ hai: cú Ctrl+bấm CHỈ đổi tập nét,
@@ -2142,14 +2222,14 @@ export async function run(log) {
   // Phép nhận hình đã được phủ kỹ ở lib/recognize.test.js. Ở đây chỉ kiểm đúng
   // cái không test thuần nào với tới: bộ đếm đứng-yên, vòng báo trên màn hình,
   // và việc nét được LƯU RA HÌNH chứ không phải nét tay.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { railBtn("Bút").click(); await new Promise((r) => setTimeout(r, 20)); });
   // Tra lại MỖI LẦN DÙNG, không giữ một tham chiếu: nhóm test này có đoạn đổi
   // sang mode Chuột rồi quay về, mà đổi mode là .ink-capture bị tháo ra dựng lại.
   // Bắn chuột vào một nút đã lìa khỏi cây thì sự kiện không nổi bọt tới React
   // nữa — không có gì xảy ra, và phép kiểm ngay sau đó lại tưởng là app hỏng.
   const snapCapture = () => document.querySelector(".ink-capture");
-  if (!snapCapture()) throw new Error("mode Sửa phải có lớp bắt chuột .ink-capture");
+  if (!snapCapture()) throw new Error("mode Vẽ phải có lớp bắt chuột .ink-capture");
   const snapToggle = Array.from(document.querySelectorAll(".tool-options .tool-btn"))
     .find((b) => (b.title || "").startsWith("Giữ tay"));
   if (!snapToggle) {
@@ -2573,7 +2653,7 @@ export async function run(log) {
   // ── Kéo tay cầm để đặt lại góc / cạnh ────────────────────────────────────
   // Chọn ĐÚNG MỘT hình ở mode Chuột thì hiện tay cầm: ô vuông ở mỗi đỉnh, ô tròn
   // ở mỗi trung điểm cạnh.
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
   const camQuad = camera();
   const toScreenQ = (cx, cy) => ({ x: cx * camQuad.scale + camQuad.panX, y: cy * camQuad.scale + camQuad.panY });
   const pickAt = toScreenQ((qv[0][0] + qv[1][0]) / 2, (qv[0][1] + qv[1][1]) / 2);
@@ -2636,7 +2716,7 @@ export async function run(log) {
   // Kéo góc một CHỮ NHẬT: nó lưu bằng hộp bao hai góc đối, nên "ba góc kia đứng
   // yên" chỉ có được khi hình bỏ hộp mà chuyển sang bốn đỉnh thật. Đây là chỗ
   // canh điều đó — kind phải đổi, và đúng MỘT góc được dời.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { railBtn("Hình khối").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { document.querySelectorAll(".tool-options .shape-pick")[0].click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => {
@@ -2653,7 +2733,7 @@ export async function run(log) {
     throw new Error(`cần một chữ nhật hộp bao để thử, nhận được kind="${rcRect.kind}" ${rcRect.pts.length} số`);
   }
 
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
   const camRect = camera();
   const toScreenR = (cx, cy) => ({ x: cx * camRect.scale + camRect.panX, y: cy * camRect.scale + camRect.panY });
   const rcTopMid = toScreenR((rcRect.pts[0] + rcRect.pts[2]) / 2, rcRect.pts[1]);
@@ -2691,8 +2771,8 @@ export async function run(log) {
     throw new Error(`kéo một góc phải dời ĐÚNG một góc, đã dời ${rcMoved}: ${JSON.stringify(rcAfter.pts)} vs ${JSON.stringify(rcBefore)}`);
   }
 
-  // Về lại mode Sửa + bút cho phần test còn lại.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 20)); });
+  // Về lại mode Vẽ + bút cho phần test còn lại.
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { railBtn("Bút").click(); await new Promise((r) => setTimeout(r, 20)); });
 
   // Tắt nút: nét phải ở lại là nét tay, dù có giữ tay bao lâu.
@@ -2761,7 +2841,7 @@ export async function run(log) {
   }
 
   // ── Vùng chọn nhiều: hộp bao, kéo từ chỗ trống, thả màu, kéo góc ─────────
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
   const cardEls = Array.from(document.querySelectorAll(".idea-card"));
   await act(async () => {
     mouse("mousedown", 20, 20, cardEls[0]);
@@ -2999,9 +3079,9 @@ export async function run(log) {
   // từ đầu file thì vị trí của nó còn phụ thuộc mọi cú kéo, lia bảng và hoàn tác
   // xảy ra ở giữa. Vẽ ngay tại chỗ thì toạ độ màn hình để bấm chính là toạ độ đã
   // dùng để vẽ, không phải quy đổi gì cả.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 30)); });
   const dashCapture = document.querySelector(".ink-capture");
-  if (!dashCapture) throw new Error("mode Sửa phải có lớp bắt chuột .ink-capture");
+  if (!dashCapture) throw new Error("mode Vẽ phải có lớp bắt chuột .ink-capture");
   await act(async () => { railBtn("Bút").click(); await new Promise((r) => setTimeout(r, 30)); });
 
   // Hai nút nét liền / nét đứt phải có ở CẢ tool bút, không riêng hình khối.
@@ -3040,7 +3120,7 @@ export async function run(log) {
   // Trả bút về nét liền để phần dưới đo đúng cái CỬ CHỈ, không phải đo lựa chọn
   // đang cầm trên tay.
   await act(async () => { dashBtns()[0].click(); await new Promise((r) => setTimeout(r, 30)); });
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 30)); });
 
   // Bấm hai lần lên chính cái nét vừa vẽ. Nó là nét MỚI NHẤT nên nằm trên cùng —
   // trúng nhiều nét thì cử chỉ lấy cái trên, nên đích là xác định.
@@ -3096,7 +3176,7 @@ export async function run(log) {
   // Vẽ thêm một nét thứ hai ngay cạnh nét cũ, quét chọn cả hai, rồi kiểm hai
   // đường: nút trên thanh vùng chọn, và cử chỉ bấm hai lần lên một nét TRONG
   // cụm — cái sau phải kéo theo cả cụm chứ không chỉ cái nét bị nhắm.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 30)); });
   const selDashCapture = document.querySelector(".ink-capture");
   const selDashY = dashY + 60;
   await act(async () => {
@@ -3112,7 +3192,7 @@ export async function run(log) {
   if (drawingById(twoPut, dashId).dashed !== true) throw new Error("nét 1 phải đang là nét đứt");
   if (drawingById(twoPut, dashId2).dashed === true) throw new Error("nét 2 phải đang là nét liền");
 
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 30)); });
   // Quét một vùng trùm cả hai nét. Bắn thẳng vào .viewport — đúng phần tử mà cú
   // bấm rơi xuống nền canvas sẽ tới.
   await act(async () => {
@@ -3227,10 +3307,10 @@ export async function run(log) {
   // Trọn vòng người dùng đi: giữ tay cho nét về hình chuẩn → bấm một cái lên nó
   // để chọn → kéo góc. Không rời cây bút lần nào. Trước đây cú bấm không di rơi
   // vào hư không và muốn sửa thì phải sang mode Chuột.
-  await act(async () => { railBtn("Sửa").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Vẽ").click(); await new Promise((r) => setTimeout(r, 30)); });
   await act(async () => { railBtn("Bút").click(); await new Promise((r) => setTimeout(r, 30)); });
   const penCapture = () => document.querySelector(".ink-capture");
-  if (!penCapture()) throw new Error("mode Sửa phải có lớp bắt chuột .ink-capture");
+  if (!penCapture()) throw new Error("mode Vẽ phải có lớp bắt chuột .ink-capture");
   // Khối "tắt giữ-tay" ở trên tắt nút này và không bật lại — bật lại ở đây chứ
   // không sửa khối kia, để bài test ở đó vẫn kết thúc ở đúng trạng thái nó đang
   // canh. Đọc trạng thái rồi mới bấm, không bấm mù.
@@ -3840,7 +3920,7 @@ export async function run(log) {
   // Trước đây chữ chỉ đi qua PUT lúc chốt, nên người khác không thấy gì suốt cả
   // lúc mình đang gõ — khác hẳn nét bút và hình khối, vốn hiện ngay từng nhịp.
   // Kiểm CẢ HAI CHIỀU vì chúng hỏng độc lập nhau.
-  await act(async () => { railBtn("Text").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Chữ").click(); await new Promise((r) => setTimeout(r, 30)); });
 
   // CHIỀU PHÁT: mở ô nhập rồi gõ → phải có gói seq 0 mang màu/cỡ chữ, rồi gói
   // giữa chừng mang chữ, rồi gói done mang id vừa lưu.
@@ -3925,7 +4005,7 @@ export async function run(log) {
   // Trước đây IdeaMap còn ghi chú thừa nhận chỗ này: gói geom chỉ chở thẻ và
   // khung, nên nét vẽ / hình / chữ bị kéo thì người khác chỉ thấy nó nhảy tới
   // chỗ mới ở lần lưu.
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 30)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 30)); });
   const moveViewport = document.querySelector(".viewport");
   const moveBoard0 = globalThis.__puts[globalThis.__puts.length - 1];
   const moveTarget = (moveBoard0.drawings || []).find((d) => d.kind === "pen" && (d.pts || []).length >= 4);
@@ -3995,7 +4075,7 @@ export async function run(log) {
   // U-5: đang sửa thẻ A mà mở ô sửa thẻ B (✎, thêm thẻ, nút + …) thì phần đang
   // sửa của A phải được lưu, không bị bỏ. Trước đây form của A là state cục bộ
   // của IdeaCard và biến mất cùng ô sửa.
-  await act(async () => { railBtn("Chuột").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Chọn").click(); await new Promise((r) => setTimeout(r, 20)); });
   const [cardA, cardB] = Array.from(document.querySelectorAll(".idea-card")).map((el) => el.dataset.id);
   const editBtnOf = (id) => document.querySelector(`.idea-card[data-id="${id}"] .icon-btn[title="Sửa"]`);
   await act(async () => { editBtnOf(cardA).click(); await new Promise((r) => setTimeout(r, 20)); });
@@ -4020,7 +4100,7 @@ export async function run(log) {
     titleB.dispatchEvent(new window.Event("input", { bubbles: true }));
   });
   const cardsBeforeU5 = document.querySelectorAll(".idea-card").length;
-  await act(async () => { railBtn("Thêm ý tưởng").click(); await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => { railBtn("Thêm thẻ").click(); await new Promise((r) => setTimeout(r, 20)); });
   await act(async () => { mouse("mousedown", 640, 480, document.querySelector(".place-capture")); await new Promise((r) => setTimeout(r, 60)); });
   const u5Place = globalThis.__puts[globalThis.__puts.length - 1];
   const savedB = u5Place?.nodes?.find((n) => String(n.id) === cardB);

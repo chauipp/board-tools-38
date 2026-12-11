@@ -40,7 +40,7 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
 
   return (
     <div className="badge-editor crossing-menu" ref={ref} style={pos} onPointerDown={(e) => e.stopPropagation()} role="menu" aria-label={t`Cầu vượt`}>
-      <div className="eyebrow"><Trans>Dây nào vượt lên?</Trans></div>
+      <div className="eyebrow"><Trans>Dây nối nào vượt lên?</Trans></div>
       {edges.map((edge) => {
         const on = owner != null && String(owner) === String(edge.id);
         return (
@@ -66,7 +66,7 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
           type="button" role="radio" aria-checked={style === "cut"}
           className={"em-icon-btn cm-style" + (style === "cut" ? " on" : "")}
           data-bridge-style="cut"
-          title={t`Viền nền: dây dưới đứt quanh dây trên, đẹp ở mọi góc cắt`}
+          title={t`Viền nền: dây nối dưới đứt quanh dây nối trên, đẹp ở mọi góc cắt`}
           onClick={() => pickStyle("cut")}
         >
           <CutIcon /><span><Trans>Viền nền</Trans></span>
@@ -75,7 +75,7 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
           type="button" role="radio" aria-checked={style === "arc"}
           className={"em-icon-btn cm-style" + (style === "arc" ? " on" : "")}
           data-bridge-style="arc"
-          title={t`Vòm: dây trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc`}
+          title={t`Vòm: dây nối trên nhảy qua, hợp với hai đoạn thẳng cắt vuông góc`}
           onClick={() => pickStyle("arc")}
         >
           <ArcIcon /><span><Trans>Vòm</Trans></span>
@@ -83,7 +83,7 @@ export default function CrossingMenu({ x, y, edges, labelOf, bridge, onBridge, o
       </div>
       {bridge && (
         <button type="button" role="menuitem" className="cm-option cm-clear" onClick={onClear}>
-          <Trans>Bỏ cầu, để hai dây cắt thẳng</Trans>
+          <Trans>Bỏ cầu, để hai dây nối cắt thẳng</Trans>
         </button>
       )}
     </div>

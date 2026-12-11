@@ -10,9 +10,11 @@ import { useEffect } from "react";
 // Thanh đứng trên thẻ; trên đó hết chỗ (vướng thanh đảo trên cùng) thì xuống
 // dưới, và luôn kẹp trong màn hình. data-above="1" khi đứng trên thẻ, để bảng
 // chọn bật ra phía ngoài thẻ.
+// `gap`: khe giữa thanh và thẻ. Thanh của thẻ đang chọn (CardSelectBar.jsx) cần
+// khe rộng hơn mặc định, vì bốn dấu + nối thẻ nằm trong 20px sát viền thẻ.
 const GAP = 12, EDGE = 8, TOP_RESERVED = 60;
 
-export function useFollowCard(barRef, cardEl) {
+export function useFollowCard(barRef, cardEl, gap = GAP) {
   useEffect(() => {
     if (!cardEl) return undefined;
     let frame, last = "";
@@ -24,8 +26,8 @@ export function useFollowCard(barRef, cardEl) {
         // cho nó xuống dòng, nhưng phòng khi vẫn rộng) thì giữ mép TRÁI trong
         // màn hình, không đẩy nó ra âm — đầu thanh là các nút hay dùng nhất.
         const left = Math.round(Math.max(EDGE, Math.min(c.left + c.width / 2 - w / 2, window.innerWidth - w - EDGE)));
-        let top = c.top - h - GAP, above = true;
-        if (top < TOP_RESERVED) { top = Math.min(c.bottom + GAP, window.innerHeight - h - EDGE); above = false; }
+        let top = c.top - h - gap, above = true;
+        if (top < TOP_RESERVED) { top = Math.min(c.bottom + gap, window.innerHeight - h - EDGE); above = false; }
         const next = `${left},${Math.round(top)},${above}`;
         if (next !== last) {
           last = next;
@@ -37,5 +39,5 @@ export function useFollowCard(barRef, cardEl) {
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [barRef, cardEl]);
+  }, [barRef, cardEl, gap]);
 }

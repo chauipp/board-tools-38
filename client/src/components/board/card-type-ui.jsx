@@ -11,7 +11,7 @@ import { defaultDoneStatusIds, parseStatusIds } from "../../lib/game-progress.js
 // biệt giữa các loại nằm ở file này và styles/board/card-types.css.
 
 export const CARD_TYPE_UI = {
-  game: { label: msg`Game`, hint: msg`Tựa game — nơi cả board hướng tới`, color: "#E3A455" },
+  game: { label: msg`Game`, hint: msg`Tựa game — nơi cả bảng hướng tới`, color: "#E3A455" },
   chapter: { label: msg`Chương`, hint: msg`Một phần lớn của cốt truyện`, color: "#9B8AF0" },
   map: { label: msg`Map`, hint: msg`Một khu vực chơi được`, color: "#3FB98A" },
   puzzle: { label: msg`Puzzle`, hint: msg`Thử thách giải đố`, color: "#E58A3A" },

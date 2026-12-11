@@ -49,7 +49,7 @@ function MiniMap({ shapes, view, viewportSize, onGoTo, onClose }) {
   }
 
   return (
-    <div className="minimap" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="minimap" data-tip-side="top" onPointerDown={(e) => e.stopPropagation()}>
       <button className="mini-close" onClick={onClose} title={t`Ẩn bản đồ thu nhỏ`}>×</button>
       <svg ref={ref} width={MINI_W} height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`} onPointerDown={onDown}>
         {shapes.groups.map((g) => (

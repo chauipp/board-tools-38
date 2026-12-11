@@ -42,8 +42,18 @@ export function useViewportInput({
   function handlePlaceCaptureMouseDown(e) {
     if (isPanGesture(e, spacePanRef.current)) { startPan(e); return; }
     if (e.button !== 0) return;
-    if (placeTool === "node" || placeTool === "sketch") placeNodeAt(e.clientX, e.clientY, placeTool);
-    else if (placeTool === "group") startPlaceGroup(e);
+    if (placeTool === "node" || placeTool === "sketch") {
+      // Thẻ mới mọc ra ngay dưới con trỏ, đã mở ô sửa và đã focus ô TÊN. Nhưng
+      // cú bấm này chưa xong: trình duyệt còn bắn `mousedown` vào thứ đang nằm
+      // dưới con trỏ — giờ là ô mô tả của thẻ mới — và hành vi mặc định của nó
+      // dời focus sang ô đó. Người dùng bấm lên bảng rồi gõ tên thì chữ rơi vào
+      // mô tả, và Enter xuống dòng thay vì lưu. Chặn hành vi mặc định của đúng
+      // cú mousedown kế tiếp; không thấy cú nào tới (bút cảm ứng) thì tự gỡ.
+      const keepFocus = (ev) => ev.preventDefault();
+      window.addEventListener("mousedown", keepFocus, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("mousedown", keepFocus, { capture: true }), 700);
+      placeNodeAt(e.clientX, e.clientY, placeTool);
+    } else if (placeTool === "group") startPlaceGroup(e);
   }
 
   // Rời mode Chuột thì bỏ lựa chọn và tắt nối dây: để lại một thẻ đang chọn

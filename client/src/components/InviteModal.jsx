@@ -9,7 +9,7 @@ export default function InviteModal({ boardId, onClose }) {
   // component thì `t` chưa có và bản tiếng Anh sẽ hiện nguyên tiếng Việt.
   const ERROR_MESSAGES = {
     not_allowed: t`Chỉ mời được địa chỉ Gmail hoặc email đã được cấp quyền đăng nhập.`,
-    already_owner: t`Email này đã là chủ sở hữu board.`,
+    already_owner: t`Email này đã là chủ sở hữu bảng.`,
     invalid_input: t`Email hoặc vai trò không hợp lệ.`
   };
   const [members, setMembers] = useState(null);
@@ -67,7 +67,7 @@ export default function InviteModal({ boardId, onClose }) {
     try {
       await removeMember(boardId, memberEmail);
     } catch (err) {
-      setError(ERROR_MESSAGES[err.code] || t`Không xoá được thành viên khỏi board.`);
+      setError(ERROR_MESSAGES[err.code] || t`Không xoá được thành viên khỏi bảng.`);
     }
     reload();
   }
@@ -107,7 +107,7 @@ export default function InviteModal({ boardId, onClose }) {
 
         {members == null && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Đang tải…</Trans></p>}
         {members === "error" && <p role="alert" style={{ fontSize: 12.5, color: "var(--danger)" }}><Trans>Không tải được danh sách thành viên. Đóng rồi mở lại để thử lại.</Trans></p>}
-        {Array.isArray(members) && members.length === 0 && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Chưa mời ai vào board này.</Trans></p>}
+        {Array.isArray(members) && members.length === 0 && <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}><Trans>Chưa mời ai vào bảng này.</Trans></p>}
 
         <div style={{ display: "grid", gap: 8, maxHeight: 260, overflowY: "auto" }}>
           {Array.isArray(members) && members.map((m) => (
@@ -126,7 +126,7 @@ export default function InviteModal({ boardId, onClose }) {
                 <option value="editor">{t`Có thể sửa`}</option>
                 <option value="viewer">{t`Chỉ xem`}</option>
               </select>
-              <button type="button" className="btn ghost icon" onClick={() => handleRemove(m.email)} title={t`Xoá khỏi board`}>×</button>
+              <button type="button" className="btn ghost icon" onClick={() => handleRemove(m.email)} title={t`Xoá khỏi bảng`}>×</button>
             </div>
           ))}
         </div>

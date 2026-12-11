@@ -4,7 +4,8 @@
 .shell.presenting .zoom-ctrl, .shell.presenting .outline-panel,
 .shell.presenting .tree-panel, .shell.presenting .minimap,
 .shell.presenting .focus-banner, .shell.presenting .bulk-bar,
-.shell.presenting .empty-hint { display: none; }
+.shell.presenting .empty-hint, .shell.presenting .mode-hint,
+.shell.presenting .coach-tip { display: none; }
 
 .present-bar {
   position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 96;

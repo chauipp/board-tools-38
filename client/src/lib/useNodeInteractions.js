@@ -59,7 +59,7 @@ export function useNodeInteractions({
   const startPan = (...a) => depsRef.current.startPan(...a);
   const clientToCanvas = (...a) => depsRef.current.clientToCanvas(...a);
 
-  function createNode(x, y, extra, title = t`Ý tưởng mới`) {
+  function createNode(x, y, extra, title = t`Thẻ mới`) {
     // Thẻ mới mở ô sửa của nó: lưu phần đang sửa của ô cũ trước, và dựng thẻ
     // mới trên board đã lưu đó (U-5).
     const flushed = flushCardEdit();
@@ -164,7 +164,7 @@ export function useNodeInteractions({
       : view;
 
     const id = base.nextNodeId;
-    const created = newNode(id, t`Ý tưởng mới`, x, y);
+    const created = newNode(id, t`Thẻ mới`, x, y);
     let next = {
       ...base,
       nodes: [...base.nodes, created],
@@ -385,6 +385,10 @@ export function useNodeInteractions({
     store.commit({ ...board, nodes: board.nodes.map((n) => (n.id === nodeId ? { ...n, dashed } : n)) });
   }
 
+  function applyNodeStatus(nodeId, statusId) {
+    store.commit({ ...board, nodes: board.nodes.map((n) => (n.id === nodeId ? { ...n, statusId } : n)) });
+  }
+
   function applyNodeLevel(nodeId, level) {
     store.commit({ ...board, nodes: board.nodes.map((n) => (n.id === nodeId ? { ...n, ...levelPatch(level) } : n)) });
   }
@@ -421,7 +425,7 @@ export function useNodeInteractions({
   }
 
   return {
-    createNode, placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, trackCardEdit, flushCardEdit, beginCardEdit, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment,
+    createNode, placeNodeAt, duplicateNodes, createLinkedNode, createSiblingNode, deleteNode, saveNodeEdit, saveNodeEditAndNext, trackCardEdit, flushCardEdit, beginCardEdit, handleCardClick, handleNodeMouseDown, duplicateSelection, applyNodeColor, applyNodeStatus, toggleNodeLock, applyNodeShape, applyNodeDashed, applyNodeLevel, toggleFavorite, addComment, deleteComment,
     bind: (d) => { depsRef.current = d; }
   };
 }
