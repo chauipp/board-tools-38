@@ -578,6 +578,18 @@ msgstr "Dots"
 msgid "Chấm chạy trên dây"
 msgstr "Animate connectors"
 
+msgid "Bố cục và ngôn ngữ"
+msgstr "Layout and language"
+
+msgid "Hiển thị và thao tác"
+msgstr "Display and controls"
+
+msgid "Bật hiệu ứng"
+msgstr "Enable animation"
+
+msgid "Nền, lưới và bộ màu"
+msgstr "Background, grid and colors"
+
 msgid "Tốc độ chấm (đơn vị canvas/giây)"
 msgstr "Dot speed (canvas units/sec)"
 

@@ -1111,6 +1111,13 @@ export async function run(log) {
     .find((b) => b.title === "Giao diện");
   if (!stylePanelBtn) throw new Error("không tìm thấy nút Giao diện trên đảo trên trái");
   await act(async () => { stylePanelBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
+  const lookSections = () => Array.from(document.querySelectorAll(".menubar-dropdown.wide .look-section"));
+  if (lookSections().length !== 4 || lookSections().some((section) => section.open)) {
+    throw new Error("Giao diện phải mở với cả bốn mục thu gọn");
+  }
+  await act(async () => {
+    for (const section of lookSections()) section.querySelector("summary").click();
+  });
 
   // Hai nút rời (Sạch / Vẽ tay) chứ không còn một nút bật-tắt: phải tìm theo chữ.
   // Nút "Vẽ tay" mang cả icon lẫn chữ, nhưng <svg> không góp gì vào textContent.
@@ -1148,7 +1155,7 @@ export async function run(log) {
   const sections = Array.from(document.querySelectorAll(".menubar-dropdown.wide .theme-section"))
     .map((el) => el.textContent);
   log(`bảng Giao diện: ${styleRows.length} hàng (${styleRows.join(", ")}) · ${sections.length} nhãn phân định`);
-  for (const want of ["Ngôn ngữ", "Sáng/tối", "Kiểu vẽ", "Chấm chạy trên dây", "Nền bảng", "Lưới", "Bộ màu"]) {
+  for (const want of ["Ngôn ngữ", "Sáng/tối", "Kiểu vẽ", "Bật hiệu ứng", "Nền bảng", "Lưới", "Bộ màu"]) {
     if (!styleRows.includes(want)) throw new Error(`bảng Giao diện thiếu hàng "${want}"`);
   }
   if (sections.length !== 2) throw new Error("bảng Giao diện phải có 2 nhãn phân định của-mình / của-board");
@@ -1220,6 +1227,11 @@ export async function run(log) {
   if (!document.querySelector(".menubar-dropdown.wide")) throw new Error("bấm trong bảng Giao diện mà bảng tự đóng");
   await act(async () => { stylePanelBtn.click(); await new Promise((r) => setTimeout(r, 20)); });
   if (document.querySelector(".menubar-dropdown.wide")) throw new Error("bấm lại nút mà bảng Giao diện không đóng");
+  await act(async () => { stylePanelBtn.click(); });
+  if (lookSections().length !== 4 || lookSections().some((section) => section.open)) {
+    throw new Error("mở lại Giao diện phải thu gọn các mục");
+  }
+  await act(async () => { stylePanelBtn.click(); });
 
   // Giao diện KHÔNG được nằm trong nhóm lọc ở thanh đáy nữa — nó là thiết lập.
   const bottomTitles = Array.from(document.querySelectorAll(".hud-bottom .island-btn")).map((b) => b.title);

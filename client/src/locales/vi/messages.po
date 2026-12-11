@@ -578,6 +578,18 @@ msgstr "Chấm"
 msgid "Chấm chạy trên dây"
 msgstr "Chấm chạy trên dây"
 
+msgid "Bố cục và ngôn ngữ"
+msgstr "Bố cục và ngôn ngữ"
+
+msgid "Hiển thị và thao tác"
+msgstr "Hiển thị và thao tác"
+
+msgid "Bật hiệu ứng"
+msgstr "Bật hiệu ứng"
+
+msgid "Nền, lưới và bộ màu"
+msgstr "Nền, lưới và bộ màu"
+
 msgid "Tốc độ chấm (đơn vị canvas/giây)"
 msgstr "Tốc độ chấm (đơn vị canvas/giây)"
 

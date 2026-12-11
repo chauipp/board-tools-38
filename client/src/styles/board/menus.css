@@ -86,6 +86,10 @@
 .pal-swatch:hover { border-color: var(--ink); }
 /* Panel Giao diện: hai hàng "nhãn — dãy nút", mỗi hàng một việc. */
 .theme-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.look-section { border: 1px solid var(--line); border-radius: 5px; }
+.look-section > summary { padding: 7px 8px; cursor: pointer; font-size: .8rem; font-weight: 600; }
+.look-section > summary:hover { background: var(--surface-2); }
+.look-section-content { display: grid; gap: 7px; padding: 8px; border-top: 1px solid var(--line); }
 .edge-motion-settings { display: grid; gap: 8px; justify-items: start; }
 .edge-motion-setting { display: grid; gap: 3px; width: 100%; }
 .edge-motion-controls { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
