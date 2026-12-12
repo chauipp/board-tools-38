@@ -80,15 +80,19 @@
 .island-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
 .island-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .island-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-/* Tên cạnh icon của các nút thanh đáy (BoardHudBottom.jsx). Chỉ hiện khi màn đủ
-   rộng: thanh đáy bị kẹp giữa đảo hoàn tác và nút zoom (max-width ở trên), năm
-   nút có chữ rộng ~370px. Dưới 1440px thì phần còn lại không đủ cho hai bảng
-   chip mặc định (trạng thái + nhãn) nằm một hàng, thanh đáy cao gấp đôi. */
-.island-label { display: none; }
-@media (min-width: 1440px) {
-  .hud-bottom .island-btn { width: auto; padding: 0 9px 0 7px; gap: 6px; }
-  .hud-bottom .island-label { display: inline; font-size: 12px; white-space: nowrap; }
+.filter-actions { position: relative; max-width: 100%; }
+.filter-actions > .island-row { flex-wrap: wrap; }
+.filter-labels-toggle {
+  position: absolute; z-index: 1; inset-block-start: -9px; inset-inline-end: -4px;
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%;
+  color: var(--ink-dim); background: var(--surface); box-shadow: var(--shadow);
+  cursor: pointer;
 }
+.filter-labels-toggle:hover, .filter-labels-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+.island-label { display: none; }
+.filter-actions-labeled .island-btn { width: auto; padding: 0 9px 0 7px; gap: 6px; }
+.filter-actions-labeled .island-label { display: inline; font-size: 12px; white-space: nowrap; }
 
 /* Nút ☰ mang nhãn là icon chứ không phải chữ như ba menu cũ, nên phải bỏ dáng
    nút-chữ của .menubar-trigger (padding 7×11, chữ hoa 11.5px) và mặc dáng
@@ -208,12 +212,19 @@
    được biến thành cuộn/phóng trang giữa chừng. */
 .fb-chips .chip-toggle, .fb-chips .pal-swatch { touch-action: none; }
 
+.filter-dock-island { position: relative; }
+.filter-dock-island.has-filter-help { padding-inline-end: 36px; }
 .fb-help-button {
+  position: absolute; inset-block-start: 7px; inset-inline-end: 5px;
   display: inline-grid; place-items: center; flex: none;
   width: 22px; height: 22px; padding: 0;
   border: 0; border-radius: 50%;
   background: transparent; color: var(--ink-dim); cursor: pointer;
   font: inherit; font-size: 11px; line-height: 1;
+}
+.fb-help-button::before {
+  content: ""; position: absolute; inset-inline-start: -4px; inset-block: 3px;
+  border-inline-start: 1px solid var(--line);
 }
 .fb-help-button[aria-expanded="true"], .fb-help-button:hover, .fb-help-button:focus-visible { color: var(--ink); }
 .fb-help {

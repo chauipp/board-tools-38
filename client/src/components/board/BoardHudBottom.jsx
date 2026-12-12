@@ -48,7 +48,11 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const canEdit = role !== "viewer";
   const typePanelOn = typesOn && panels.type;
   const [filterHelpOpen, setFilterHelpOpen] = useState(false);
+  const [filterLabelsOpen, setFilterLabelsOpen] = useState(false);
   const filterHelpId = useId();
+  const filterActionsId = useId();
+  const filterLabelsTitle = filterLabelsOpen ? t`Thu gọn thanh công cụ, chỉ hiện icon` : t`Hiện tên công cụ`;
+  const hasFilterHelp = typePanelOn || panels.status || panels.tag || (panels.palette && canEdit);
   const filterHelpButton = (
     <button type="button" className="fb-help-button" aria-label={t`Hướng dẫn bộ lọc`}
       aria-expanded={filterHelpOpen} aria-controls={filterHelpId}
@@ -95,11 +99,17 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
           đang bật. Panel chỉ sống ở đúng chỗ này: không neo, không nổi, không kéo
           đi đâu được. Đổi lại thì cũng không còn cách nào làm mất nó. */}
       <div className="hud-bottom" data-tip-side="top" ref={hudRef}>
-        <div className="island">
-          <div className="island-row">
+        <div className="island filter-actions">
+          <button type="button" className="filter-labels-toggle" aria-expanded={filterLabelsOpen}
+            aria-controls={filterActionsId} aria-label={filterLabelsTitle} title={filterLabelsTitle}
+            onClick={() => setFilterLabelsOpen((open) => !open)}>
+            <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+              <path d={filterLabelsOpen ? "M7.5 2.5 L4 6 L7.5 9.5" : "M4.5 2.5 L8 6 L4.5 9.5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <div id={filterActionsId} className={"island-row" + (filterLabelsOpen ? " filter-actions-labeled" : "")}>
             {/* Đứng đầu: trên board Game Design, loại thẻ là thứ lọc và gán nhiều nhất. */}
-            {/* Mỗi nút có tên cạnh icon (.island-label); màn hẹp thì CSS ẩn tên đi
-                và nút về lại ô vuông chỉ có icon (islands.css). `title` giữ nguyên
+            {/* Nút mở rộng bật tên cạnh icon. `title` giữ nguyên
                 cho tooltip và cho trình đọc màn hình ở dạng chỉ có icon. */}
             {typesOn && <button type="button" className={"island-btn" + (panels.type ? " on" : "")} aria-pressed={!!panels.type} title={t`Loại thẻ`} onClick={() => togglePanel("type")}><IconCardType /><span className="island-label"><Trans>Loại thẻ</Trans></span></button>}
             <button type="button" className={"island-btn" + (panels.status ? " on" : "")} aria-pressed={!!panels.status} title={t`Trạng thái`} onClick={() => togglePanel("status")}><IconStatus /><span className="island-label"><Trans>Trạng thái</Trans></span></button>
@@ -114,7 +124,8 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         </div>
 
         {anyPanelOn && (
-        <div className="island">
+        <div className={"island filter-dock-island" + (hasFilterHelp ? " has-filter-help" : "")}>
+        {hasFilterHelp && filterHelpButton}
         <div className="filter-dock">
         {typePanelOn && (
           <FilterPanel title={t`Loại thẻ`}>
@@ -304,7 +315,6 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
             </div>
           </FilterPanel>
         )}
-        {(typePanelOn || panels.status || panels.tag || (panels.palette && canEdit)) && filterHelpButton}
         <div className="fb-help" id={filterHelpId} hidden={!filterHelpOpen}>
           {(typePanelOn || panels.status || panels.tag) && (
             <span>
