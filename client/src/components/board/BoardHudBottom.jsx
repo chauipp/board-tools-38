@@ -124,7 +124,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         </div>
 
         {anyPanelOn && (
-        <div className={"island filter-dock-island" + (hasFilterHelp ? " has-filter-help" : "")}>
+        <div className="island filter-dock-island">
         {hasFilterHelp && filterHelpButton}
         <div className="filter-dock">
         {typePanelOn && (
