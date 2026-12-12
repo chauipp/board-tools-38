@@ -4357,3 +4357,9 @@ msgstr ""
 
 msgid "Luật và vật phẩm"
 msgstr ""
+
+msgid "Hướng dẫn bộ lọc"
+msgstr ""
+
+msgid "Bấm vào loại thẻ để lọc. Kéo loại vào thẻ để gán. Chuột phải chỉ sửa được loại thẻ tự tạo."
+msgstr ""

@@ -1,6 +1,6 @@
 // Đường đi của người mới trên một board TRỐNG (smoke-run.mjs bỏ hết thẻ, dây và
 // khung của board mẫu): nút thêm thẻ đầu tiên, thanh thao tác của thẻ đang
-// chọn (CardSelectBar.jsx), dòng hướng dẫn chip ở thanh đáy, và các mẹo theo
+// chọn (CardSelectBar.jsx), nút hướng dẫn chip ở thanh đáy, và các mẹo theo
 // ngữ cảnh (lib/coach-tips.js, CoachTip.jsx) — mỗi mẹo hiện đúng lúc, một lần.
 import { act } from "react-dom/test-utils";
 import { mountBoard, mouse } from "../harness.jsx";
@@ -36,13 +36,19 @@ export async function run(log) {
   if (!document.querySelector(".empty-hint")) fail("board trống phải có khối chào (kiểm sai chỗ)");
   if (tip()) fail("mở board trống không được bật mẹo nào: mẹo chỉ tới khi người dùng làm tới bước đó");
 
-  // Thanh đáy: mỗi nút có tên cạnh icon (CSS ẩn tên ở màn hẹp), và đảo chip có
-  // một dòng cố định nói ba việc làm được với chip.
+  // Thanh đáy: mỗi nút có tên cạnh icon, và hướng dẫn chip mở theo yêu cầu.
   const hudLabels = Array.from(document.querySelectorAll(".hud-bottom .island-btn .island-label")).map((el) => el.textContent);
-  const chipHint = document.querySelector(".hud-bottom .fb-hint")?.textContent ?? "";
+  const helpButton = document.querySelector(".hud-bottom .fb-help-button");
+  const help = document.querySelector(".hud-bottom .fb-help");
+  if (!helpButton || !help?.hidden) fail("hướng dẫn phải ẩn khi thanh đáy vừa mở");
+  await step(() => helpButton.click());
+  if (help.hidden || helpButton.getAttribute("aria-expanded") !== "true") fail("nút hỏi phải mở hướng dẫn");
+  const chipHint = help.textContent;
   log(`thanh đáy: nút "${hudLabels.join('", "')}" · dòng hướng dẫn "${chipHint}"`);
   if (hudLabels.length !== document.querySelectorAll(".hud-bottom .island-btn").length || hudLabels.some((s) => !s.trim())) fail("mỗi nút ở thanh đáy phải có tên cạnh icon");
   for (const must of ["lọc", "kéo vào thẻ", "chuột phải"]) if (!chipHint.includes(must)) fail(`dòng hướng dẫn chip thiếu "${must}"`);
+  await step(() => helpButton.click());
+  if (!help.hidden) fail("bấm lại nút hỏi phải đóng hướng dẫn");
 
   // Thẻ đầu tiên. Đang gõ tên thì mẹo đợi; lưu xong mẹo "sửa thẻ" mới hiện, và
   // hiện lên là đã tính là xem rồi.

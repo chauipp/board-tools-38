@@ -4357,3 +4357,9 @@ msgstr "Locations"
 
 msgid "Luật và vật phẩm"
 msgstr "Rules and items"
+
+msgid "Hướng dẫn bộ lọc"
+msgstr "Filter help"
+
+msgid "Bấm vào loại thẻ để lọc. Kéo loại vào thẻ để gán. Chuột phải chỉ sửa được loại thẻ tự tạo."
+msgstr "Click a card type to filter. Drag it onto a card to assign it. Right-click to edit custom card types only."

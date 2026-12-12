@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
@@ -46,6 +46,16 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   // và loại người dùng tự tạo (board.cardTypes, luôn kiểu Gọn).
   const typesOn = board.kind === "game-design";
   const canEdit = role !== "viewer";
+  const typePanelOn = typesOn && panels.type;
+  const [filterHelpOpen, setFilterHelpOpen] = useState(false);
+  const filterHelpId = useId();
+  const filterHelpButton = (
+    <button type="button" className="fb-help-button" aria-label={t`Hướng dẫn bộ lọc`}
+      aria-expanded={filterHelpOpen} aria-controls={filterHelpId}
+      onClick={() => setFilterHelpOpen((open) => !open)}>
+      <span aria-hidden="true">?</span>
+    </button>
+  );
   const customTypes = board.cardTypes ?? [];
   // Popover tạo/sửa loại tự tạo: { mode: "create" | "edit", def?, x, y } | null.
   const [typeEditor, setTypeEditor] = useState(null);
@@ -106,8 +116,8 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         {anyPanelOn && (
         <div className="island">
         <div className="filter-dock">
-        {typesOn && panels.type && (
-          <FilterPanel title={t`Loại thẻ`}>
+        {typePanelOn && (
+          <FilterPanel title={t`Loại thẻ`} titleAction={filterHelpButton}>
             <div className="ct-filter-groups">
               <div className="fb-chips">
                 {TYPE_GROUPS.map(({ id, label, types }) => {
@@ -294,21 +304,20 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
             </div>
           </FilterPanel>
         )}
-        {/* Một dòng cố định nói ba việc làm được với chip. Trước đây chúng chỉ
-            nằm trong tooltip của từng chip: phải rê chuột lên mới biết chip
-            kéo được vào thẻ, và màn cảm ứng thì không bao giờ biết. */}
-        <p className="fb-hint">
-          {((typesOn && panels.type) || panels.status || panels.tag) && (
+        {!typePanelOn && (panels.status || panels.tag || (panels.palette && canEdit)) && filterHelpButton}
+        <div className="fb-help" id={filterHelpId} hidden={!filterHelpOpen}>
+          {(typePanelOn || panels.status || panels.tag) && (
             <span>
               {!canEdit ? <Trans>Bấm chip để lọc thẻ.</Trans>
                 : coarse ? <Trans>Chip: chạm để lọc · kéo vào thẻ để gán.</Trans>
+                : typePanelOn ? <Trans>Bấm vào loại thẻ để lọc. Kéo loại vào thẻ để gán. Chuột phải chỉ sửa được loại thẻ tự tạo.</Trans>
                 : <Trans>Chip: bấm để lọc · kéo vào thẻ để gán · chuột phải để sửa.</Trans>}
             </span>
           )}
           {panels.palette && canEdit && (
             <span><Trans>Ô màu: bấm để sửa · kéo vào thẻ hoặc dây nối để tô.</Trans></span>
           )}
-        </p>
+        </div>
         </div>
         </div>
         )}
