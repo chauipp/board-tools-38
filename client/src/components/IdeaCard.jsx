@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { colorVar, contrastInk } from "../lib/badges.js";
 import { cardLevel } from "../lib/card-levels.js";
@@ -11,7 +11,7 @@ import { isCardType } from "../../../shared/card-types.js";
 import SketchPaper from "./board/SketchPaper.jsx";
 import QuickEditBar from "./board/QuickEditBar.jsx";
 import CardSelectBar from "./board/CardSelectBar.jsx";
-import { cardTypeColor, CardTypeDeco, CardTypeFieldInputs, CardTypeFacts, CardTypeHead, CardTypeLead } from "./board/card-type-ui.jsx";
+import { cardTypeColor, CardTypeDeco, CardTypeFieldInputs, CardTypeFacts, CardTypeHead, CardTypeLead, GameplayLevelArt, GameplayLevelDuration } from "./board/card-type-ui.jsx";
 import { isInteractiveTarget } from "../lib/input-targets.js";
 import { layerClasses } from "../lib/board-layers.js";
 
@@ -99,6 +99,8 @@ function IdeaCard({
   // `customType`: loại tự tạo của board mà node.type trỏ tới — luôn vẽ kiểu Gọn.
   const typed = !editing && !!typeSkin && (isCardType(node.type) || !!customType);
   const fancy = typed && !customType && typeSkin === "fancy";
+  const fancyLevel = fancy && node.type === "quest-level";
+  const CardHeading = fancyLevel ? "header" : Fragment;
   if (typed) classNames.push("ct", customType ? "ct-custom" : `ct-${node.type}`, fancy ? "ct-fancy" : "ct-compact");
   const typeStyle = typed ? { "--ct-color": cardTypeColor(node.type, customType) } : null;
   // Thẻ bản vẽ (node.sketch, shared/sketch.js): thẻ thường có thêm tờ vẽ.
@@ -199,35 +201,39 @@ function IdeaCard({
           nằm trên dây. CSS ẩn nó ở chế độ Làm. */}
       {playStart && <span className="play-start-flag">▶ <Trans>Bắt đầu</Trans></span>}
       {typed && <CardTypeDeco node={node} fancy={fancy} />}
-      {typed && (
-        <CardTypeHead
-          node={node} fancy={fancy} custom={customType}
-          coverSrc={hasNodeImage(node) ? nodeImageSrc(node, boardId) : null}
-          onPickImage={canEdit && !node.locked ? (file) => h.pickImage(node.id, file) : undefined}
-        />
-      )}
-      <div className="card-top">
-        {typed && <CardTypeLead node={node} fancy={fancy} />}
-        {level === 1 && <span className="root-badge" title={t`Thẻ gốc`}>👑</span>}
-        {node.locked && <span className="lock-badge">🔒</span>}
-        {node.treeLayoutLock && layoutLocked && <span className="layout-lock-badge" title={t`Cây đang tự xếp và khóa vị trí`}><Trans>Tự xếp</Trans></span>}
-        {node.sketch && !typed && <span className="sk-chip"><Trans context="sketch card">Bản vẽ</Trans></span>}
-        <div className="title">{node.title}</div>
-        {canEdit && (
-          <div className="card-actions">
-            <button
-              className={"icon-btn fav-btn" + ((node.favorites ?? []).includes(currentUser) ? " on" : "")}
-              title={t`Yêu thích`}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); h.toggleFavorite(node.id); }}
-            >
-              ★{(node.favorites?.length ?? 0) > 0 ? node.favorites.length : ""}
-            </button>
-            <button className="icon-btn" title={t`Sửa`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
-            <button className="icon-btn" title={t`Xoá`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
-          </div>
+      <CardHeading>
+        {fancyLevel && <GameplayLevelArt />}
+        {typed && (
+          <CardTypeHead
+            node={node} fancy={fancy} custom={customType}
+            coverSrc={hasNodeImage(node) ? nodeImageSrc(node, boardId) : null}
+            onPickImage={canEdit && !node.locked ? (file) => h.pickImage(node.id, file) : undefined}
+          />
         )}
-      </div>
+        <div className="card-top">
+          {typed && <CardTypeLead node={node} fancy={fancy} />}
+          {level === 1 && <span className="root-badge" title={t`Thẻ gốc`}>👑</span>}
+          {node.locked && <span className="lock-badge">🔒</span>}
+          {node.treeLayoutLock && layoutLocked && <span className="layout-lock-badge" title={t`Cây đang tự xếp và khóa vị trí`}><Trans>Tự xếp</Trans></span>}
+          {node.sketch && !typed && <span className="sk-chip"><Trans context="sketch card">Bản vẽ</Trans></span>}
+          <div className="title">{node.title}</div>
+          {canEdit && (
+            <div className="card-actions">
+              <button
+                className={"icon-btn fav-btn" + ((node.favorites ?? []).includes(currentUser) ? " on" : "")}
+                title={t`Yêu thích`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); h.toggleFavorite(node.id); }}
+              >
+                ★{(node.favorites?.length ?? 0) > 0 ? node.favorites.length : ""}
+              </button>
+              <button className="icon-btn" title={t`Sửa`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.edit(node.id); }}>✎</button>
+              <button className="icon-btn" title={t`Xoá`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); h.remove(node.id); }}>×</button>
+            </div>
+          )}
+        </div>
+        {fancyLevel && <GameplayLevelDuration node={node} />}
+      </CardHeading>
       {node.sketch && (
         <SketchPaper
           nodeId={node.id}

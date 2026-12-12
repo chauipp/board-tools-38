@@ -211,6 +211,9 @@ export function CardTypeHead({ node, fancy, custom, coverSrc, onPickImage }) {
   const { i18n, t } = useLingui();
   if (!fancy) return <div className="ct-head"><TypeChip type={node.type} custom={custom} /></div>;
   if (node.type === "game") return <GameCover src={coverSrc} onPick={onPickImage} title={node.title} genre={field(node, "genre")} />;
+  if (node.type === "quest-level") {
+    return <div className="ct-head ct-level-label">{i18n._(CARD_TYPE_UI[node.type].label)}</div>;
+  }
   if (EXTENDED_CARD_TYPES.has(node.type)) {
     return <div className="ct-head ct-kicker ct-extended-head"><CardTypeIcon type={node.type} size={16} />{i18n._(CARD_TYPE_UI[node.type].label)}</div>;
   }
@@ -260,17 +263,49 @@ function gameProgressOf(node, auto) {
 
 const EXTENDED_CARD_TYPES = new Set(["quest-level", "mission", "area", "room", "mechanic", "item"]);
 
+export function GameplayLevelArt() {
+  return (
+    <svg className="ct-level-art" viewBox="0 0 126 82" aria-hidden="true">
+      <path d="M1 61 23 52 45 61v8l-22 9-22-9Zm40-20 22-9 22 9v8l-22 9-22-9Zm40-20 22-9 22 9v8l-22 9-22-9Z" fill="#75489e" />
+      <path d="m1 61 22-9 22 9-22 9Zm40-20 22-9 22 9-22 9Zm40-20 22-9 22 9-22 9Z" fill="#bc90eb" />
+      <path d="m23 70 22-9v8l-22 9Zm40-20 22-9v8l-22 9Zm40-20 22-9v8l-22 9Z" fill="#9567c3" />
+      <circle cx="23" cy="60" r="4" fill="#f4e4ff" />
+      <path d="M103 20V1l14 6-14 6" fill="#dfbfff" stroke="#dfbfff" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function GameplayLevelDuration({ node }) {
+  const { i18n } = useLingui();
+  const duration = field(node, "levelDuration");
+  if (!filled(duration)) return null;
+  return (
+    <div className="ct-level-duration" title={i18n._(CARD_TYPE_FIELD_LABELS.levelDuration)}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 5v5l3 2" /></svg>
+      <span>{duration}</span>
+    </div>
+  );
+}
+
 export function CardTypeFacts({ node, fancy, autoProgress }) {
   const { t, i18n } = useLingui();
   const f = (key) => field(node, key);
   if (EXTENDED_CARD_TYPES.has(node.type)) {
-    const fields = cardTypeById(node.type).fields.filter(({ key }) => filled(f(key)));
+    const level = fancy && node.type === "quest-level";
+    const fields = cardTypeById(node.type).fields.filter(({ key }) => filled(f(key)) && !(level && key === "levelDuration"));
     if (!fields.length) return null;
     return (
-      <dl className="ct-facts ct-extended-facts">
+      <dl className={"ct-facts ct-extended-facts" + (level ? " ct-level-facts" : "")}>
         {fields.map(({ key }) => (
           <div key={key}>
-            <dt>{i18n._(CARD_TYPE_FIELD_LABELS[key])}</dt>
+            <dt>
+              {level && (
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  {key === "levelGoal" ? <><circle cx="10" cy="10" r="6" /><path d="M10 2v4m0 8v4M2 10h4m8 0h4" /></> : <path d="M4 18V3c5-4 8 4 13 0v9c-5 4-8-4-13 0" />}
+                </svg>
+              )}
+              {i18n._(CARD_TYPE_FIELD_LABELS[key])}
+            </dt>
             <dd>{f(key)}</dd>
           </div>
         ))}

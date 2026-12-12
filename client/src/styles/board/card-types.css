@@ -355,3 +355,79 @@
 
 .ct-extended-facts dt { font-weight: 600; }
 .ct-extended-facts dd { margin: 0; }
+
+/* Gameplay Level: phần đầu có ba bậc dẫn đến cờ đích. */
+.idea-card.ct-fancy.ct-quest-level {
+  --level-accent: #dfb9ff;
+  padding: 0 0 9px;
+  border-radius: 9px;
+}
+.ct-quest-level.ct-fancy > header {
+  position: relative;
+  isolation: isolate;
+  min-height: 92px;
+  padding: 10px max(56px, 31%) 11px 11px;
+  border-radius: 8px 8px 0 0;
+  background-color: #2c1b38;
+  background-image: repeating-linear-gradient(27deg, transparent 0 18px, #dfb9ff14 18px 19px),
+                    repeating-linear-gradient(-27deg, transparent 0 18px, #dfb9ff14 18px 19px);
+  color: #fbf0e3;
+}
+.ct-level-art {
+  position: absolute;
+  z-index: -1;
+  right: 8px;
+  bottom: 5px;
+  width: 27%;
+  max-width: 132px;
+  height: auto;
+  pointer-events: none;
+}
+.idea-card .ct-level-label {
+  color: var(--level-accent);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.ct-quest-level.ct-fancy > header .title {
+  font-size: 16px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.ct-quest-level.ct-fancy > header .card-actions {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+}
+.ct-level-duration {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+.ct-level-duration svg, .ct-level-facts svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ct-quest-level.ct-fancy > :is(.desc, .ct-facts, .meta-row, .card-img-wrap, .card-pdf-wrap, .sketch-paper) {
+  margin-inline: 11px;
+}
+.ct-level-facts > div {
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  align-items: start;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.ct-level-facts dt { display: flex; align-items: flex-start; gap: 5px; }
+.ct-level-facts svg { color: var(--ct-color); }
+.canvas.ct-lod .ct-quest-level.ct-fancy > header { background-image: none; }
