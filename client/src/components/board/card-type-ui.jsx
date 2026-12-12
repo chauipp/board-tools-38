@@ -32,7 +32,6 @@ const CARD_TYPE_FIELD_LABELS = {
   levelDuration: msg`Thời lượng dự kiến`,
   missionGoal: msg`Mục tiêu`,
   missionReward: msg`Phần thưởng hoặc mở khoá`,
-  areaFunction: msg`Công năng`,
   areaSize: msg`Diện tích`,
   roomRole: msg`Vai trò`,
   roomAccess: msg`Cửa / khoá`,

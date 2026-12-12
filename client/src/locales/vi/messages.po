@@ -4325,9 +4325,6 @@ msgstr ""
 msgid "Phần thưởng hoặc mở khoá"
 msgstr ""
 
-msgid "Công năng"
-msgstr ""
-
 msgid "Diện tích"
 msgstr ""
 

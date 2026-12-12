@@ -43,7 +43,6 @@ export const CARD_TYPES = Object.freeze([
     { key: "missionReward", kind: "text", max: 120 }
   ] },
   { id: "area", group: "structure", fields: [
-    { key: "areaFunction", kind: "text", max: 120 },
     { key: "areaSize", kind: "text", max: 40 }
   ] },
   { id: "room", group: "structure", fields: [

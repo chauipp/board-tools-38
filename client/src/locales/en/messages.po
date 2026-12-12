@@ -4325,9 +4325,6 @@ msgstr "Estimated duration"
 msgid "Phần thưởng hoặc mở khoá"
 msgstr "Reward or unlock"
 
-msgid "Công năng"
-msgstr "Function"
-
 msgid "Diện tích"
 msgstr "Area size"
 
