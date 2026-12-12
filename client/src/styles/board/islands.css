@@ -169,11 +169,11 @@
 .filter-panel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .filter-dock > .filter-panel { position: relative; align-self: stretch; }
 .filter-dock > .filter-panel + .filter-panel {
-  border-inline-start: 1px solid var(--line);
+  border-inline-start: 1px solid transparent;
   padding-inline-start: 10px;
 }
-.filter-dock > .filter-row-start {
-  border-inline-start-color: transparent;
+.filter-dock > .filter-panel + .filter-panel:not(.filter-row-start) {
+  border-inline-start-color: var(--line);
 }
 .filter-dock > .filter-row-start::before {
   content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: -1px;
