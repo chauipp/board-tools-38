@@ -38,7 +38,7 @@
     border-inline-start: 0;
     padding-inline-start: 0;
   }
-  .filter-dock > .filter-row-start::before { inset-inline-start: 0; }
+  .filter-dock > .filter-panel.filter-row-start { padding-inline-end: 0; }
   .island-name { max-width: 84px; }
   .search-box input { width: 96px; }
   /* Đang tìm thì ô tìm cần chỗ hơn tên board: bỏ tên đi, không thì đảo trên trái

@@ -175,8 +175,12 @@
 .filter-dock > .filter-panel + .filter-panel:not(.filter-row-start) {
   border-inline-start-color: var(--line);
 }
+.filter-dock > .filter-panel.filter-row-start {
+  border-inline-start-width: 0;
+  padding-inline: 0 11px;
+}
 .filter-dock > .filter-row-start::before {
-  content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: -1px;
+  content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: 0;
   width: var(--filter-dock-width); border-top: 1px solid var(--line);
   pointer-events: none;
 }
