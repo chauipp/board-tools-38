@@ -4348,3 +4348,12 @@ msgstr "Purpose"
 
 msgid "Cách dùng"
 msgstr "How to use"
+
+msgid "Tiến trình"
+msgstr "Progression"
+
+msgid "Không gian"
+msgstr "Locations"
+
+msgid "Luật và vật phẩm"
+msgstr "Rules and items"

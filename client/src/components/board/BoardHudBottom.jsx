@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
 import FilterPanel from "../FilterPanel.jsx";
@@ -10,6 +11,14 @@ import { addCustomCardType, removeCustomCardType, updateCustomCardType } from ".
 import { customCardTypeId } from "../../../../shared/card-types.js";
 import { useCoarsePointer } from "../../lib/useCoarsePointer.js";
 
+const TYPE_GROUPS = [
+  { id: "progression", label: msg`Tiến trình`, types: ["game", "chapter", "quest-level", "mission", "puzzle"] },
+  { id: "spaces", label: msg`Không gian`, types: ["map", "area", "room"] },
+  { id: "systems", label: msg`Luật và vật phẩm`, types: ["mechanic", "item"] },
+  { id: "cast", label: msg`Nhân vật`, types: ["character", "boss"] },
+  { id: "other", label: msg`Khác`, types: ["note"] }
+];
+
 // Thanh đáy: đảo nút bật panel lọc (trạng thái, nhãn, bảng màu, yêu thích) và
 // đảo nội dung của panel đang mở. Trước là một khối JSX trong IdeaMap.jsx; cây
 // DOM và class giữ nguyên.
@@ -17,6 +26,8 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const { store } = useBoard();
   const { board, role } = store;
   const { t, i18n } = useLingui();
+  const [openTypeGroup, setOpenTypeGroup] = useState(null);
+  const typeGroup = TYPE_GROUPS.find(({ id }) => id === openTypeGroup);
   const hudRef = useRef(null);
   const coarse = useCoarsePointer();
   // Màn hẹp: thanh đáy (đảo nút + bảng lọc mở phía trên) đứng ngay dưới thanh
@@ -97,10 +108,32 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         <div className="filter-dock">
         {typesOn && panels.type && (
           <FilterPanel title={t`Loại thẻ`}>
-            {/* Như chip trạng thái: bấm = lọc, kéo vào thẻ = gán. Khác ở chỗ loại
-                thẻ cố định: không có nút +, chuột phải không mở menu sửa. */}
-            <div className="fb-chips">
-              {Object.keys(CARD_TYPE_UI).map((id) => (
+            <div className="ct-filter-groups">
+              <div className="fb-chips">
+                {TYPE_GROUPS.map(({ id, label, types }) => {
+                  const filterIds = id === "other"
+                    ? [...types, ...customTypes.map((item) => customCardTypeId(item.id)), "none"]
+                    : types;
+                  const activeCount = filterIds.filter((type) => filterTypes[type]).length;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={"chip-toggle ct-group-toggle" + (activeCount ? " on" : "")}
+                      aria-expanded={openTypeGroup === id}
+                      onClick={() => setOpenTypeGroup(openTypeGroup === id ? null : id)}
+                    >
+                      {i18n._(label)}{activeCount > 0 && <span> · {activeCount}</span>}
+                    </button>
+                  );
+                })}
+                <span className="ct-skin-toggle" role="radiogroup" aria-label={t`Kiểu thẻ`}>
+                  <button type="button" role="radio" aria-checked={!fancyCards} className={!fancyCards ? "on" : ""} onClick={() => setFancyCards(false)}><Trans>Gọn</Trans></button>
+                  <button type="button" role="radio" aria-checked={fancyCards} className={fancyCards ? "on" : ""} onClick={() => setFancyCards(true)}><Trans>Màu mè</Trans></button>
+                </span>
+              </div>
+              {typeGroup && <div className="fb-chips ct-group-types" role="group" aria-label={i18n._(typeGroup.label)}>
+              {typeGroup.types.map((id) => (
                 <span
                   key={id}
                   className={"chip-toggle ct-type-chip" + (filterTypes[id] ? " on" : "")}
@@ -113,7 +146,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
                   {i18n._(CARD_TYPE_UI[id].label)}
                 </span>
               ))}
-              {customTypes.map((item) => {
+              {openTypeGroup === "other" && customTypes.map((item) => {
                 const id = customCardTypeId(item.id);
                 return (
                   <span
@@ -130,8 +163,8 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
                   </span>
                 );
               })}
-              {canEdit && <button className="fb-add" onClick={(e) => openTypeEditor(e, null)} title={t`Thêm loại thẻ`}>+</button>}
-              {hasNoType && (
+              {openTypeGroup === "other" && canEdit && <button className="fb-add" onClick={(e) => openTypeEditor(e, null)} title={t`Thêm loại thẻ`}>+</button>}
+              {openTypeGroup === "other" && hasNoType && (
                 <span
                   className={"chip-toggle" + (filterTypes.none ? " on" : "")}
                   onPointerDown={(e) => handleChipMouseDown(e, "type", "none")}
@@ -142,11 +175,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
                   <Trans>Chưa có loại</Trans>
                 </span>
               )}
-              {/* Kiểu vẽ thẻ có loại: riêng từng người, không đổi dữ liệu board. */}
-              <span className="ct-skin-toggle" role="radiogroup" aria-label={t`Kiểu thẻ`}>
-                <button type="button" role="radio" aria-checked={!fancyCards} className={!fancyCards ? "on" : ""} onClick={() => setFancyCards(false)}><Trans>Gọn</Trans></button>
-                <button type="button" role="radio" aria-checked={fancyCards} className={fancyCards ? "on" : ""} onClick={() => setFancyCards(true)}><Trans>Màu mè</Trans></button>
-              </span>
+              </div>}
             </div>
           </FilterPanel>
         )}

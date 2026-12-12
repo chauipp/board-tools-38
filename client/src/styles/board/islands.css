@@ -180,6 +180,9 @@
   color: var(--ink-dim); white-space: nowrap;
 }
 .fb-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ct-filter-groups { display: grid; min-width: 0; gap: 6px; }
+.ct-group-toggle[aria-expanded="true"] { border-color: currentColor; }
+.ct-group-types { border-top: 1px solid var(--line); padding-top: 6px; }
 .palette-custom { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; }
 .palette-default-toggle {
   display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px;

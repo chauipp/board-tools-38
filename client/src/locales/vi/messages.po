@@ -4348,3 +4348,12 @@ msgstr ""
 
 msgid "Cách dùng"
 msgstr ""
+
+msgid "Tiến trình"
+msgstr ""
+
+msgid "Không gian"
+msgstr ""
+
+msgid "Luật và vật phẩm"
+msgstr ""
