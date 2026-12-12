@@ -162,14 +162,23 @@
 
 /* Các panel xếp cạnh nhau và cuộn trong đảo khi nội dung vượt chiều cao. */
 .filter-dock {
+  position: relative;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   min-width: 0; max-height: 40vh; overflow-y: auto; overflow-x: hidden;
 }
 .filter-panel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.filter-dock > .filter-panel { position: relative; align-self: stretch; }
 .filter-dock > .filter-panel + .filter-panel {
-  align-self: stretch;
   border-inline-start: 1px solid var(--line);
   padding-inline-start: 10px;
+}
+.filter-dock > .filter-row-start {
+  border-inline-start-color: transparent;
+}
+.filter-dock > .filter-row-start::before {
+  content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: -1px;
+  width: var(--filter-dock-width); border-top: 1px solid var(--line);
+  pointer-events: none;
 }
 /* Vạch chia hai nửa của bảng Giao diện: nửa trên chỉ đổi cho mình, nửa dưới ghi
    vào dữ liệu board. Đây là ranh giới người dùng PHẢI thấy — đổi nền bảng mà

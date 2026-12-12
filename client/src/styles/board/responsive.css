@@ -36,10 +36,9 @@
   .filter-dock > .filter-panel { flex-basis: 100%; }
   .filter-dock > .filter-panel + .filter-panel {
     border-inline-start: 0;
-    border-top: 1px solid var(--line);
     padding-inline-start: 0;
-    padding-top: 6px;
   }
+  .filter-dock > .filter-row-start::before { inset-inline-start: 0; }
   .island-name { max-width: 84px; }
   .search-box input { width: 96px; }
   /* Đang tìm thì ô tìm cần chỗ hơn tên board: bỏ tên đi, không thì đảo trên trái

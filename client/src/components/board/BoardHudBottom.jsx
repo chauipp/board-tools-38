@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { BADGE_PALETTE, colorVar } from "../../lib/badges.js";
@@ -29,6 +29,25 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
   const [openTypeGroup, setOpenTypeGroup] = useState(null);
   const typeGroup = TYPE_GROUPS.find(({ id }) => id === openTypeGroup);
   const hudRef = useRef(null);
+  const filterDockRef = useRef(null);
+  useLayoutEffect(() => {
+    const dock = filterDockRef.current;
+    if (!dock) return;
+    const sections = Array.from(dock.children).filter((child) => child.classList.contains("filter-panel"));
+    const updateDividers = () => {
+      const rows = sections.map((section) => section.offsetTop);
+      dock.style.setProperty("--filter-dock-width", `${dock.clientWidth}px`);
+      sections.forEach((section, index) => {
+        section.classList.toggle("filter-row-start", index > 0 && rows[index] > rows[index - 1]);
+      });
+    };
+    updateDividers();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateDividers);
+    observer.observe(dock);
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [anyPanelOn, panels.type, panels.status, panels.tag, panels.palette]);
   const coarse = useCoarsePointer();
   // Màn hẹp: thanh đáy (đảo nút + bảng lọc mở phía trên) đứng ngay dưới thanh
   // công cụ trái, cao thấp tuỳ số chip. Ghi chiều cao thật lên .shell
@@ -126,7 +145,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         {anyPanelOn && (
         <div className="island filter-dock-island">
         {hasFilterHelp && filterHelpButton}
-        <div className="filter-dock">
+        <div className="filter-dock" ref={filterDockRef}>
         {typePanelOn && (
           <FilterPanel title={t`Loại thẻ`}>
             <div className="ct-filter-groups">
