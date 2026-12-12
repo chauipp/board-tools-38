@@ -117,7 +117,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
         <div className="island">
         <div className="filter-dock">
         {typePanelOn && (
-          <FilterPanel title={t`Loại thẻ`} titleAction={filterHelpButton}>
+          <FilterPanel title={t`Loại thẻ`}>
             <div className="ct-filter-groups">
               <div className="fb-chips">
                 {TYPE_GROUPS.map(({ id, label, types }) => {
@@ -304,7 +304,7 @@ export default function BoardHudBottom({ anyPanelOn, fancyCards, filterFav, filt
             </div>
           </FilterPanel>
         )}
-        {!typePanelOn && (panels.status || panels.tag || (panels.palette && canEdit)) && filterHelpButton}
+        {(typePanelOn || panels.status || panels.tag || (panels.palette && canEdit)) && filterHelpButton}
         <div className="fb-help" id={filterHelpId} hidden={!filterHelpOpen}>
           {(typePanelOn || panels.status || panels.tag) && (
             <span>

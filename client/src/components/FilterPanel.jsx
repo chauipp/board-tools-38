@@ -10,11 +10,10 @@
 // Tên panel LUÔN hiện, khác bản cũ chỉ hiện khi panel nổi: nhiều panel bật cùng
 // lúc thì chúng nằm liền một dải trong cùng một đảo, không còn khối riêng có
 // viền để mắt tự tách ra.
-export default function FilterPanel({ title, titleAction, children }) {
+export default function FilterPanel({ title, children }) {
   return (
     <div className="filter-panel">
       <span className="filter-title">{title}</span>
-      {titleAction}
       {children}
     </div>
   );

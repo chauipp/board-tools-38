@@ -33,6 +33,13 @@
   .shell:has(.minimap) .hud-bottom { max-width: calc(100vw - 24px - 142px - 8px); }
   .hud-bottom > .island:not(:first-child) { max-width: 100%; }
   .filter-dock { max-height: 26vh; }
+  .filter-dock > .filter-panel { flex-basis: 100%; }
+  .filter-dock > .filter-panel + .filter-panel {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    padding-inline-start: 0;
+    padding-top: 6px;
+  }
   .island-name { max-width: 84px; }
   .search-box input { width: 96px; }
   /* Đang tìm thì ô tìm cần chỗ hơn tên board: bỏ tên đi, không thì đảo trên trái

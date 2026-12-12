@@ -156,17 +156,16 @@
    ở đó cho biết, không cần thanh tiến độ giành lấy sự chú ý. */
 .pdf-usage-sub { margin-top: 6px; opacity: 0.75; font-size: 11px; }
 
-/* Ruột của đảo nội dung: các panel đang bật xếp cạnh nhau, hết chỗ mới xuống
-   dòng. Nhiều panel bật cùng lúc thì chúng dính liền một dải, nên mỗi panel phải
-   tự xưng tên bằng .filter-title — trước đây phân biệt được nhờ mỗi panel một
-   khối nổi riêng, giờ không còn thế nữa.
-   Bó chiều cao lại: bảng màu 30 ô ở màn hẹp có thể xếp thành chục hàng và ăn hết
-   màn hình. Cuộn trong đảo, không đẩy đảo cao lên. */
+/* Các panel xếp cạnh nhau và cuộn trong đảo khi nội dung vượt chiều cao. */
 .filter-dock {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   min-width: 0; max-height: 40vh; overflow-y: auto; overflow-x: hidden;
 }
 .filter-panel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.filter-dock > .filter-panel + .filter-panel {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 10px;
+}
 /* Vạch chia hai nửa của bảng Giao diện: nửa trên chỉ đổi cho mình, nửa dưới ghi
    vào dữ liệu board. Đây là ranh giới người dùng PHẢI thấy — đổi nền bảng mà
    tưởng chỉ mình thấy là một cú làm phiền cả phòng. */
@@ -178,6 +177,12 @@
 .filter-title {
   font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--ink-dim); white-space: nowrap;
+}
+.filter-dock .filter-title {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 .fb-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ct-filter-groups { display: grid; min-width: 0; gap: 6px; }
@@ -205,11 +210,12 @@
 
 .fb-help-button {
   display: inline-grid; place-items: center; flex: none;
-  width: 24px; height: 24px; padding: 0;
-  border: 1px solid var(--line); border-radius: 50%;
-  background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+  width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink-dim); cursor: pointer;
+  font: inherit; font-size: 11px; line-height: 1;
 }
-.fb-help-button[aria-expanded="true"], .fb-help-button:hover { border-color: currentColor; }
+.fb-help-button[aria-expanded="true"], .fb-help-button:hover, .fb-help-button:focus-visible { color: var(--ink); }
 .fb-help {
   flex: 1 0 100%; width: 0; box-sizing: border-box;
   display: grid; gap: 4px; padding: 6px 8px;
