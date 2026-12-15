@@ -16,6 +16,7 @@ import { loadSketchFonts } from "../../lib/useSkin.js";
 import { customTypeMap } from "./card-type-ui.jsx";
 import { doneStatusIdsOf, gameProgress } from "../../lib/game-progress.js";
 import { LAYER_PLAY, inLayer } from "../../lib/board-layers.js";
+import { nodesInFrame } from "../../lib/board-geometry.js";
 
 // Dưới mức này thẻ Màu mè vẽ bản nhẹ (styles/board/card-types.css, .ct-lod).
 const FANCY_LITE_SCALE = 0.5;
@@ -151,7 +152,7 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
       <div
         className={"canvas layer-" + layerMode + (typeLite ? " ct-lod" : "")}
         ref={canvasRef}
-        style={{ transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.scale})`, "--layer-dim": layers.dim / 100 }}
+        style={{ transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.scale})`, "--layer-dim": layers.dim / 100, "--frame-handle-inverse-zoom": 1 / Math.max(0.4, view.scale) }}
         onPointerDownCapture={handleLayerPointerDownCapture}
         onClickCapture={handleLayerClickCapture}
         onDoubleClickCapture={handleLayerBlockCapture}
@@ -229,6 +230,9 @@ function BoardCanvas({ boardId, branchButtonEnabled, branchCollapse, canGrabShap
           <FrameBox
             key={group.id}
             group={group}
+            canEdit={role !== "viewer"}
+            canTidy={!layoutOwners.has(edgeKey("group", group.id)) &&
+              nodesInFrame(liveNodes.filter((node) => !node.locked && !layoutOwners.has(edgeKey("node", node.id))), group, frameCardSize).length >= 2}
             offLayer={!layers.inMode(group)}
             treeSwapState={treeSwapState(edgeKey("group", group.id))}
             editingTitle={editingGroupTitleId === group.id}

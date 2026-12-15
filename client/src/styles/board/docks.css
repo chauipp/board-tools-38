@@ -22,10 +22,46 @@
   pointer-events: auto;
 }
 .edit-dock > * { pointer-events: auto; }
+.edit-dock.collapsed {
+  width: auto;
+  bottom: auto;
+  padding: 3px;
+}
+.edit-dock-head {
+  position: sticky;
+  top: 0;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.edit-dock.collapsed .edit-dock-head { margin-top: 0; }
+.edit-dock-toggle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  line-height: 1;
+  font-size: 23px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.edit-dock-toggle:hover, .edit-dock-toggle:focus-visible { border-color: var(--accent); }
+.edit-dock-content:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
 /* Panel nào khai bề ngang riêng (Snapshots 360, Insights/Impact 390) là để
    đứng một mình; nằm trong dock thì phải co theo dock, không thì tràn
    ra ngoài, nút bên phải bị cắt và focus ô nhập kéo dock cuộn ngang (M-3). */
-.edit-dock > .gd-panel { width: auto; max-width: 100%; }
+.edit-dock-content > .gd-panel { width: auto; max-width: 100%; }
 /* Không dùng scrollbar hệ điều hành màu trắng lạc khỏi skin tối/vẽ tay. Track
    nằm trong dock, thumb dùng đúng màu line/accent của app; Firefox dùng cặp
    scrollbar-color, Chromium/Edge dùng pseudo element phía dưới. */
@@ -78,7 +114,7 @@
 }
 /* Dock đang mở thì ngăn Nhập/Xuất né sang trái dock (bề rộng dock + khe 8), không thì
    dock (z-index 60) đè lên nó và che nút "Nhập vào bản đồ" (M-3). */
-.edit-dock ~ .io-drawer { right: calc(12px + var(--edit-dock-w) + 8px); max-width: calc(100vw - 12px - var(--edit-dock-w) - 8px - 12px); box-sizing: border-box; }
+.edit-dock:not(.collapsed) ~ .io-drawer { right: calc(12px + var(--edit-dock-w) + 8px); max-width: calc(100vw - 12px - var(--edit-dock-w) - 8px - 12px); box-sizing: border-box; }
 .io-drawer textarea { width: 100%; height: 160px; font-size: 10.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px; color: var(--ink); }
 .io-drawer .io-actions { display: flex; gap: 6px; margin-top: 6px; }
 .io-drawer .note { font-size: 10.5px; color: var(--ink-dim); margin-bottom: 6px; }
@@ -122,9 +158,9 @@
 :root { --minimap-clear: 188px; }
 @media (min-width: 768px) and (min-height: 560px) {
   .shell:has(.minimap) .outline-panel,
-  .shell:has(.minimap) .edit-dock { bottom: var(--minimap-clear); }
+  .shell:has(.minimap) .edit-dock:not(.collapsed) { bottom: var(--minimap-clear); }
   .shell:has(.minimap) .tree-panel { max-height: calc(100vh - 58px - var(--minimap-clear)); }
 }
 @media (min-width: 768px) {
-  .shell:has(.edit-dock) .outline-panel { right: calc(12px + var(--edit-dock-w) + 8px); }
+  .shell:has(.edit-dock:not(.collapsed)) .outline-panel { right: calc(12px + var(--edit-dock-w) + 8px); }
 }

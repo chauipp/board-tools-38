@@ -355,8 +355,8 @@ if (SCENARIO === "source-checks") {
     ["U-12", /\.island:has\(\.presence-menu, \.menubar-dropdown\) \{ z-index: 80; \}/, "menu tài khoản/☰ mở ra nằm dưới dock"],
     ["U-13", /\.peer-menu \{ right: 0; left: auto;/, "menu peer neo trái, tràn ra ngoài mép phải màn hình"],
     ["U-14", /\.shell:has\(\.gd-tools-row\) \.focus-banner \{ top: 104px; \}/, "banner Đang tập trung nằm dưới thanh công cụ GD"],
-    ["U-16", /\.shell:has\(\.minimap\) \.edit-dock \{ bottom: var\(--minimap-clear\); \}/, "dock che hết minimap"],
-    ["U-16", /\.shell:has\(\.edit-dock\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock che hết mục lục"],
+    ["U-16", /\.shell:has\(\.minimap\) \.edit-dock:not\(\.collapsed\) \{ bottom: var\(--minimap-clear\); \}/, "dock mở che hết minimap"],
+    ["U-16", /\.shell:has\(\.edit-dock:not\(\.collapsed\)\) \.outline-panel \{ right: calc\(12px \+ var\(--edit-dock-w\) \+ 8px\); \}/, "dock mở che hết mục lục"],
     ["U-19", /\.shell\.readonly \.canvas \.idea-card a, \.shell\.readonly \.canvas \.cmt-pill, \.shell\.readonly \.canvas \.card-pdf \{ pointer-events: auto; \}/, "người chỉ xem không cuộn được PDF, không bấm được link / bình luận"],
     ["màn hẹp", /\.menubar-dropdown\.wide \{ position: fixed; top: 58px; left: 12px; right: 12px;/, "menu Giao diện tràn mép phải ở màn hẹp"],
     // Điện thoại (đo bằng Chromium 375×740 / 360×640 / 740×360 lúc sửa).

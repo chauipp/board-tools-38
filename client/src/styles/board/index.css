@@ -12,6 +12,7 @@
 @import "./tree-panel.css";
 @import "./menus.css";
 @import "./frames.css";
+@import "./frame-boundary.css";
 @import "./modals.css";
 @import "./presenting.css";
 @import "./peers.css";

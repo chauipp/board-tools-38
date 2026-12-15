@@ -1,6 +1,6 @@
 // Khôi phục giao diện riêng từng người (camera, panel, minimap) trên board game-design.
 import { act } from "react-dom/test-utils";
-import { mountBoard } from "../harness.jsx";
+import { mountBoard, mouse } from "../harness.jsx";
 
 export async function run(log) {
   const root = await mountBoard();
@@ -29,8 +29,18 @@ export async function run(log) {
   if (globalThis.__workspaceWrites.length || globalThis.__puts.length) throw new Error("hydrate inspector Game Design đã tự ghi workspace hoặc board");
   const legacyCard = document.querySelector('.idea-card[data-id="1"]');
   if (!legacyCard?.textContent.includes("Thẻ A") || !legacyCard.textContent.includes("mô tả")) throw new Error("thẻ legacy không hiện tên/mô tả như canvas thường");
-  await act(async () => { legacyCard.click(); await new Promise((r) => setTimeout(r, 20)); });
-  if (document.querySelector(".edit-dock, .gd-panel, .idea-card .edit-form")) throw new Error("chọn thẻ legacy đã mở dock hoặc form Game Design");
+  await act(async () => {
+    mouse("mousedown", 100, 100, legacyCard);
+    mouse("mouseup", 100, 100, legacyCard);
+  });
+  const dockToggle = () => document.querySelector(".edit-dock-toggle");
+  if (dockToggle()?.getAttribute("aria-expanded") !== "true" || document.querySelector(".gd-panel, .idea-card .edit-form")) throw new Error("chọn thẻ phải mở bảng vùng chọn chung");
+  await act(async () => { dockToggle().click(); });
+  await act(async () => { document.querySelector(".hit[data-edge-id]").dispatchEvent(new window.MouseEvent("click", { bubbles: true })); });
+  if (dockToggle()?.getAttribute("aria-expanded") !== "false" || document.querySelector(".bulk-bar")) throw new Error("đổi từ thẻ sang dây đã làm bảng bật lại");
+  await act(async () => { dockToggle().click(); });
+  if (!document.querySelector(".bb-count")?.textContent.includes("1 dây nối")) throw new Error("mở lại bảng không hiện dây đang chọn");
+  log("dock giữ trạng thái thu gọn khi đổi từ thẻ sang dây rồi hiện đúng dây khi mở lại");
 
   // Mục lục và Snapshots vẫn đi qua menu chung sau khi inspector GD bị bỏ.
   if (!document.querySelector(".outline-panel .op-row") || !document.querySelector('.outline-panel button[aria-label="Đóng mục lục"]')) throw new Error("mục lục không còn điều hướng/đóng được trên board legacy");

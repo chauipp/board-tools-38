@@ -4,6 +4,7 @@ import { useStableHandlers } from "./useStableHandlers.js";
 // mỗi khoá gọi xuyên tới bản mới nhất của hàm xử lý qua useStableHandlers. Trước
 // nằm trong IdeaMap.jsx.
 export function useBoardItemHandlers({
+  tidyFrame,
   applyImageToNode, applyNodeColor, applyNodeLevel, applyNodeStatus, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, startLinkFrom, toggleFavorite, trackCardEdit
 }) {
   // Lớp vỏ định danh cố định cho React.memo trên IdeaCard/FrameBox (xem
@@ -45,13 +46,14 @@ export function useBoardItemHandlers({
   });
 
   const groupHandlers = useStableHandlers({
+    tidy: (id) => tidyFrame(id),
     mouseDown: (e, id) => handleGroupMouseDown(e, id),
     contextMenu: (e, id) => openColorMenu(e, "group", id),
     remove: (id) => deleteGroup(id),
     editTitle: (id) => setEditingGroupTitleId(id),
     cancelTitle: () => setEditingGroupTitleId(null),
     saveTitle: (id, title) => saveGroupTitle(id, title),
-    resizeMouseDown: (e, id) => handleGroupResizeMouseDown(e, id),
+    resizeMouseDown: (e, id, direction) => handleGroupResizeMouseDown(e, id, direction),
     connectorMouseDown: (e, id) => handleGroupConnectorMouseDown(e, id)
   });
 

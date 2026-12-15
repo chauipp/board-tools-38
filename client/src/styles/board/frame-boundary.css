@@ -1,0 +1,17 @@
+.canvas .frame-box[data-frame-crossing="enter"] {
+  --crossing-color: #079875;
+  outline: 3px solid var(--crossing-color);
+  outline-offset: -3px;
+}
+.canvas .frame-box[data-frame-crossing="exit"] {
+  --crossing-color: #d76a17;
+  outline: 3px dashed var(--crossing-color);
+  outline-offset: 3px;
+}
+.canvas .frame-box[data-frame-crossing] {
+  border-color: var(--crossing-color);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--crossing-color) 22%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .canvas .frame-box[data-frame-crossing] { transition: box-shadow 90ms ease-out; }
+}

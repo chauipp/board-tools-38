@@ -17,7 +17,7 @@
 @media (max-width: 767px) {
   .tree-panel.shifted { right: 12px; }
   .shell:has(.tree-panel) .outline-panel,
-  .shell:has(.edit-dock) .outline-panel { display: none; }
+  .shell:has(.edit-dock:not(.collapsed)) .outline-panel { display: none; }
 }
 .tree-panel .tp-head {
   display: flex; align-items: center; gap: 8px;

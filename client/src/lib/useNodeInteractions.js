@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { createMoveSession } from "./move-session.js";
+import { createFrameFeedback } from "./frame-boundary.js";
 import { placeLinkedNode, parentNodeId } from "./place-node.js";
 import { edgeKey } from "./tree-layout.js";
 import { treeLockOwners, arrangeLockedTrees } from "./locked-tree.js";
@@ -322,8 +323,10 @@ export function useNodeInteractions({
     // Alt+kéo (nhân bản) không có nét nào trong carryDrawingIds: nhân bản là
     // việc của thẻ, không nhân nét vẽ.
     const session = createMoveSession({
-      board: baseBoard, nodeIds: dragIds, groupIds: dragGroupIds, drawingIds: carryDrawingIds, cardSize: frameCardSize, scale
+      board: baseBoard, nodeIds: dragIds, groupIds: dragGroupIds, drawingIds: carryDrawingIds,
+      cardSize: frameCardSize, scale, layer: store.layerModeRef.current
     });
+    const feedback = createFrameFeedback(viewportRef.current);
     let latest = baseBoard;
     let moved = false;
 
@@ -335,12 +338,14 @@ export function useNodeInteractions({
         cardDragClickGuardRef.current.markDragged();
       }
       const step = session.step(dx, dy, ev.altKey);
+      feedback(step.crossing);
       setSnapGuides(step.guides);
       setBoard((prev) => (latest = session.apply(prev, step)));
       // Chỉ phát ĐÚNG những thứ đang bị kéo, không phát cả bảng.
       if (moved) publishGeom(session.payload(step.items));
     };
     function onUp() {
+      feedback();
       setSnapGuides(EMPTY_ARRAY);
       if (moved) {
         recordHistory(boardBeforeDrag);
@@ -357,7 +362,7 @@ export function useNodeInteractions({
       // Bấm-không-kéo: không lưu. Bản cũ vẫn PUT cả board (kèm ảnh base64) rồi
       // bắt server phát board:update cho mọi người, chỉ vì một cú click chọn thẻ.
     }
-    startDrag(e, { onMove, onEnd: onUp });
+    startDrag(e, { onMove, onEnd: onUp, blur: "end" });
   }
 
   function duplicateSelection() {

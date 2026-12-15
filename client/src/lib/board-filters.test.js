@@ -44,7 +44,8 @@ test("buildNodeFilter: lọc theo loại thẻ, id cũ hay thiếu loại tính 
   assert.equal(passes({ title: "", desc: "", type: "boss" }), true);
   assert.equal(passes({ title: "", desc: "", type: "map" }), false);
   assert.equal(passes({ title: "", desc: "" }), true);
-  assert.equal(passes({ title: "", desc: "", type: "mechanic" }), true);
+  assert.equal(passes({ title: "", desc: "", type: "legacy-type" }), true);
+  assert.equal(passes({ title: "", desc: "", type: "mechanic" }), false);
 });
 
 test("buildNodeFilter: loại tự tạo của board lọc được; loại tự tạo đã xoá tính là none", () => {

@@ -1,9 +1,10 @@
 import { useState, useRef } from "react";
 import { createMoveSession } from "./move-session.js";
+import { createFrameFeedback } from "./frame-boundary.js";
 import { edgeKey } from "./tree-layout.js";
 import { rafThrottle } from "./raf-throttle.js";
 import { startDrag } from "./drag-session.js";
-import { startResizeDrag } from "./resize-drag.js";
+import { startFrameResizeDrag } from "./resize-drag.js";
 import { toggleId } from "./selection.js";
 import { MIN_GROUP_W, EMPTY_ARRAY, EMPTY_SET, MIN_GROUP_H } from "./board-constants.js";
 import { edgesWithoutEndpoints } from "./board-items.js";
@@ -139,7 +140,10 @@ export function useGroupInteractions({
     const startX = e.clientX, startY = e.clientY;
     const scale = view.scale;
     const boardBeforeDrag = board;
-    const session = createMoveSession({ board, nodeIds: memberIds, groupIds: dragGroupIds, cardSize: frameCardSize, scale });
+    const session = createMoveSession({
+      board, nodeIds: memberIds, groupIds: dragGroupIds, cardSize: frameCardSize, scale, layer: store.layerModeRef.current
+    });
+    const feedback = createFrameFeedback(depsRef.current.viewportRef.current);
     let latest = board;
     let moved = false;
 
@@ -148,6 +152,7 @@ export function useGroupInteractions({
       const dy = (ev.clientY - startY) / scale;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) moved = true;
       const step = session.step(dx, dy, ev.altKey);
+      feedback(step.crossing);
       setSnapGuides(step.guides);
       setBoard((prev) => (latest = session.apply(prev, step)));
       // Chỉ phát khi thật sự có dịch chuyển: bấm-không-kéo không được sinh
@@ -156,6 +161,7 @@ export function useGroupInteractions({
     };
 
     function onUp() {
+      feedback();
       setSnapGuides(EMPTY_ARRAY);
       // Bấm vào khung mà không kéo thì không có gì để ghi: lần PUT ở đây đẩy cả
       // board (kèm ảnh) lên server rồi phát board:update cho mọi người, chỉ để
@@ -165,20 +171,15 @@ export function useGroupInteractions({
       finishGeom(session.finalItems(latest));
       saveNow(latest);
     }
-    startDrag(e, { onMove, onEnd: onUp });
+    startDrag(e, { onMove, onEnd: onUp, blur: "end" });
   }
 
-  function handleGroupResizeMouseDown(e, groupId) {
-    const group = board.groups.find((g) => g.id === groupId);
-    if (!group || group.locked) return;
+  function handleGroupResizeMouseDown(e, groupId, direction = "se") {
+    const group = boardRef.current?.groups.find((g) => g.id === groupId);
+    if (!group || group.locked || store.roleRef.current === "viewer") return;
     e.preventDefault();
-    startResizeDrag(e, {
-      board, scale: view.scale, collection: "groups", item: group,
-      resize: (dx, dy) => ({
-        w: Math.max(MIN_GROUP_W, Math.round(group.w + dx)),
-        h: Math.max(MIN_GROUP_H, Math.round(group.h + dy))
-      }),
-      setBoard, publishGeom, finishGeom, recordHistory, saveNow
+    startFrameResizeDrag(e, {
+      store, groupId, direction, scale: view.scale, sizeOf: frameCardSize, publishGeom, finishGeom
     });
   }
 

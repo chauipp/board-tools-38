@@ -1,6 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { startResizeDrag } from "./resize-drag.js";
+import { startFrameResizeDrag, startResizeDrag } from "./resize-drag.js";
+import { emptyHistory, record, undo } from "./history.js";
 
 // Khung hình giả và window giả: requestAnimationFrame chỉ chạy khi test gọi frame().
 let frames = new Map();
@@ -34,6 +35,99 @@ function harness(board) {
 }
 
 const pdfBoard = { nodes: [{ id: 1, x: 10, y: 20, w: 420, pdfH: 500 }, { id: 2, x: 0, y: 0 }], groups: [] };
+
+const board = {
+  groups: [{ id: 1, x: 0, y: 0, w: 400, h: 150 }],
+  nodes: [{ id: 1, x: 28, y: 28 }, { id: 2, x: 152, y: 28 }, { id: 3, x: 800, y: 0 }],
+  drawings: [{ id: 4, kind: "text", pts: [300, 40], w: 60, h: 40 }],
+  edges: []
+};
+
+function resizeFrame() {
+  const calls = { published: [], finished: [], saved: [] };
+  const boardRef = { current: board };
+  let history = emptyHistory();
+  const store = {
+    boardRef,
+    preview(next) { boardRef.current = next; },
+    commit(next, { from }) {
+      history = record(history, from);
+      boardRef.current = next;
+      calls.saved.push(next);
+    }
+  };
+  startFrameResizeDrag({ clientX: 100, clientY: 50, pointerId: 1 }, {
+    store, scale: 2, groupId: 1, direction: "e", sizeOf: () => ({ w: 100, h: 70 }),
+    publishGeom: items => calls.published.push(items),
+    finishGeom: items => calls.finished.push(items)
+  });
+  const move = (dx, pointerId = 1) => target.fire("pointermove", { clientX: 100 + dx, clientY: 240, pointerId });
+  return { calls, boardRef, move, history: () => history };
+}
+
+test("co cạnh theo zoom, chỉ nhận đúng con trỏ, chốt cả nhịp cuối và hoàn tác một lần", () => {
+  const h = resizeFrame();
+  h.move(-200, 2);
+  target.fire("pointerup", { pointerId: 2 });
+  frame();
+  assert.equal(h.boardRef.current, board);
+  h.move(-100);
+  frame();
+  assert.equal(h.boardRef.current.groups[0].w, 350);
+  assert.equal(h.boardRef.current.groups[0].h, 150);
+  h.move(-400);
+  target.fire("pointerup", { pointerId: 1 });
+  const next = h.boardRef.current;
+  assert.equal(next.groups[0].w, 200);
+  assert.ok(next.nodes[1].y > next.nodes[0].y);
+  assert.notDeepEqual(next.drawings, board.drawings);
+  assert.deepEqual(h.calls.published.at(-1), { groups: next.groups, nodes: [next.nodes[1]] });
+  assert.deepEqual(h.calls.finished, [h.calls.published.at(-1)]);
+  assert.deepEqual(h.calls.saved, [next]);
+  assert.equal(h.history().past.length, 1);
+  const restored = undo(h.history(), next).board;
+  for (const key of ["groups", "nodes", "drawings"]) assert.deepEqual(restored[key], board[key]);
+});
+
+test("giữ sửa đổi đồng thời đến sau nhịp kéo cuối cả khi lưu lẫn hoàn tác", () => {
+  const h = resizeFrame();
+  h.move(-400);
+  frame();
+  const remote = {
+    ...board,
+    groups: [{ ...board.groups[0], title: "Mới" }],
+    nodes: [{ ...board.nodes[1], title: "Đổi" }, { id: 5, x: 10, y: 30 }],
+    drawings: [{ ...board.drawings[0], pts: [300, 40], text: "Mới" }]
+  };
+  h.boardRef.current = remote;
+  target.fire("pointerup");
+  const [next] = h.calls.saved;
+  assert.equal(next.groups[0].w, 200);
+  assert.equal(next.groups[0].title, "Mới");
+  assert.equal(next.nodes[0].title, "Đổi");
+  assert.ok(next.nodes[0].y > 28);
+  assert.equal(next.nodes[1], remote.nodes[1]);
+  assert.equal(next.drawings[0].text, "Mới");
+  assert.notDeepEqual(next.drawings[0].pts, remote.drawings[0].pts);
+  const restored = undo(h.history(), next).board;
+  for (const key of ["groups", "nodes", "drawings"]) assert.deepEqual(restored[key], remote[key]);
+});
+
+test("không ghi bước rỗng nếu chỉ kéo dọc cạnh phải hoặc quay về gốc", () => {
+  const h = resizeFrame();
+  h.move(0);
+  target.fire("pointerup");
+  assert.deepEqual(h.calls, { published: [], finished: [], saved: [] });
+  const back = resizeFrame();
+  back.move(-400);
+  frame();
+  back.move(0);
+  target.fire("pointercancel");
+  assert.deepEqual(back.boardRef.current, board);
+  assert.deepEqual(back.calls.finished, [{ groups: board.groups, nodes: [board.nodes[1]] }]);
+  assert.equal(back.calls.saved.length, 0);
+  assert.equal(back.history().past.length, 0);
+});
 
 test("kéo: đổi cỡ từng nhịp, phát geom, lúc thả ghi một bước lịch sử và lưu", () => {
   const h = harness(pdfBoard);

@@ -14,7 +14,7 @@ export async function run(log) {
     });
     await click(document.querySelector(".tp-open"));
     if (!document.querySelector(".tree-panel")) throw new Error("Xếp cây không mở");
-    if (document.querySelector(".edit-dock")) throw new Error("dock Chi tiết thiết kế vẫn che bảng Xếp cây");
+    if (document.querySelector(".edit-dock")) throw new Error("dock chỉnh sửa vẫn che bảng Xếp cây");
   };
   const openSnapshots = async () => {
     await click(document.querySelector('button[title="Menu"]'));
@@ -22,18 +22,21 @@ export async function run(log) {
     await click(snapshotsButton);
     if (!document.querySelector(".snapshot-panel")) throw new Error("Snapshots không mở");
   };
-  await click(document.querySelector('.idea-card[data-id="1"]'));
-  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("chọn card đã mở dock không liên quan");
   const draggedCard = document.querySelector('.idea-card[data-id="1"]');
+  await act(async () => {
+    mouse("mousedown", 100, 100, draggedCard);
+    mouse("mouseup", 100, 100, draggedCard);
+  });
+  if (!document.querySelector(".edit-dock .bulk-bar") || document.querySelector(".gd-panel")) throw new Error("chọn thẻ không hiện đúng bảng chỉnh sửa chung");
   await act(async () => {
     mouse("mousedown", 100, 100, draggedCard);
     mouse("mousemove", 180, 150);
     mouse("mouseup", 180, 150);
     draggedCard.dispatchEvent(new window.MouseEvent("click", { bubbles: true, clientX: 180, clientY: 150, button: 0 }));
   });
-  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("kéo thẻ đã mở dock không liên quan");
+  if (document.querySelector(".gd-panel")) throw new Error("kéo thẻ đã mở bảng Game Design");
   await click(document.querySelector('.idea-card[data-id="1"]'));
-  if (document.querySelector(".edit-dock, .gd-panel")) throw new Error("click thẻ sau khi kéo đã mở dock không liên quan");
+  if (document.querySelector(".gd-panel")) throw new Error("chọn thẻ sau khi kéo đã mở bảng Game Design");
   await openTree();
   await openSnapshots();
   if (document.querySelector(".tree-panel")) throw new Error("Snapshots không thay bảng cây");
@@ -47,7 +50,7 @@ export async function run(log) {
   await openTree();
   await act(async () => { window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   if (document.querySelector(".tree-panel")) throw new Error("Escape không đóng bảng cây");
-  if (document.querySelector(".edit-dock, .gd-panel, .snapshot-panel")) throw new Error("Escape để lại dock sau khi đóng bảng cây");
-  log("chọn card không mở dock → Snapshots và Xếp cây thay nhau → đóng/Escape: đạt");
+  if (document.querySelector(".gd-panel, .snapshot-panel")) throw new Error("Escape làm hiện Snapshots hoặc bảng Game Design sau khi đóng bảng cây");
+  log("thẻ dùng bảng chỉnh sửa chung → Snapshots và Xếp cây thay nhau → đóng/Escape: đạt");
   await act(async () => { root.unmount(); });
 }

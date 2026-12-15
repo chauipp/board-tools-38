@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { drawingsHitBy } from "./shape.js";
 import { textLines, textBox } from "./text-el.js";
 import { startDrag } from "./drag-session.js";
+import { createFrameBoundary, createFrameFeedback } from "./frame-boundary.js";
 import { TEXT_DRAG_THRESHOLD } from "./board-constants.js";
 
 // Tool chữ: bấm chỗ trống mở ô nhập, bấm lên chữ có sẵn thì sửa hoặc kéo
@@ -95,8 +96,10 @@ export function useTextTool({
   // chỉ bấm → mở ra sửa; di quá ngưỡng thì là kéo → dời chỗ. Không cần bấm đúp,
   // và không có cách nào bấm nhầm sang việc kia.
   function startTextDrag(el, start, downEvent = null) {
-    const offX = start.x - el.pts[0];
-    const offY = start.y - el.pts[1];
+    const { viewRef, viewportRef } = depsRef.current;
+    const boundary = createFrameBoundary(boardRef.current, { drawingIds: new Set([el.id]) }, null,
+      viewRef.current.scale, store.layerModeRef.current);
+    const feedback = createFrameFeedback(viewportRef.current);
     let moved = false;
     let last = { x: el.pts[0], y: el.pts[1] };
     inkLive.beginMove();
@@ -105,7 +108,9 @@ export function useTextTool({
       const p = eventToCanvas(ev);
       if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < TEXT_DRAG_THRESHOLD) return;
       moved = true;
-      last = { x: Math.round(p.x - offX), y: Math.round(p.y - offY) };
+      const { dx, dy, crossing } = boundary(p.x - start.x, p.y - start.y, ev.altKey);
+      feedback(crossing);
+      last = { x: Math.round(el.pts[0] + dx), y: Math.round(el.pts[1] + dy) };
       // Chỉ đẩy vào state NHÁP, không ghi vào board: một lần kéo phải là một
       // lần lưu, không phải một lần cho mỗi nhịp chuột.
       setTextDrag({ id: el.id, x: last.x, y: last.y });
@@ -115,6 +120,7 @@ export function useTextTool({
     }
 
     function cleanup() {
+      feedback();
       setTextDrag(null);
     }
 

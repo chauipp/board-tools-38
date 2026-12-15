@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { drawingsHitBy, moveDrawing, moveShapeHandle } from "./shape.js";
 import { edgeKey } from "./tree-layout.js";
 import { startDrag } from "./drag-session.js";
+import { createFrameBoundary, createFrameFeedback } from "./frame-boundary.js";
 import { toggleId } from "./selection.js";
 import { useInk } from "./useInk.js";
 import { anchorFor, scaleFactorFor, scaleSelection } from "./selection-box.js";
@@ -14,7 +15,7 @@ import { isPanGesture } from "./input-targets.js";
 // Trước nằm trong IdeaMap.jsx. Những hàm IdeaMap khai báo sau hook gắn qua
 // bind() mỗi lượt render.
 export function useDrawingSelection({
-  store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
+  store, board, boardRef, frameCardSize, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
 }) {
   const depsRef = useRef({});
   // Cử chỉ vẽ (bút, hình, tẩy, giữ tay) — lib/useInk.js. Gọi ở đây vì mọi chỗ
@@ -246,15 +247,20 @@ export function useDrawingSelection({
     const startGroups = new Map(
       base.groups.filter((g) => carry.groupIds.includes(g.id)).map((g) => [g.id, { x: g.x, y: g.y }])
     );
+    const boundary = createFrameBoundary(base, {
+      nodeIds: startNodes, groupIds: startGroups, drawingIds: ids
+    }, frameCardSize, view.scale, store.layerModeRef.current);
+    const feedback = createFrameFeedback(viewportRef.current);
     let moved = false;
     let latest = base;
     inkLive.beginMove();
 
     const onMove = (ev) => {
       const p = eventToCanvas(ev);
-      const dx = p.x - start.x, dy = p.y - start.y;
-      if (!moved && Math.hypot(dx, dy) < TEXT_DRAG_THRESHOLD) return;
+      if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < TEXT_DRAG_THRESHOLD) return;
       moved = true;
+      const { dx, dy, crossing } = boundary(p.x - start.x, p.y - start.y, ev.altKey);
+      feedback(crossing);
       setBoard((prev) => {
         const next = {
           ...prev,
@@ -282,6 +288,7 @@ export function useDrawingSelection({
     };
 
     function onUp(ev) {
+      feedback();
       // bấm-không-kéo: chỉ là cú chọn (hoặc cú bỏ chọn), không lưu gì. Chỉ tính
       // là "bấm" khi thật sự có cú NHẢ CHUỘT — hàm này còn là handler của `blur`
       // và của `pointercancel`,

@@ -36,6 +36,7 @@ import { useNodeMedia } from "../lib/useNodeMedia.js";
 import { useDrawingSelection } from "../lib/useDrawingSelection.js";
 import { useTextTool } from "../lib/useTextTool.js";
 import { useTreeLayout } from "../lib/useTreeLayout.js";
+import { arrangeFrameCards } from "../lib/frame-layout.js";
 import { usePresentation } from "../lib/usePresentation.js";
 import { useBoardKeyboard } from "../lib/useBoardKeyboard.js";
 import { usePageTitle } from "../lib/usePageTitle.js";
@@ -266,7 +267,7 @@ export default function IdeaMap() {
 
   // Nét vẽ / hình / chữ: chốt nét, tẩy, chọn, kéo, tay cầm hình, co giãn vùng chọn, nét đứt — lib/useDrawingSelection.js.
   const drawUI = useDrawingSelection({
-    store, board, boardRef, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
+    store, board, boardRef, frameCardSize, role, mode, tool, setTool, penPrefs, viewRef, viewportRef, inkLive, editShape, layoutOwners, selBounds, selectionSet, selectedIds, selectedGroupIds, selectedDrawingIds, selectionDragSet, clearSelection, setSelectedIds, setSelectedEdgeIds, setSelectedGroupIds, setSelectedDrawingIds, setBoard, recordHistory, saveNow, spacePanRef, view
   });
   const {
     ink, canGrabShapeHandles, commitStroke, setDrawingsDashed, toggleDrawingDash, dashTargetAt, handleDrawingMouseDown, startSelectionDrag, handleShapeHandleMouseDown, handleSelectionResizeMouseDown, handleInkCaptureMouseDown, handleInkCaptureTextMouseDown
@@ -295,7 +296,15 @@ export default function IdeaMap() {
     if (!current || !current.nodes.some((n) => n.id === id)) return;
     store.commit({ ...current, nodes: current.nodes.map((n) => (n.id === id ? { ...n, sketch } : n)) }, { from: current });
   };
+  function tidyFrame(id) {
+    const current = boardRef.current;
+    if (!current || roleRef.current === "viewer") return;
+    const next = arrangeFrameCards(current, id, frameCardSize);
+    if (next !== current) store.commit(next, { from: current });
+  }
+
   const itemHandlers = useBoardItemHandlers({
+    tidyFrame,
     applyImageToNode, applyNodeColor, applyNodeLevel, applyNodeStatus, beginCardEdit, cardDragClickGuardRef, saveSketch, setSketchEditId, deleteGroup, deleteNode, handleCardClick, handleConnectorMouseDown, handleGroupConnectorMouseDown, handleGroupMouseDown, handleGroupResizeMouseDown, handleImageDrop, handleImageResizeMouseDown, handleNodeMouseDown, handlePdfResizeMouseDown, openColorMenu, removeNodeImage, saveGroupTitle, saveNodeEdit, saveNodeEditAndNext, sendLiveText, setColorMenu, setCommentsFor, setEdgeMenu, setEditingGroupTitleId, setEditingId, startLinkFrom, toggleFavorite, trackCardEdit
   });
   const {

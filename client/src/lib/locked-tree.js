@@ -89,6 +89,26 @@ function edgesFor(ctx, rootKey, owners) {
     allowed(edgeKey(e.toKind || "node", e.to)));
 }
 
+export function lockedFrameCarriedNodes(board, group, nodeSize, owners) {
+  const frameKey = edgeKey("group", group.id);
+  const rootKey = owners.get(frameKey);
+  if (!rootKey) return null;
+  const ctx = context(board, nodeSize);
+  const opts = normalizeTreeLock(ctx.items.get(rootKey).treeLayoutLock);
+  const placed = new Set(buildTree(edgesFor(ctx, rootKey, owners), rootKey).order);
+  const memberIds = frame => opts.groupMembers?.[frame.id] ?? nodesInFrame(ctx.nodes, frame, ctx.nodeSize);
+  // positionsFor ưu tiên khung đứng trước khi hai khung cùng giữ một thẻ.
+  const earlierFrames = ctx.groups.filter(frame => {
+    const key = edgeKey("group", frame.id);
+    return !frame.locked && key < frameKey && placed.has(key);
+  });
+  const claimed = new Set(earlierFrames.flatMap(memberIds));
+  return new Set(memberIds(group).filter(id => {
+    const key = edgeKey("node", id);
+    return owners.get(key) === rootKey && !placed.has(key) && !claimed.has(id);
+  }));
+}
+
 function positionsFor(ctx, rootKey, opts, owners) {
   const root = ctx.items.get(rootKey);
   const allowed = (key) => !owners || owners.get(key) === rootKey;

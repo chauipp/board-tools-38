@@ -1,4 +1,5 @@
 import { computeSnap } from "./snap.js";
+import { createFrameBoundary } from "./frame-boundary.js";
 import { moveDrawing } from "./shape.js";
 import { EMPTY_ARRAY, EMPTY_SET } from "./board-constants.js";
 
@@ -19,7 +20,7 @@ export const MOVE_SNAP_PX = 6;
 // kèm một phép đo DOM — ở mỗi nhịp chuột; với bảng 100 thẻ đó là 100 lần buộc
 // trình duyệt tính lại layout cho một lần nhích chuột. Không có gì trong số đó
 // đổi giữa chừng: thẻ khác đứng yên.
-export function createMoveSession({ board, nodeIds, groupIds = EMPTY_ARRAY, drawingIds = EMPTY_SET, cardSize, scale }) {
+export function createMoveSession({ board, nodeIds, groupIds = EMPTY_ARRAY, drawingIds = EMPTY_SET, cardSize, scale, layer }) {
   const nodeStart = new Map(nodeIds.map((id) => {
     const n = board.nodes.find((nn) => nn.id === id);
     return [id, { x: n.x, y: n.y, w: n.w, size: cardSize(id) }];
@@ -33,6 +34,9 @@ export function createMoveSession({ board, nodeIds, groupIds = EMPTY_ARRAY, draw
   const drawingStart = new Map(
     (board.drawings || []).filter((d) => drawingIds.has(d.id)).map((d) => [d.id, d.pts])
   );
+  const boundary = createFrameBoundary(board, {
+    nodeIds: nodeStart, groupIds: groupStart, drawingIds
+  }, (id) => nodeStart.get(id).size, scale, layer);
   const otherRects = [
     ...board.nodes.filter((n) => !nodeStart.has(n.id)).map((n) => {
       const { w, h } = cardSize(n.id);
@@ -66,15 +70,13 @@ export function createMoveSession({ board, nodeIds, groupIds = EMPTY_ARRAY, draw
 
   return {
     // Một nhịp kéo, (dx, dy) theo canvas. `free` (giữ Alt): không bắt dính.
-    // Trả { dx, dy } sau bắt dính, `guides` cho đường gióng, và `items`.
+    // Trả cả tín hiệu vượt biên. Bỏ đường gióng trên trục bị cản.
     step(dx, dy, free) {
-      let guides = EMPTY_ARRAY;
-      if (!free) {
-        const snap = computeSnap(bounds(dx, dy), otherRects, MOVE_SNAP_PX / scale);
-        dx += snap.dx; dy += snap.dy;
-        guides = snap.guides;
-      }
-      return { dx, dy, guides, items: items(dx, dy) };
+      const snap = free ? null : computeSnap(bounds(dx, dy), otherRects, MOVE_SNAP_PX / scale);
+      const adjusted = boundary(dx, dy, free, snap);
+      const guides = snap ? snap.guides.filter((g) => g.axis === "v"
+        ? adjusted.dx === dx + snap.dx : adjusted.dy === dy + snap.dy) : EMPTY_ARRAY;
+      return { ...adjusted, guides, items: items(adjusted.dx, adjusted.dy) };
     },
 
     // Board `prev` với mọi thứ đang kéo đặt về vị trí của một nhịp `step`.

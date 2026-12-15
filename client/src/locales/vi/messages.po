@@ -4360,3 +4360,23 @@ msgstr ""
 
 msgid "Bấm vào loại thẻ để lọc. Kéo loại vào thẻ để gán. Chuột phải chỉ sửa được loại thẻ tự tạo."
 msgstr ""
+
+#: src/components/board/EditDock.jsx
+msgid "Công cụ chỉnh sửa"
+msgstr "Công cụ chỉnh sửa"
+
+#: src/components/board/EditDock.jsx
+msgid "Mở bảng bên phải"
+msgstr "Mở bảng bên phải"
+
+#: src/components/board/EditDock.jsx
+msgid "Thu gọn bảng bên phải"
+msgstr "Thu gọn bảng bên phải"
+
+#: src/components/board/EditDock.jsx
+msgid "{0} dây nối"
+msgstr "{0} dây nối"
+
+#: src/components/FrameBox.jsx
+msgid "Khung đã khóa"
+msgstr "Khung đã khóa"

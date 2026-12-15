@@ -2,12 +2,16 @@ import { memo, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { colorVar } from "../lib/badges.js";
 
+const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+const DEFAULT_RESIZE_DIRECTIONS = ["se"];
+
 // Cùng lý do như IdeaCard: `h` là object hành động có định danh ổn định, nhờ
 // vậy memo() mới chặn được việc mọi khung vẽ lại theo mỗi nhịp kéo/con trỏ.
-function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, offLayer, h }) {
+function FrameBox({ group, canEdit, canTidy, editingTitle, dropTarget, selected, treeSwapState, offLayer, h }) {
   const { t } = useLingui();
   const [title, setTitle] = useState(group.title);
   const doneRef = useRef(false);
+  const canResize = canEdit && !group.locked && !offLayer;
 
   useEffect(() => {
     if (editingTitle) { setTitle(group.title); doneRef.current = false; }
@@ -35,6 +39,18 @@ function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, of
       >
         ×
       </button>
+      {!group.locked && !group.treeLayoutLock && !offLayer && !editingTitle && (
+        <button
+          type="button"
+          className="frame-tidy"
+          disabled={!canTidy}
+          data-mutating
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); h.tidy(group.id); }}
+        >
+          {t`Xếp gọn`}
+        </button>
+      )}
       {editingTitle ? (
         <input
           className="frame-title-input"
@@ -54,10 +70,19 @@ function FrameBox({ group, editingTitle, dropTarget, selected, treeSwapState, of
         </span>
       )}
       {group.locked && <span className="lock-badge frame-lock">🔒</span>}
-      <div
-        className="frame-resize-handle"
-        onPointerDown={(e) => { e.stopPropagation(); h.resizeMouseDown(e, group.id); }}
-      />
+      {selected && canEdit && !offLayer && group.locked && <span className="frame-resize-status">{t`Khung đã khóa`}</span>}
+      {canResize && (selected ? RESIZE_DIRECTIONS : DEFAULT_RESIZE_DIRECTIONS).map((direction) => (
+        <div
+          key={direction}
+          className="frame-resize-handle"
+          data-resize-dir={direction}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            h.resizeMouseDown(e, group.id, direction);
+          }}
+        />
+      ))}
       {/* Handler nằm trên CHÍNH cái chấm, không phải trên cả vùng bao. Trước đây
           nó ở trên .connector-zone — một ô 32px trong suốt — nên mọi cú bấm rơi
           vào ô đó đều thành "nối dây", kể cả khi con trỏ đang ở trên nút × của

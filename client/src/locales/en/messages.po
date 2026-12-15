@@ -4360,3 +4360,23 @@ msgstr "Filter help"
 
 msgid "Bấm vào loại thẻ để lọc. Kéo loại vào thẻ để gán. Chuột phải chỉ sửa được loại thẻ tự tạo."
 msgstr "Click a card type to filter. Drag it onto a card to assign it. Right-click to edit custom card types only."
+
+#: src/components/board/EditDock.jsx
+msgid "Công cụ chỉnh sửa"
+msgstr "Editing tools"
+
+#: src/components/board/EditDock.jsx
+msgid "Mở bảng bên phải"
+msgstr "Expand right panel"
+
+#: src/components/board/EditDock.jsx
+msgid "Thu gọn bảng bên phải"
+msgstr "Collapse right panel"
+
+#: src/components/board/EditDock.jsx
+msgid "{0} dây nối"
+msgstr "{0} connections"
+
+#: src/components/FrameBox.jsx
+msgid "Khung đã khóa"
+msgstr "Frame is locked"

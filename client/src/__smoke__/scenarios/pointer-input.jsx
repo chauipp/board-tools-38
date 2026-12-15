@@ -242,5 +242,48 @@ export async function run(log) {
   log(`pointerup của chuột bị nuốt, chuột rê với buttons=0, rồi bút kéo thẻ 3: x ${x3b} → ${nodeX(3)}`);
   if (!near(nodeX(3) - x3b, 40 / scale)) throw new Error("mất pointerup của chuột: bút vẫn bị chặn sau khi chuột đã rê với buttons=0");
 
+  // ── 9. Thu cạnh phải của khung: thẻ xuống hàng và hoàn tác cùng khung ─────
+  const fixture = globalThis.__board;
+  const group = { ...fixture.groups[0], w: 800, h: 180 };
+  await act(async () => {
+    globalThis.__deliver("board:update", {
+      ...fixture, groups: [group], nodes: fixture.nodes.map((node, i) => ({ ...node, x: i * 234, y: 0 })),
+      updatedAt: new Date(Date.now() + 10000).toISOString()
+    });
+  });
+  const frame = document.querySelector(`.frame-box[data-group-id="${group.id}"]`);
+  const eastHandle = () => frame.querySelector('[data-resize-dir="e"]');
+  const geometry = () => [frame.style.width, frame.style.height, ...[1, 2, 3].flatMap((id) => [nodeX(id), nodeY(id)])].join(",");
+  const beforeResize = geometry();
+  if (beforeResize !== "800px,180px,0,0,234,0,468,0") throw new Error("thiếu bố cục ba thẻ cùng hàng để kiểm thu khung");
+  const putsBeforeResize = globalThis.__puts.length;
+  if (eastHandle()) throw new Error("chưa chọn khung mà đã hiện tay nắm cạnh phải");
+  await act(async () => {
+    mouse("mousedown", 20, 20, frame);
+    mouse("mouseup", 20, 20);
+  });
+  if (!frame.classList.contains("selected") || !eastHandle()) throw new Error("chọn khung phải hiện tay nắm cạnh phải");
+  const right = (group.x + group.w) * scale;
+  const end = right - 280 * scale;
+  await act(async () => {
+    mouse("mousedown", right, 80, eastHandle());
+    mouse("mousemove", end, 80);
+    await wait(30);
+  });
+  if (frame.style.width !== "520px" || parseFloat(frame.style.height) <= group.h) throw new Error("đang kéo cạnh phải thì khung phải hẹp lại và cao lên");
+  if (nodeY(1) !== nodeY(2) || nodeX(1) >= nodeX(2) || nodeY(3) <= nodeY(2) || nodeX(3) !== nodeX(1)) {
+    throw new Error("thẻ 1 và 2 phải giữ thứ tự ở hàng đầu, thẻ 3 phải xuống đầu hàng sau");
+  }
+  if (globalThis.__puts.length !== putsBeforeResize) throw new Error("chọn khung và kéo khi chưa nhả chuột không được lưu");
+  const duringResize = geometry();
+  await act(async () => { mouse("mouseup", end, 80); await wait(40); });
+  if (geometry() !== duringResize || globalThis.__puts.length !== putsBeforeResize + 1) throw new Error("nhả chuột phải giữ bố cục và lưu đúng một lần");
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    await wait(40);
+  });
+  if (geometry() !== beforeResize) throw new Error("một lần hoàn tác phải trả khung và ba thẻ về vị trí cũ");
+  log(`thu cạnh phải của khung: 800 → 520px, thẻ 3 xuống hàng · Ctrl+Z trả lại bố cục ban đầu`);
+
   await act(async () => { root.unmount(); });
 }
